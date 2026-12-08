@@ -1,3 +1,4 @@
+import java.io.StringReader
 import java.util.Properties
 
 plugins {
@@ -8,10 +9,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val localPropsFile = rootProject.file("local.properties")
+val localPropsText = providers.fileContents(
+    rootProject.layout.projectDirectory.file("local.properties")
+).asText.orNull
 val localProps = Properties().apply {
-    if (localPropsFile.isFile) {
-        localPropsFile.inputStream().use { load(it) }
+    if (!localPropsText.isNullOrBlank()) {
+        load(StringReader(localPropsText))
     }
 }
 val bundledApiId = (
