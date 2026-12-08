@@ -39,6 +39,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -75,6 +76,7 @@ import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -150,6 +152,8 @@ import com.drdisagree.teledrive.presentation.components.FolderRow
 import com.drdisagree.teledrive.presentation.components.LazyIndexLocator
 import com.drdisagree.teledrive.presentation.components.MenuAction
 import com.drdisagree.teledrive.presentation.components.PointerMenu
+import com.drdisagree.teledrive.presentation.components.QuickFileActionsSheet
+import com.drdisagree.teledrive.presentation.components.QuickSheetAction
 import com.drdisagree.teledrive.presentation.components.RefreshAction
 import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.RenameDialog
@@ -208,6 +212,7 @@ import com.drdisagree.teledrive.resources.common_remove_from_offline
 import com.drdisagree.teledrive.resources.common_rename
 import com.drdisagree.teledrive.resources.common_restore_trash_emptied
 import com.drdisagree.teledrive.resources.common_select_all
+import com.drdisagree.teledrive.resources.common_select_items
 import com.drdisagree.teledrive.resources.common_selection_count
 import com.drdisagree.teledrive.resources.common_share
 import com.drdisagree.teledrive.resources.common_storage_actions
@@ -253,6 +258,7 @@ import com.drdisagree.teledrive.resources.note_edit_action
 import com.drdisagree.teledrive.resources.note_new
 import com.drdisagree.teledrive.resources.preview_remove_favorites
 import com.drdisagree.teledrive.resources.preview_share_chooser_title
+import com.drdisagree.teledrive.resources.vault_move_to_vault
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -297,6 +303,8 @@ fun FilesScreen(
     var showCopyPicker by remember { mutableStateOf(false) }
     var showSelectionOverflow by remember { mutableStateOf(false) }
     var confirmTrash by remember { mutableStateOf(false) }
+    var quickMenuFile by remember { mutableStateOf<DriveFile?>(null) }
+    var quickTrashFile by remember { mutableStateOf<DriveFile?>(null) }
     val uploadPicker = LocalMultiFilePicker.current
     val onPickUploads = {
         uploadPicker.pick { references ->
@@ -626,14 +634,31 @@ fun FilesScreen(
                                         }
                                     )
                                 }
-                                IconButton(onClick = { showMovePicker = true }) {
+                                IconButton(
+                                    enabled = state.selectionCount > 0,
+                                    onClick = { showMovePicker = true }
+                                ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.DriveFileMove,
                                         contentDescription = stringResource(Res.string.files_move)
                                     )
                                 }
+                                IconButton(
+                                    enabled = state.selectionCount > 0,
+                                    onClick = { confirmTrash = true }
+                                ) {
+                                    Icon(
+                                        Icons.Filled.DeleteOutline,
+                                        contentDescription = stringResource(Res.string.common_move_trash),
+                                        tint = if (state.selectionCount > 0) MaterialTheme.colorScheme.error
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    )
+                                }
                                 Box {
-                                    IconButton(onClick = { showSelectionOverflow = true }) {
+                                    IconButton(
+                                        enabled = state.selectionCount > 0,
+                                        onClick = { showSelectionOverflow = true }
+                                    ) {
                                         Icon(
                                             Icons.Filled.MoreVert,
                                             contentDescription = stringResource(Res.string.common_actions)
@@ -668,6 +693,12 @@ fun FilesScreen(
                                     refreshing = refreshing,
                                     onRefresh = viewModel::refresh
                                 )
+                                IconButton(onClick = viewModel::enterSelectionMode) {
+                                    Icon(
+                                        Icons.Filled.Checklist,
+                                        contentDescription = stringResource(Res.string.common_select_items)
+                                    )
+                                }
                                 IconButton(onClick = onOpenSearch) {
                                     Icon(
                                         Icons.Filled.Search,
@@ -806,6 +837,12 @@ fun FilesScreen(
                                         refreshing = refreshing,
                                         onRefresh = viewModel::refresh
                                     )
+                                    IconButton(onClick = viewModel::enterSelectionMode) {
+                                        Icon(
+                                            Icons.Filled.Checklist,
+                                            contentDescription = stringResource(Res.string.common_select_items)
+                                        )
+                                    }
                                     IconButton(onClick = { showCreateFolder = true }) {
                                         Icon(
                                             Icons.Filled.CreateNewFolder,
@@ -872,6 +909,7 @@ fun FilesScreen(
                                     contextCreatedSelection = created
                                 },
                                 onBackgroundMenu = { backgroundMenuAt = it },
+                                onQuickMenu = { quickMenuFile = it },
                                 highlightedFileId = highlightedFileId,
                                 gridState = gridState,
                                 state = state,
@@ -903,6 +941,84 @@ fun FilesScreen(
                 )
             }
         }
+    }
+
+    quickTrashFile?.let { file ->
+        ConfirmDialog(
+            title = stringResource(Res.string.common_confirm_trash_count_title, 1),
+            message = file.name,
+            confirmLabel = stringResource(Res.string.common_move_trash),
+            destructive = true,
+            onConfirm = {
+                quickTrashFile = null
+                viewModel.trashFile(file.id)
+            },
+            onDismiss = { quickTrashFile = null }
+        )
+    }
+
+    quickMenuFile?.let { file ->
+        val actions = buildList {
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.DeleteOutline,
+                    label = stringResource(Res.string.common_move_trash),
+                    destructive = true
+                ) { quickTrashFile = file }
+            )
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.VisibilityOff,
+                    label = stringResource(Res.string.vault_move_to_vault)
+                ) {
+                    viewModel.selectOnly(file.id, null, byClick = false)
+                    viewModel.hideSelected(true)
+                }
+            )
+            add(
+                QuickSheetAction(
+                    icon = if (file.isFavorite) Icons.Filled.Star else Icons.Filled.StarOutline,
+                    label = stringResource(
+                        if (file.isFavorite) Res.string.preview_remove_favorites
+                        else Res.string.common_add_favorites
+                    )
+                ) {
+                    viewModel.selectOnly(file.id, null, byClick = false)
+                    viewModel.favoriteSelected(!file.isFavorite)
+                }
+            )
+            if (file.hasRemoteCopy && !file.hasLocalCopy) {
+                add(
+                    QuickSheetAction(
+                        icon = Icons.Filled.Download,
+                        label = stringResource(Res.string.common_download)
+                    ) {
+                        viewModel.selectOnly(file.id, null, byClick = false)
+                        viewModel.downloadSelected()
+                    }
+                )
+            }
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.DriveFileRenameOutline,
+                    label = stringResource(Res.string.common_rename)
+                ) { viewModel.requestRename(file.id, null) }
+            )
+            add(
+                QuickSheetAction(
+                    icon = Icons.Outlined.Info,
+                    label = stringResource(Res.string.info_details)
+                ) {
+                    viewModel.selectOnly(file.id, null, byClick = false)
+                    viewModel.showInfoForSelection()
+                }
+            )
+        }
+        QuickFileActionsSheet(
+            title = file.name,
+            actions = actions,
+            onDismiss = { quickMenuFile = null }
+        )
     }
 
     val folderConflict by viewModel.folderConflict.collectAsStateWithLifecycle()
@@ -1219,6 +1335,7 @@ private const val INLINE_CRUMBS = 3
 private fun FilesContent(
     onContextMenu: (Offset, Boolean) -> Unit,
     onBackgroundMenu: (Offset) -> Unit,
+    onQuickMenu: (DriveFile) -> Unit,
     highlightedFileId: String?,
     gridState: LazyGridState,
     state: FilesUiState,
@@ -1242,20 +1359,22 @@ private fun FilesContent(
     }
     val selectIfNone: (Int) -> Unit = { index -> if (!state.selectionMode) toggleAt(index) }
     val pointer = LocalPlatformCapabilities.current.usesPointerSelection
+    val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
+    val buildPreviewSequence: () -> PreviewSequence = {
+        PreviewSequence(
+            folderId = if (state.folderId == null && selectedCategory != null) null else state.folderId,
+            filterByFolder = !(state.folderId == null && selectedCategory != null),
+            categories = listOfNotNull(selectedCategory),
+            sortField = state.sortField,
+            sortDirection = state.sortDirection
+        )
+    }
     val openAt: (Int) -> Unit = { index ->
         if (index < state.folders.size) {
             onOpenFolder(state.folders[index].id)
         } else {
             files.peek(index - state.folders.size)?.let { file ->
-                onOpenFile(
-                    file.id,
-                    PreviewSequence(
-                        folderId = state.folderId,
-                        filterByFolder = true,
-                        sortField = state.sortField,
-                        sortDirection = state.sortDirection
-                    )
-                )
+                onOpenFile(file.id, buildPreviewSequence())
             }
         }
     }
@@ -1444,17 +1563,13 @@ private fun FilesContent(
                         file = file,
                         selected = selected,
                         checked = selected && ticks,
+                        selectionMode = state.selectionMode,
+                        onMoreClick = if (!state.selectionMode && !pointer) {
+                            { onQuickMenu(file) }
+                        } else null,
                         onClick = {
                             if (state.selectionMode && !pointer) viewModel.toggleSelection(file.id)
-                            else onOpenFile(
-                                file.id,
-                                PreviewSequence(
-                                    folderId = state.folderId,
-                                    filterByFolder = true,
-                                    sortField = state.sortField,
-                                    sortDirection = state.sortDirection
-                                )
-                            )
+                            else onOpenFile(file.id, buildPreviewSequence())
                         },
                         onLongClick = { viewModel.toggleSelection(file.id) },
                         modifier = Modifier
@@ -1469,17 +1584,12 @@ private fun FilesContent(
                         selected = selected,
                         checked = selected && ticks,
                         selectionMode = state.selectionMode,
+                        onMoreClick = if (!state.selectionMode && !pointer) {
+                            { onQuickMenu(file) }
+                        } else null,
                         onClick = {
                             if (state.selectionMode && !pointer) viewModel.toggleSelection(file.id)
-                            else onOpenFile(
-                                file.id,
-                                PreviewSequence(
-                                    folderId = state.folderId,
-                                    filterByFolder = true,
-                                    sortField = state.sortField,
-                                    sortDirection = state.sortDirection
-                                )
-                            )
+                            else onOpenFile(file.id, buildPreviewSequence())
                         },
                         onLongClick = { viewModel.toggleSelection(file.id) },
                         modifier = Modifier

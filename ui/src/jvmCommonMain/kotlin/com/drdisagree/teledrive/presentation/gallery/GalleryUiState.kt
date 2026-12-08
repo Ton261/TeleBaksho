@@ -18,9 +18,10 @@ data class GalleryUiState(
     val capabilities: SelectionCapabilities = SelectionCapabilities(),
     val sortField: FileSortField = FileSortField.DATE_TAKEN,
     val sortDirection: SortDirection = SortDirection.DESCENDING,
-    val selection: Set<String> = emptySet()
+    val selection: Set<String> = emptySet(),
+    val manualSelectionMode: Boolean = false
 ) {
-    val selectionMode: Boolean get() = selection.isNotEmpty()
+    val selectionMode: Boolean get() = manualSelectionMode || selection.isNotEmpty()
     val allSelectedFavorite: Boolean get() = selectionMode && !capabilities.anyUnfavorited
     val allSelectedAvailableOffline: Boolean get() = selectionMode && !capabilities.anyNotAvailableOffline
 }

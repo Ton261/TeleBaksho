@@ -360,6 +360,26 @@ fun PreviewScreen(
                     isActivePage = pagerState.currentPage == page,
                     dataSourceFactory = dataSourceFactory,
                     onDownload = { viewModel.download(file) },
+                    onToggleFavorite = { viewModel.setFavorite(file, !file.isFavorite) },
+                    hasPrevious = page > 0,
+                    hasNext = page < state.files.lastIndex,
+                    onPreviousTrack = {
+                        pageScope.launch {
+                            pagerState.animateScrollToPage((page - 1).coerceAtLeast(0))
+                        }
+                    },
+                    onNextTrack = {
+                        pageScope.launch {
+                            pagerState.animateScrollToPage((page + 1).coerceAtMost(state.files.lastIndex))
+                        }
+                    },
+                    queueTitles = state.files.map { it.id to it.name },
+                    currentQueueIndex = page,
+                    onSelectQueueIndex = { targetPage ->
+                        pageScope.launch {
+                            pagerState.animateScrollToPage(targetPage.coerceIn(0, state.files.lastIndex))
+                        }
+                    },
                     chromeVisible = chromeVisible,
                     allowBackgroundPlayback = backgroundPlayback,
                     preferredAudioLanguage = preferredAudioLanguage,
@@ -568,7 +588,11 @@ fun PreviewScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                        containerColor = if (currentFile.category == FileCategory.AUDIO) {
+                            androidx.compose.ui.graphics.Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                        }
                     )
                 )
             }
@@ -614,6 +638,14 @@ private fun PreviewPage(
     isActivePage: Boolean,
     dataSourceFactory: TelegramDataSourceFactory,
     onDownload: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
+    onPreviousTrack: () -> Unit,
+    onNextTrack: () -> Unit,
+    queueTitles: List<Pair<String, String>>,
+    currentQueueIndex: Int,
+    onSelectQueueIndex: (Int) -> Unit,
     chromeVisible: Boolean,
     allowBackgroundPlayback: Boolean,
     preferredAudioLanguage: String,
@@ -709,6 +741,17 @@ private fun PreviewPage(
                 fileId = file.id,
                 dataSourceFactory = dataSourceFactory,
                 isActivePage = isActivePage,
+                mimeType = file.mimeType,
+                isFavorite = file.isFavorite,
+                onToggleFavorite = onToggleFavorite,
+                onDownload = if (file.hasRemoteCopy && !file.hasLocalCopy) onDownload else null,
+                hasPrevious = hasPrevious,
+                hasNext = hasNext,
+                onPreviousTrack = onPreviousTrack,
+                onNextTrack = onNextTrack,
+                queueTitles = queueTitles,
+                currentQueueIndex = currentQueueIndex,
+                onSelectQueueIndex = onSelectQueueIndex,
                 controlsVisible = chromeVisible,
                 allowBackgroundPlayback = allowBackgroundPlayback,
                 preferredAudioLanguage = preferredAudioLanguage,

@@ -18,6 +18,7 @@ import com.drdisagree.teledrive.domain.model.GalleryDay
 import com.drdisagree.teledrive.domain.model.GalleryEntry
 import com.drdisagree.teledrive.domain.model.MediaAlbum
 import com.drdisagree.teledrive.domain.model.SortDirection
+import com.drdisagree.teledrive.domain.model.ViewMode
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.domain.repository.SyncRepository
@@ -100,6 +101,7 @@ class GalleryViewModel(
     val listPosition = ListPosition(savedStateHandle)
 
     private val selection = MutableStateFlow<Set<String>>(emptySet())
+    private val manualSelectionMode = MutableStateFlow(false)
     private var rangeBase: Set<String>? = null
     private val _allSelected = MutableStateFlow(false)
     private val _clickSelection = MutableStateFlow(false)
@@ -161,6 +163,12 @@ class GalleryViewModel(
             }
         }
 
+    private data class UiCombineExtras(
+        val albums: List<MediaAlbum>,
+        val mode: ViewMode,
+        val manualSelect: Boolean
+    )
+
     val uiState: StateFlow<GalleryUiState> = combine(
         tab,
         sort,
@@ -170,23 +178,24 @@ class GalleryViewModel(
             .distinctUntilChanged(),
         combine(
             albums,
-            settingsRepository.preferences.map { it.galleryViewMode }.distinctUntilChanged()
-        ) { albumList, mode -> albumList to mode }
+            settingsRepository.preferences.map { it.galleryViewMode }.distinctUntilChanged(),
+            manualSelectionMode
+        ) { albumList, mode, manualSelect -> UiCombineExtras(albumList, mode, manualSelect) }
     ) { currentTab, (field, direction), selectionState, sizes, extras ->
         val (selected, capabilities) = selectionState
-        val (albumList, mode) = extras
         val (gridSize, albumGridSize) = sizes
         GalleryUiState(
             tab = currentTab,
-            albums = albumList,
+            albums = extras.albums,
             albumTitle = route?.title,
-            viewMode = mode,
+            viewMode = extras.mode,
             isAlbumView = isAlbumView,
             gridSize = gridSize,
             albumGridSize = albumGridSize,
             sortField = field,
             sortDirection = direction,
             selection = selected,
+            manualSelectionMode = extras.manualSelect,
             capabilities = capabilities,
             loaded = true
         )
@@ -283,7 +292,13 @@ class GalleryViewModel(
         selection.update { if (id in it) it - id else it + id }
     }
 
+    fun enterSelectionMode() {
+        manualSelectionMode.value = true
+        _clickSelection.update { false }
+    }
+
     fun clearSelection() {
+        manualSelectionMode.value = false
         _allSelected.update { false }
         selection.update { emptySet() }
     }
@@ -356,6 +371,10 @@ class GalleryViewModel(
         val ids = selection.value.toList()
         clearSelection()
         viewModelScope.launch { trashRepository.moveFilesToTrash(ids).reportFailure() }
+    }
+
+    fun trashFile(fileId: String) {
+        viewModelScope.launch { trashRepository.moveFilesToTrash(listOf(fileId)).reportFailure() }
     }
 
     fun downloadSelected() {

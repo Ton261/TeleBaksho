@@ -29,6 +29,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
@@ -42,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -80,6 +83,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.files.FileImporter
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
 import com.drdisagree.teledrive.domain.model.FileSortField
@@ -90,6 +94,7 @@ import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.domain.repository.TransferRepository
 import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.presentation.common.isInitialLoad
+import com.drdisagree.teledrive.presentation.components.ConfirmDialog
 import com.drdisagree.teledrive.presentation.components.FileListItem
 import com.drdisagree.teledrive.presentation.components.FolderRow
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
@@ -100,7 +105,12 @@ import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_back
+import com.drdisagree.teledrive.resources.common_clear_selection
+import com.drdisagree.teledrive.resources.common_confirm_trash_count_title
 import com.drdisagree.teledrive.resources.common_move_trash
+import com.drdisagree.teledrive.resources.common_restore_trash_emptied
+import com.drdisagree.teledrive.resources.common_select_items
+import com.drdisagree.teledrive.resources.common_selection_count
 import com.drdisagree.teledrive.resources.onboarding_resend_code
 import com.drdisagree.teledrive.resources.onboarding_verify
 import com.drdisagree.teledrive.resources.vault_add_secret_files
@@ -112,6 +122,8 @@ import com.drdisagree.teledrive.resources.vault_empty_desc
 import com.drdisagree.teledrive.resources.vault_empty_title
 import com.drdisagree.teledrive.resources.vault_files_added
 import com.drdisagree.teledrive.resources.vault_forgot_password
+import com.drdisagree.teledrive.resources.vault_import_failed
+import com.drdisagree.teledrive.resources.vault_importing
 import com.drdisagree.teledrive.resources.vault_lock_now
 import com.drdisagree.teledrive.resources.vault_locked_desc
 import com.drdisagree.teledrive.resources.vault_locked_title
@@ -137,7 +149,9 @@ import com.drdisagree.teledrive.resources.vault_unhide
 import com.drdisagree.teledrive.resources.vault_unlock_action
 import com.drdisagree.teledrive.resources.vault_unlock_biometric
 import com.drdisagree.teledrive.resources.vault_wrong_password
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -161,11 +175,16 @@ fun PrivateVaultScreen(
     val fileRepository = koinInject<FileRepository>()
     val transferRepository = koinInject<TransferRepository>()
     val trashRepository = koinInject<TrashRepository>()
+    val fileImporter = koinInject<FileImporter>()
 
     val prefs by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
     val hasVaultPassword = prefs.vaultPasswordHash.isNotEmpty() && prefs.vaultPasswordSalt.isNotEmpty()
 
     var unlocked by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var selectedFileIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var confirmBatchTrash by remember { mutableStateOf(false) }
     var recoveryStage by remember { mutableStateOf(VaultRecoveryStage.NONE) }
     var expectedOtp by remember { mutableStateOf<String?>(null) }
     var otpExpiresAtMs by remember { mutableLongStateOf(0L) }
@@ -364,25 +383,113 @@ fun PrivateVaultScreen(
             }
 
             else -> {
+                if (confirmBatchTrash && selectedFileIds.isNotEmpty()) {
+                    ConfirmDialog(
+                        title = stringResource(
+                            Res.string.common_confirm_trash_count_title,
+                            selectedFileIds.size
+                        ),
+                        message = stringResource(Res.string.common_restore_trash_emptied),
+                        confirmLabel = stringResource(Res.string.common_move_trash),
+                        destructive = true,
+                        onConfirm = {
+                            val ids = selectedFileIds.toList()
+                            confirmBatchTrash = false
+                            selectedFileIds = emptySet()
+                            selectionMode = false
+                            scope.launch { trashRepository.moveFilesToTrash(ids) }
+                        },
+                        onDismiss = { confirmBatchTrash = false }
+                    )
+                }
                 VaultUnlockedContent(
                     hiddenFolders = hiddenFolders,
                     hiddenFiles = hiddenFiles,
+                    importing = importing,
+                    selectionMode = selectionMode || selectedFileIds.isNotEmpty(),
+                    selectedFileIds = selectedFileIds,
+                    onEnterSelection = { selectionMode = true },
+                    onClearSelection = {
+                        selectedFileIds = emptySet()
+                        selectionMode = false
+                    },
+                    onToggleSelectFile = { id ->
+                        selectedFileIds = if (id in selectedFileIds) {
+                            selectedFileIds - id
+                        } else {
+                            selectedFileIds + id
+                        }
+                    },
+                    onUnhideSelected = {
+                        val ids = selectedFileIds.toList()
+                        selectedFileIds = emptySet()
+                        selectionMode = false
+                        if (ids.isNotEmpty()) {
+                            scope.launch { fileRepository.setFilesHidden(ids, false) }
+                        }
+                    },
+                    onTrashSelected = { confirmBatchTrash = true },
                     onAddSecretFiles = {
                         picker.pick { refs ->
                             if (refs.isEmpty()) return@pick
                             scope.launch {
-                                var count = 0
-                                refs.forEach { path ->
-                                    val res = fileRepository.importLocalFile(localPath = path, folderId = null)
-                                    if (res is AppResult.Success) {
-                                        fileRepository.setFilesHidden(listOf(res.value.id), true)
-                                        transferRepository.enqueueUpload(res.value.id)
-                                        count++
+                                importing = true
+                                val (added, failed) = withContext(Dispatchers.IO) {
+                                    var addedCount = 0
+                                    var failedCount = 0
+                                    val sources = refs.flatMap { ref -> fileImporter.expand(ref) }
+                                    for (source in sources) {
+                                        val staged = fileImporter.import(source.reference)
+                                        if (staged == null) {
+                                            failedCount++
+                                            continue
+                                        }
+                                        val existing = fileRepository.findDuplicate(staged.path)
+                                        if (existing != null) {
+                                            fileRepository.setFilesHidden(listOf(existing.id), true)
+                                            fileImporter.discard(staged)
+                                            addedCount++
+                                            continue
+                                        }
+                                        val revived = fileRepository.reviveTrashedCopy(staged.path) { null }
+                                        if (revived != null) {
+                                            fileRepository.setFilesHidden(listOf(revived.id), true)
+                                            fileImporter.discard(staged)
+                                            addedCount++
+                                            continue
+                                        }
+                                        when (
+                                            val res = fileRepository.importLocalFile(
+                                                localPath = staged.path,
+                                                folderId = null,
+                                                displayName = staged.name
+                                            )
+                                        ) {
+                                            is AppResult.Success -> {
+                                                fileRepository.setFilesHidden(
+                                                    listOf(res.value.id),
+                                                    true
+                                                )
+                                                if (!res.value.hasRemoteCopy) {
+                                                    transferRepository.enqueueUpload(res.value.id)
+                                                }
+                                                addedCount++
+                                            }
+                                            is AppResult.Failure -> {
+                                                fileImporter.discard(staged)
+                                                failedCount++
+                                            }
+                                        }
                                     }
+                                    addedCount to failedCount
                                 }
-                                if (count > 0) {
-                                    snackbarHostState.showSnackbar(
-                                        getString(Res.string.vault_files_added, count)
+                                importing = false
+                                when {
+                                    added > 0 -> snackbarHostState.showSnackbar(
+                                        getString(Res.string.vault_files_added, added)
+                                    )
+                                    failed > 0 -> snackbarHostState.showSnackbar(
+                                        getString(Res.string.vault_import_failed)
                                     )
                                 }
                             }
@@ -977,6 +1084,14 @@ private fun VaultRecoveryContent(
 private fun VaultUnlockedContent(
     hiddenFolders: List<com.drdisagree.teledrive.domain.model.DriveFolder>,
     hiddenFiles: androidx.paging.compose.LazyPagingItems<com.drdisagree.teledrive.domain.model.DriveFile>,
+    importing: Boolean,
+    selectionMode: Boolean,
+    selectedFileIds: Set<String>,
+    onEnterSelection: () -> Unit,
+    onClearSelection: () -> Unit,
+    onToggleSelectFile: (String) -> Unit,
+    onUnhideSelected: () -> Unit,
+    onTrashSelected: () -> Unit,
     onAddSecretFiles: () -> Unit,
     onOpenFolder: (String) -> Unit,
     onOpenFile: (String) -> Unit,
@@ -988,44 +1103,118 @@ private fun VaultUnlockedContent(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(Res.string.vault_subtitle),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(10.dp))
-            Surface(
-                shape = RoundedCornerShape(100),
-                color = TeleBakshoPalette.BrandBlue,
+        if (selectionMode) {
+            Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(100))
-                    .clickable(role = Role.Button, onClick = onAddSecretFiles)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClearSelection) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(Res.string.common_clear_selection)
+                        )
+                    }
                     Text(
-                        text = stringResource(Res.string.vault_add_secret_files),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        text = stringResource(
+                            Res.string.common_selection_count,
+                            selectedFileIds.size
+                        ),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        enabled = selectedFileIds.isNotEmpty(),
+                        onClick = onUnhideSelected
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Visibility,
+                            contentDescription = stringResource(Res.string.vault_unhide),
+                            tint = if (selectedFileIds.isNotEmpty()) TeleBakshoPalette.BrandBlue
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        )
+                    }
+                    IconButton(
+                        enabled = selectedFileIds.isNotEmpty(),
+                        onClick = onTrashSelected
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteOutline,
+                            contentDescription = stringResource(Res.string.common_move_trash),
+                            tint = if (selectedFileIds.isNotEmpty()) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(Res.string.vault_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                if (hiddenFiles.itemCount > 0) {
+                    IconButton(onClick = onEnterSelection) {
+                        Icon(
+                            imageVector = Icons.Filled.Checklist,
+                            contentDescription = stringResource(Res.string.common_select_items)
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(100),
+                    color = TeleBakshoPalette.BrandBlue,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(100))
+                        .clickable(enabled = !importing, role = Role.Button, onClick = onAddSecretFiles)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(Res.string.vault_add_secret_files),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
+        if (importing) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.vault_importing),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TeleBakshoPalette.BrandBlue
+                )
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
 
@@ -1139,41 +1328,48 @@ private fun VaultUnlockedContent(
                     contentType = { "file" }
                 ) { index ->
                     val file = hiddenFiles[index] ?: return@items
+                    val isSelected = file.id in selectedFileIds
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                         border = BorderStroke(
-                            0.85.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                            if (isSelected) 1.5.dp else 0.85.dp,
+                            if (isSelected) TeleBakshoPalette.BrandBlue
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                         )
                     ) {
                         FileListItem(
                             file = file,
-                            selected = false,
-                            selectionMode = false,
-                            onClick = { onOpenFile(file.id) },
-                            onLongClick = {},
+                            selected = isSelected,
+                            selectionMode = selectionMode,
+                            onClick = {
+                                if (selectionMode) onToggleSelectFile(file.id)
+                                else onOpenFile(file.id)
+                            },
+                            onLongClick = { onToggleSelectFile(file.id) },
                             showFavorite = false,
-                            status = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = { onUnhideFile(file.id) }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Visibility,
-                                            contentDescription = stringResource(Res.string.vault_unhide),
-                                            tint = TeleBakshoPalette.BrandBlue,
-                                            modifier = Modifier.size(19.dp)
-                                        )
-                                    }
-                                    IconButton(onClick = { onTrashFile(file.id) }) {
-                                        Icon(
-                                            imageVector = Icons.Filled.DeleteOutline,
-                                            contentDescription = stringResource(Res.string.common_move_trash),
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(19.dp)
-                                        )
+                            status = if (!selectionMode) {
+                                {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { onUnhideFile(file.id) }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Visibility,
+                                                contentDescription = stringResource(Res.string.vault_unhide),
+                                                tint = TeleBakshoPalette.BrandBlue,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
+                                        IconButton(onClick = { onTrashFile(file.id) }) {
+                                            Icon(
+                                                imageVector = Icons.Filled.DeleteOutline,
+                                                contentDescription = stringResource(Res.string.common_move_trash),
+                                                tint = MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(19.dp)
+                                            )
+                                        }
                                     }
                                 }
-                            }
+                            } else null
                         )
                     }
                 }

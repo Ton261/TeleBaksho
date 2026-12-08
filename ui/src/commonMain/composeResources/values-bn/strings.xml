@@ -129,6 +129,7 @@
     <string name="common_retry">আবার চেষ্টা করুন</string>
     <string name="common_save">সংরক্ষণ</string>
     <string name="common_select_all">সব নির্বাচন করুন</string>
+    <string name="common_select_items">সিলেক্ট</string>
     <string name="common_open">খুলুন</string>
     <string name="common_select">নির্বাচন</string>
     <string name="common_selection_count">%1$dটি নির্বাচিত</string>
@@ -510,6 +511,17 @@
     <string name="player_pause">বিরতি</string>
     <string name="player_play">চালান</string>
     <string name="player_playback_failed">প্লেব্যাক ব্যর্থ হয়েছে</string>
+    <string name="music_queue">প্লেলিস্ট / কিউ</string>
+    <string name="music_sleep_timer">স্লিপ টাইমার</string>
+    <string name="music_sleep_off">বন্ধ</string>
+    <string name="music_sleep_minutes">%1$d মি.</string>
+    <string name="music_shuffle">শাফল</string>
+    <string name="music_repeat_off">রিপিট বন্ধ</string>
+    <string name="music_repeat_all">সব রিপিট</string>
+    <string name="music_repeat_one">১টি রিপিট</string>
+    <string name="music_previous">আগের গান</string>
+    <string name="music_next">পরের গান</string>
+    <string name="music_speed">স্পিড</string>
     <string name="player_repeat_off">রিপিট বন্ধ</string>
     <string name="player_repeat_one">একটি রিপিট</string>
     <string name="player_replay">আবার চালান</string>
@@ -1107,5 +1119,8 @@
     <string name="vault_lock_now">ভল্ট লক করুন</string>
     <string name="vault_change_password">OTP দিয়ে পাসওয়ার্ড বদলান</string>
     <string name="vault_files_added">%1$dটি গোপন ফাইল ভল্টে যোগ হয়েছে</string>
+    <string name="vault_importing">ভল্টে ফাইল সংরক্ষণ হচ্ছে…</string>
+    <string name="vault_import_failed">নির্বাচিত ফাইল পড়া সম্ভব হয়নি</string>
+    <string name="vault_move_to_vault">প্রাইভেট ভল্টে রাখুন</string>
     <string name="vault_otp_telegram_message">🔐 TeleBaksho প্রাইভেট ভল্ট রিকভারি OTP: %1$s\n\nমেয়াদ ৫ মিনিট। এই কোড কারো সাথে শেয়ার করবেন না।</string>
 </resources>

@@ -109,6 +109,7 @@ class FilesViewModel(
 
     private val selection = MutableStateFlow<Set<String>>(emptySet())
     private val folderSelection = MutableStateFlow<Set<String>>(emptySet())
+    private val manualSelectionMode = MutableStateFlow(false)
 
     private val _working = MutableStateFlow<UiText?>(null)
     val working: StateFlow<UiText?> = _working.asStateFlow()
@@ -219,21 +220,26 @@ class FilesViewModel(
     val uiState: StateFlow<FilesUiState> = combine(
         settingsRepository.preferences,
         selectionCapabilities,
-        folderSelection,
+        combine(folderSelection, manualSelectionMode) { fSel, manual -> fSel to manual },
         currentFolder,
-        combine(settingsRepository.preferences, currentFolder) { prefs, folder ->
-            prefs to folder
-        }.flatMapLatest { (prefs, folder) ->
-            fileRepository.observeFolders(
-                parentId = folderId,
-                showHidden = folder?.isHidden == true,
-                showArchived = folder?.isArchived == true,
-                sortField = prefs.sortField,
-                sortDirection = prefs.sortDirection
-            )
+        combine(settingsRepository.preferences, currentFolder, _selectedCategory) { prefs, folder, category ->
+            Triple(prefs, folder, category)
+        }.flatMapLatest { (prefs, folder, category) ->
+            if (folderId == null && category != null) {
+                flowOf(emptyList())
+            } else {
+                fileRepository.observeFolders(
+                    parentId = folderId,
+                    showHidden = folder?.isHidden == true,
+                    showArchived = folder?.isArchived == true,
+                    sortField = prefs.sortField,
+                    sortDirection = prefs.sortDirection
+                )
+            }
         }
-    ) { prefs: UserPreferences, selectionState, selectedFolders, folder, folders ->
+    ) { prefs: UserPreferences, selectionState, folderAndManual, folder, folders ->
         val (selected, capabilities) = selectionState
+        val (selectedFolders, manualSelect) = folderAndManual
         FilesUiState(
             folderId = folderId,
             folderName = folder?.name?.let(UiText::Plain)
@@ -248,6 +254,7 @@ class FilesViewModel(
             sortDirection = prefs.sortDirection,
             showHidden = prefs.showHiddenFiles,
             loaded = true,
+            manualSelectionMode = manualSelect,
             capabilities = capabilities
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FilesUiState())
@@ -284,7 +291,13 @@ class FilesViewModel(
         }
     }
 
+    fun enterSelectionMode() {
+        manualSelectionMode.value = true
+        _clickSelection.update { false }
+    }
+
     fun clearSelection() {
+        manualSelectionMode.value = false
         _allSelected.update { false }
         selection.update { emptySet() }
         folderSelection.update { emptySet() }
@@ -424,6 +437,15 @@ class FilesViewModel(
             }
             _working.value = null
             _messages.tryEmit(UiText.Resource(Res.string.message_moved_to_trash_count, total))
+        }
+    }
+
+    fun trashFile(fileId: String) {
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                trashRepository.moveFilesToTrash(listOf(fileId))
+            }
+            _messages.tryEmit(UiText.Resource(Res.string.message_moved_to_trash_count, 1))
         }
     }
 

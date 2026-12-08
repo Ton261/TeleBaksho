@@ -12,9 +12,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -29,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Deselect
@@ -54,6 +59,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -88,6 +94,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.MediaAlbum
 import com.drdisagree.teledrive.domain.model.ViewMode
@@ -113,6 +120,8 @@ import com.drdisagree.teledrive.presentation.components.LazyIndexLocator
 import com.drdisagree.teledrive.presentation.components.LineModel
 import com.drdisagree.teledrive.presentation.components.MenuAction
 import com.drdisagree.teledrive.presentation.components.PointerMenu
+import com.drdisagree.teledrive.presentation.components.QuickFileActionsSheet
+import com.drdisagree.teledrive.presentation.components.QuickSheetAction
 import com.drdisagree.teledrive.presentation.components.RefreshAction
 import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.RenameDialog
@@ -152,6 +161,7 @@ import com.drdisagree.teledrive.resources.common_rename
 import com.drdisagree.teledrive.resources.common_rename_file
 import com.drdisagree.teledrive.resources.common_restore_trash_emptied
 import com.drdisagree.teledrive.resources.common_select_all
+import com.drdisagree.teledrive.resources.common_select_items
 import com.drdisagree.teledrive.resources.common_selection_count
 import com.drdisagree.teledrive.resources.common_storage_actions
 import com.drdisagree.teledrive.resources.common_upload
@@ -172,6 +182,7 @@ import com.drdisagree.teledrive.resources.gallery_title
 import com.drdisagree.teledrive.resources.info_details
 import com.drdisagree.teledrive.resources.nav_gallery
 import com.drdisagree.teledrive.resources.preview_remove_favorites
+import com.drdisagree.teledrive.resources.vault_move_to_vault
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -337,6 +348,8 @@ fun GalleryScreen(
     var confirmTrash by remember { mutableStateOf(false) }
     var showSelectionOverflow by remember { mutableStateOf(false) }
     var showMovePicker by remember { mutableStateOf(false) }
+    var quickMenuFile by remember { mutableStateOf<DriveFile?>(null) }
+    var quickTrashFile by remember { mutableStateOf<DriveFile?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val renameTarget by viewModel.renameTarget.collectAsStateWithLifecycle()
 
@@ -602,6 +615,75 @@ fun GalleryScreen(
         FolderInfoSheet(folder = folder, onDismiss = viewModel::dismissAlbumInfo)
     }
 
+    quickTrashFile?.let { file ->
+        ConfirmDialog(
+            title = stringResource(Res.string.common_confirm_trash_count_title, 1),
+            message = file.name,
+            confirmLabel = stringResource(Res.string.common_move_trash),
+            destructive = true,
+            onConfirm = {
+                quickTrashFile = null
+                viewModel.trashFile(file.id)
+            },
+            onDismiss = { quickTrashFile = null }
+        )
+    }
+
+    quickMenuFile?.let { file ->
+        val actions = buildList {
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.DeleteOutline,
+                    label = stringResource(Res.string.common_move_trash),
+                    destructive = true
+                ) { quickTrashFile = file }
+            )
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.VisibilityOff,
+                    label = stringResource(Res.string.vault_move_to_vault)
+                ) {
+                    viewModel.selectOnly(file.id, byClick = false)
+                    viewModel.hideSelected(true)
+                }
+            )
+            add(
+                QuickSheetAction(
+                    icon = if (file.isFavorite) Icons.Filled.Star else Icons.Filled.StarOutline,
+                    label = stringResource(
+                        if (file.isFavorite) Res.string.preview_remove_favorites
+                        else Res.string.common_add_favorites
+                    )
+                ) {
+                    viewModel.selectOnly(file.id, byClick = false)
+                    viewModel.favoriteSelected(!file.isFavorite)
+                }
+            )
+            if (file.hasRemoteCopy && !file.hasLocalCopy) {
+                add(
+                    QuickSheetAction(
+                        icon = Icons.Filled.Download,
+                        label = stringResource(Res.string.common_download)
+                    ) {
+                        viewModel.selectOnly(file.id, byClick = false)
+                        viewModel.downloadSelected()
+                    }
+                )
+            }
+            add(
+                QuickSheetAction(
+                    icon = Icons.Filled.DriveFileRenameOutline,
+                    label = stringResource(Res.string.common_rename)
+                ) { viewModel.requestRename(file.id) }
+            )
+        }
+        QuickFileActionsSheet(
+            title = file.name,
+            actions = actions,
+            onDismiss = { quickMenuFile = null }
+        )
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -672,8 +754,31 @@ fun GalleryScreen(
                                     }
                                 )
                             }
+                            IconButton(
+                                enabled = state.selection.isNotEmpty() && state.capabilities.canDownload,
+                                onClick = viewModel::downloadSelected
+                            ) {
+                                Icon(
+                                    Icons.Filled.Download,
+                                    contentDescription = stringResource(Res.string.common_download)
+                                )
+                            }
+                            IconButton(
+                                enabled = state.selection.isNotEmpty(),
+                                onClick = { confirmTrash = true }
+                            ) {
+                                Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    contentDescription = stringResource(Res.string.common_move_trash),
+                                    tint = if (state.selection.isNotEmpty()) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
+                            }
                             Box {
-                                IconButton(onClick = { showSelectionOverflow = true }) {
+                                IconButton(
+                                    enabled = state.selection.isNotEmpty(),
+                                    onClick = { showSelectionOverflow = true }
+                                ) {
                                     Icon(
                                         Icons.Filled.MoreVert,
                                         contentDescription = stringResource(Res.string.common_actions)
@@ -706,6 +811,12 @@ fun GalleryScreen(
                         actions = {
                             RefreshAction(refreshing = refreshing, onRefresh = viewModel::refresh)
                             if (state.isAlbumView || state.tab != GalleryTab.ALBUMS) {
+                                IconButton(onClick = viewModel::enterSelectionMode) {
+                                    Icon(
+                                        Icons.Filled.Checklist,
+                                        contentDescription = stringResource(Res.string.common_select_items)
+                                    )
+                                }
                                 var showSortMenu by remember { mutableStateOf(false) }
                                 IconButton(onClick = { showSortMenu = true }) {
                                     Icon(
@@ -778,6 +889,12 @@ fun GalleryScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RefreshAction(refreshing = refreshing, onRefresh = viewModel::refresh)
                             if (state.tab != GalleryTab.ALBUMS) {
+                                IconButton(onClick = viewModel::enterSelectionMode) {
+                                    Icon(
+                                        Icons.Filled.Checklist,
+                                        contentDescription = stringResource(Res.string.common_select_items)
+                                    )
+                                }
                                 var showSortMenu by remember { mutableStateOf(false) }
                                 Box {
                                     IconButton(onClick = { showSortMenu = true }) {
@@ -1020,6 +1137,9 @@ fun GalleryScreen(
                                                 selected = file.id in state.selection,
                                                 checked = file.id in state.selection && ticks,
                                                 selectionMode = state.selectionMode,
+                                                onMoreClick = if (!state.selectionMode && !pointer) {
+                                                    { quickMenuFile = file }
+                                                } else null,
                                                 onClick = {
                                                     if (state.selectionMode && !pointer) {
                                                         viewModel.toggleSelection(file.id)
@@ -1106,6 +1226,7 @@ fun GalleryScreen(
                                                 file = file,
                                                 selected = file.id in state.selection,
                                                 checked = file.id in state.selection && ticks,
+                                                selectionMode = state.selectionMode,
                                                 compact = true,
                                                 onClick = {
                                                     if (state.selectionMode && !pointer) {

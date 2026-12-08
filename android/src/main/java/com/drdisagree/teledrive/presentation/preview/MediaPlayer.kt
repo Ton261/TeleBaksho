@@ -62,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -80,6 +81,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import coil3.compose.AsyncImage
+import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.core.media.ThumbnailModel
@@ -107,6 +109,17 @@ fun MediaPlayer(
     fileId: String,
     dataSourceFactory: TelegramDataSourceFactory,
     isActivePage: Boolean,
+    mimeType: String = "",
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
+    hasPrevious: Boolean = false,
+    hasNext: Boolean = false,
+    onPreviousTrack: (() -> Unit)? = null,
+    onNextTrack: (() -> Unit)? = null,
+    queueTitles: List<Pair<String, String>> = emptyList(),
+    currentQueueIndex: Int = 0,
+    onSelectQueueIndex: ((Int) -> Unit)? = null,
     controlsVisible: Boolean = true,
     allowBackgroundPlayback: Boolean = false,
     preferredAudioLanguage: String = "",
@@ -140,7 +153,15 @@ fun MediaPlayer(
         val loadControl = DefaultLoadControl.Builder()
             .setTargetBufferBytes(MAX_BUFFER_BYTES)
             .build()
-        val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
+        val effectiveMime = MimeTypes.effective(mimeType.ifBlank { null }, title)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+        val builder = ExoPlayer.Builder(context, renderers)
+            .setLoadControl(loadControl)
+            .setAudioAttributes(audioAttributes, true)
+            .setHandleAudioBecomingNoisy(true)
         holder.value = builder.build().apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
@@ -149,7 +170,11 @@ fun MediaPlayer(
                 .build()
             when (content) {
                 is PreviewContent.LocalMedia -> {
-                    setMediaItem(MediaItem.fromUri(Uri.fromFile(File(content.path))))
+                    val item = MediaItem.Builder()
+                        .setUri(Uri.fromFile(File(content.path)))
+                        .setMimeType(effectiveMime)
+                        .build()
+                    setMediaItem(item)
                 }
 
                 is PreviewContent.StreamedMedia -> {
@@ -161,8 +186,12 @@ fun MediaPlayer(
                     } else {
                         dataSourceFactory.create(content.remoteFileId)
                     }
+                    val streamItem = MediaItem.Builder()
+                        .setUri("telegram://stream/${Uri.encode(title)}")
+                        .setMimeType(effectiveMime)
+                        .build()
                     val source = ProgressiveMediaSource.Factory(factory)
-                        .createMediaSource(MediaItem.fromUri("telegram://stream"))
+                        .createMediaSource(streamItem)
                     setMediaSource(source)
                 }
 
@@ -319,6 +348,35 @@ fun MediaPlayer(
         }
     }
 
+    if (audioOnly) {
+        PixelAudioPlayer(
+            player = player,
+            fallbackTitle = title,
+            mimeType = mimeType,
+            isActivePage = isActivePage,
+            decoderFailed = decoderFailed,
+            playbackFailed = playbackFailed,
+            onRetryPlayback = {
+                playbackFailed = false
+                player?.prepare()
+                player?.play()
+            },
+            isFavorite = isFavorite,
+            onToggleFavorite = onToggleFavorite,
+            onDownload = onDownload,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            onPreviousTrack = onPreviousTrack,
+            onNextTrack = onNextTrack,
+            queueTitles = queueTitles,
+            currentQueueIndex = currentQueueIndex,
+            onSelectQueueIndex = onSelectQueueIndex,
+            session = session,
+            modifier = modifier
+        )
+        return
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -385,7 +443,36 @@ fun MediaPlayer(
             )
         }
         if (!audioOnly && !sized) {
-            Box(
+            if (audioOnly) {
+        PixelAudioPlayer(
+            player = player,
+            fallbackTitle = title,
+            mimeType = mimeType,
+            isActivePage = isActivePage,
+            decoderFailed = decoderFailed,
+            playbackFailed = playbackFailed,
+            onRetryPlayback = {
+                playbackFailed = false
+                player?.prepare()
+                player?.play()
+            },
+            isFavorite = isFavorite,
+            onToggleFavorite = onToggleFavorite,
+            onDownload = onDownload,
+            hasPrevious = hasPrevious,
+            hasNext = hasNext,
+            onPreviousTrack = onPreviousTrack,
+            onNextTrack = onNextTrack,
+            queueTitles = queueTitles,
+            currentQueueIndex = currentQueueIndex,
+            onSelectQueueIndex = onSelectQueueIndex,
+            session = session,
+            modifier = modifier
+        )
+        return
+    }
+
+    Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(stageColor)

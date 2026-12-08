@@ -67,7 +67,10 @@ class PreviewContentResolver(
         }
 
         val prefs = settingsRepository.preferences.first()
-        val isMedia = file.category == FileCategory.VIDEO || file.category == FileCategory.AUDIO
+        val effectiveMime = MimeTypes.effective(file.mimeType, file.name)
+        val isAudio = file.category == FileCategory.AUDIO || MimeTypes.isAudio(effectiveMime)
+        val isVideo = file.category == FileCategory.VIDEO || MimeTypes.isVideo(effectiveMime)
+        val isMedia = isVideo || isAudio
         val parts = if (isMedia) filePartDao.partsOf(file.id) else emptyList()
 
         if (prefs.streamBeforeDownload && isMedia && parts.isNotEmpty()) {
@@ -81,7 +84,7 @@ class PreviewContentResolver(
                 emit(
                     PreviewContent.StreamedMedia(
                         remoteFileId = remoteFileId,
-                        isAudio = file.category == FileCategory.AUDIO,
+                        isAudio = isAudio,
                         parts = mediaParts,
                         encrypted = file.isEncrypted
                     )
@@ -95,7 +98,7 @@ class PreviewContentResolver(
                 emit(
                     PreviewContent.StreamedMedia(
                         remoteFileId = remoteFileId,
-                        isAudio = file.category == FileCategory.AUDIO
+                        isAudio = isAudio
                     )
                 )
                 return@flow
@@ -107,7 +110,7 @@ class PreviewContentResolver(
                 emit(
                     PreviewContent.StreamedMedia(
                         remoteFileId = remoteFileId,
-                        isAudio = file.category == FileCategory.AUDIO,
+                        isAudio = isAudio,
                         parts = single,
                         encrypted = true
                     )
@@ -119,9 +122,9 @@ class PreviewContentResolver(
         // Only small files are fetched on open, so browsing stays instant and a large transfer
         // never starts unasked.
         val autoFetchable = file.sizeBytes <= AUTO_PREVIEW_LIMIT &&
-                (MimeTypes.isImage(file.mimeType) ||
-                        MimeTypes.isText(file.mimeType) ||
-                        MimeTypes.isApk(file.mimeType, file.name))
+                (MimeTypes.isImage(effectiveMime) ||
+                        MimeTypes.isText(effectiveMime) ||
+                        MimeTypes.isApk(effectiveMime, file.name))
         if (!autoFetchable) {
             emit(PreviewContent.RequiresDownload(file.sizeBytes))
             return@flow
@@ -152,15 +155,18 @@ class PreviewContentResolver(
         }
     }
 
-    private fun fromLocal(file: DriveFile, path: String): PreviewContent = when {
-        MimeTypes.isImage(file.mimeType) -> PreviewContent.Image(File(path))
-        MimeTypes.isVideo(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = false)
-        MimeTypes.isAudio(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = true)
-        MimeTypes.isPdf(file.mimeType) -> PreviewContent.Pdf(path)
-        MimeTypes.isText(file.mimeType) -> readText(path)
-        MimeTypes.isArchive(file.mimeType) -> readArchive(file, path)
-        MimeTypes.isApk(file.mimeType, file.name) -> readApk(path)
-        else -> PreviewContent.Unsupported(Res.string.preview_no_preview_for_type)
+    private fun fromLocal(file: DriveFile, path: String): PreviewContent {
+        val effectiveMime = MimeTypes.effective(file.mimeType, file.name)
+        return when {
+            MimeTypes.isImage(effectiveMime) -> PreviewContent.Image(File(path))
+            MimeTypes.isVideo(effectiveMime) -> PreviewContent.LocalMedia(path, isAudio = false)
+            MimeTypes.isAudio(effectiveMime) -> PreviewContent.LocalMedia(path, isAudio = true)
+            MimeTypes.isPdf(effectiveMime) -> PreviewContent.Pdf(path)
+            MimeTypes.isText(effectiveMime) -> readText(path)
+            MimeTypes.isArchive(effectiveMime) -> readArchive(file, path)
+            MimeTypes.isApk(effectiveMime, file.name) -> readApk(path)
+            else -> PreviewContent.Unsupported(Res.string.preview_no_preview_for_type)
+        }
     }
 
     private fun readApk(path: String): PreviewContent = runCatching {

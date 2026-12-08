@@ -20,9 +20,11 @@ data class FilesUiState(
     val sortDirection: SortDirection = SortDirection.ASCENDING,
     val showHidden: Boolean = false,
     val loaded: Boolean = false,
+    val manualSelectionMode: Boolean = false,
     val capabilities: SelectionCapabilities = SelectionCapabilities()
 ) {
-    val selectionMode: Boolean get() = selection.isNotEmpty() || folderSelection.isNotEmpty()
+    val selectionMode: Boolean
+        get() = manualSelectionMode || selection.isNotEmpty() || folderSelection.isNotEmpty()
     val selectionCount: Int get() = selection.size + folderSelection.size
     val folderInSelection: Boolean get() = folderSelection.isNotEmpty()
 
