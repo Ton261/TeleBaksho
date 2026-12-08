@@ -56,7 +56,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-android
+          name: TeleBaksho-android
           path: android/build/outputs/apk/debug/*-universal-debug.apk
           if-no-files-found: error
 
@@ -87,7 +87,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-windows
+          name: TeleBaksho-windows
           path: desktop/build/compose/binaries/main/msi/*.msi
           if-no-files-found: error
 
@@ -117,7 +117,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-linux
+          name: TeleBaksho-linux
           path: desktop/build/deb/*.deb
           if-no-files-found: error
 
@@ -165,7 +165,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-linux-appimage
+          name: TeleBaksho-linux-appimage
           path: desktop/build/appimage/*.AppImage
           if-no-files-found: error
 
@@ -190,6 +190,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: TeleDrive-macos
+          name: TeleBaksho-macos
           path: desktop/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: error

@@ -25,11 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.resources.Res
-import com.drdisagree.teledrive.resources.about_attribution_summary
-import com.drdisagree.teledrive.resources.about_attribution_title
 import com.drdisagree.teledrive.resources.about_auto_check
-import com.drdisagree.teledrive.resources.about_attribution_summary
-import com.drdisagree.teledrive.resources.about_attribution_title
 import com.drdisagree.teledrive.resources.about_auto_check_summary
 import com.drdisagree.teledrive.resources.about_check_updates
 import com.drdisagree.teledrive.resources.about_check_updates_summary
@@ -128,14 +124,6 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 icon = Icons.Filled.Code,
                 subtitle = stringResource(Res.string.about_source_code_summary),
                 onClick = { urlOpener.open(AppLinks.REPOSITORY) }
-            )
-        }
-        add {
-            SettingsClickRow(
-                title = stringResource(Res.string.about_attribution_title),
-                icon = Icons.Filled.Code,
-                subtitle = stringResource(Res.string.about_attribution_summary),
-                onClick = { urlOpener.open(AppLinks.UPSTREAM_REPOSITORY) }
             )
         }
     }

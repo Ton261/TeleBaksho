@@ -50,4 +50,3 @@ TeleBaksho also targets Windows, Linux (`x86_64`), and macOS (Apple Silicon) via
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
-Based on [TeleDrive](https://github.com/Mahmud0808/TeleDrive) (`Apache-2.0`).

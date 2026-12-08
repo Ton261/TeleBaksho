@@ -1038,8 +1038,6 @@
         <item>পেপার</item>
         <item>ম্যাটেরিয়াল ইউ</item>
     </string-array>
-    <string name="about_attribution_title">ওপেন-সোর্স ক্রেডিট</string>
-    <string name="about_attribution_summary">Based on TeleDrive by Mahmud0808 (Apache-2.0)</string>
     <string name="info_folder_color">ফোল্ডারের রঙ</string>
     <string name="dashboard_greeting_morning">শুভ সকাল</string>
     <string name="dashboard_greeting_afternoon">শুভ দুপুর</string>
