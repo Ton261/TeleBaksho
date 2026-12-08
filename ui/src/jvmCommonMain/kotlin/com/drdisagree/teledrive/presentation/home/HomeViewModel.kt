@@ -12,9 +12,11 @@ import com.drdisagree.teledrive.core.security.AppLockManager
 import com.drdisagree.teledrive.core.transfer.BackupGate
 import com.drdisagree.teledrive.data.local.dao.FileDao
 import com.drdisagree.teledrive.data.local.dao.FolderDao
+import com.drdisagree.teledrive.data.mapper.toDomain
 import com.drdisagree.teledrive.data.repository.ActiveChannel
 import com.drdisagree.teledrive.domain.model.BackupTrigger
 import com.drdisagree.teledrive.domain.model.DriveChannel
+import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.StorageSlice
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.BackupRepository
@@ -123,6 +125,19 @@ class HomeViewModel(
             }
     }
 
+    private val folderSummary: Flow<Pair<Int, List<DriveFolder>>> = activeChannel.observe()
+        .flatMapLatest { chatId ->
+            combine(
+                folderDao.observeTotalFolderCount(chatId).distinctUntilChanged(),
+                folderDao.observeChildrenWithCountsScoped(
+                    parentId = null,
+                    chatId = chatId,
+                    showHidden = false,
+                    showArchived = false
+                ).map { list -> list.map { it.toDomain() } }
+            ) { count, roots -> count to roots }
+        }
+
     private val countsAndStorage: Flow<Triple<HomeCounts, List<StorageSlice>, Long?>> = combine(
         counts,
         fileRepository.observeStorageByCategory(),
@@ -130,7 +145,7 @@ class HomeViewModel(
     ) { totals, slices, lastBackupAt -> Triple(totals, slices, lastBackupAt) }
 
     val uiState: StateFlow<HomeUiState> = combine(
-        countsAndStorage,
+        combine(countsAndStorage, folderSummary, ::Pair),
         fileRepository.observeRecent(12),
         fileRepository.observeFavoriteFolders(),
         transferRepository.observeActiveCount(),
@@ -163,7 +178,9 @@ class HomeViewModel(
                 BackupGate.hold(prefs, network, charging)
             )
         }
-    ) { countsWithStorage, recents, favorites, activeTransfers, misc ->
+    ) { countsAndFolders, recents, favorites, activeTransfers, misc ->
+        val (countsWithStorage, foldersPair) = countsAndFolders
+        val (totalFolders, rootFolders) = foldersPair
         val (counts, storage, lastBackupAt) = countsWithStorage
         val (syncing, session, connection, network, missing, drive) = misc
         val appLockEnabled = misc.appLockEnabled
@@ -174,7 +191,9 @@ class HomeViewModel(
             connection = connection,
             offline = network == NetworkStatus.UNAVAILABLE,
             totalFiles = counts.total,
+            totalFolders = totalFolders,
             remoteBytes = counts.remoteBytes,
+            rootFolders = rootFolders,
             backedUpCount = counts.backedUp,
             pendingCount = counts.pending,
             localOnlyCount = counts.localOnly,

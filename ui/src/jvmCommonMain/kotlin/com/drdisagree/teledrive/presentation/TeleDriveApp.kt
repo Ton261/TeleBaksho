@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,9 +78,11 @@ import androidx.window.core.layout.WindowSizeClass
 import com.drdisagree.teledrive.core.common.NotificationDestinations
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.applock.LockScreen
 import com.drdisagree.teledrive.presentation.components.LocalCompactLayout
+import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.SessionBrokenDialog
 import com.drdisagree.teledrive.presentation.components.DamagedUploadsDialog
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
@@ -91,6 +94,7 @@ import com.drdisagree.teledrive.presentation.navigation.Route
 import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
+import com.drdisagree.teledrive.presentation.theme.LocalAppStyle
 import com.drdisagree.teledrive.presentation.theme.TeleDriveTheme
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -139,6 +143,7 @@ fun TeleDriveApp(
     val systemLocaleList = LocalLocaleList.current
     val targetLocaleList = remember(state.language, systemLocaleList) {
         when (state.language) {
+            AppLanguage.BANGLA -> LocaleList(Locale("bn"))
             AppLanguage.SYSTEM -> systemLocaleList
             AppLanguage.ENGLISH -> LocaleList(Locale("en"))
             AppLanguage.RUSSIAN -> LocaleList(Locale("ru"))
@@ -155,6 +160,7 @@ fun TeleDriveApp(
     remember(state.language, configuration) {
         java.util.Locale.setDefault(
             when (state.language) {
+                AppLanguage.BANGLA -> java.util.Locale.forLanguageTag("bn")
                 AppLanguage.SYSTEM -> systemDefault
                 AppLanguage.ENGLISH -> java.util.Locale.forLanguageTag("en")
                 AppLanguage.RUSSIAN -> java.util.Locale.forLanguageTag("ru")
@@ -168,10 +174,15 @@ fun TeleDriveApp(
         true
     }
 
-    TeleDriveTheme(darkTheme = darkTheme, dynamicColor = state.dynamicColor) {
+    TeleDriveTheme(
+        darkTheme = darkTheme,
+        dynamicColor = state.dynamicColor,
+        appStyle = state.appStyle
+    ) {
         CompositionLocalProvider(
             (LocalLocaleList as ProvidableCompositionLocal<LocaleList>) provides targetLocaleList,
-            LocalCompactLayout provides state.compactLayout
+            LocalCompactLayout provides state.compactLayout,
+            LocalFolderColors provides state.folderColors
         ) {
             when {
                 state.loading -> Box(
@@ -394,11 +405,27 @@ private fun FloatingNavigationBar(
         label = "pillWidth"
     )
 
+    val appStyle = LocalAppStyle.current
+    val navBorder = when (appStyle) {
+        AppStyle.SILVER_GLASS -> BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+        )
+        AppStyle.PAPER -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        AppStyle.MATERIAL_YOU -> null
+    }
+    val navContainerColor = when (appStyle) {
+        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest
+        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+
     Surface(
         shape = RoundedCornerShape(BAR_CORNER),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 3.dp,
-        shadowElevation = 6.dp,
+        color = navContainerColor,
+        border = navBorder,
+        tonalElevation = if (appStyle == AppStyle.PAPER) 0.dp else 3.dp,
+        shadowElevation = 8.dp,
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)

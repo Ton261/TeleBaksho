@@ -27,8 +27,11 @@ data class UserPreferences(
     val folderOwnershipRepaired: Boolean = false,
 
     val theme: AppTheme = AppTheme.SYSTEM,
+    val appStyle: AppStyle = AppStyle.SILVER_GLASS,
     val language: AppLanguage = AppLanguage.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val dynamicColor: Boolean = false,
+    val folderColorsJson: String = "{}",
+    val fileTagsJson: String = "{}",
     val viewMode: ViewMode = ViewMode.GRID,
     val gridSize: Int = 3,
     val galleryViewMode: ViewMode = ViewMode.GRID,
@@ -59,7 +62,7 @@ data class UserPreferences(
     val allowMeteredTransfers: Boolean = true,
     val debugLogging: Boolean = false,
 
-    val updateCheckEnabled: Boolean = true,
+    val updateCheckEnabled: Boolean = false,
     val lastUpdateCheckAt: Long = 0L,
     val notifiedUpdateVersion: String = "",
     val skippedUpdateVersion: String = "",

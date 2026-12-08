@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.domain.model.DriveFolder
+import com.drdisagree.teledrive.presentation.theme.FolderColorPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_content_description_available_offline
 import com.drdisagree.teledrive.resources.common_content_description_favorite
@@ -47,6 +48,10 @@ fun FolderRow(
     checked: Boolean = selected
 ) {
     val compact = LocalCompactLayout.current
+    val customTint = FolderColorPalette.colorForIndex(LocalFolderColors.current[folder.id])
+    val folderTint = customTint ?: MaterialTheme.colorScheme.primary
+    val badgeBg = customTint?.copy(alpha = 0.14f)
+        ?: MaterialTheme.colorScheme.surfaceContainerHighest
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -68,13 +73,13 @@ fun FolderRow(
             modifier = Modifier
                 .size(if (compact) 38.dp else 48.dp)
                 .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                .background(badgeBg),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Folder,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = folderTint
             )
             if (checked) {
                 Icon(

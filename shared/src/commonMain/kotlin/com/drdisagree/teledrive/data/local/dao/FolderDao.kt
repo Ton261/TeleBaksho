@@ -35,6 +35,9 @@ interface FolderDao {
     )
     suspend fun retargetTrashedChildren(from: String, to: String, changedAt: Long)
 
+    @Query("SELECT COUNT(*) FROM folders WHERE chatId IS :chatId AND trashedAt IS NULL")
+    fun observeTotalFolderCount(chatId: Long?): Flow<Int>
+
     @Query("SELECT COUNT(*) FROM folders WHERE pendingPublish = 1")
     fun observePendingPublishCount(): Flow<Int>
 

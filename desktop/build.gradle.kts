@@ -279,12 +279,12 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
-            packageName = if (ciBuild) "TeleDrive CI" else "TeleDrive"
+            packageName = if (ciBuild) "TeleBaksho CI" else "TeleBaksho"
             packageVersion = libs.versions.appVersion.get()
                 .split(".")
                 .let { parts -> (parts + List(3) { "0" }).take(3) }
                 .joinToString(".")
-            description = "Private cloud storage on your own Telegram channel"
+            description = "Personal Telegram Cloud Storage — TeleBaksho"
             modules(
                 "java.instrument",
                 "jdk.accessibility",
@@ -294,26 +294,26 @@ compose.desktop {
                 "jdk.httpserver",
                 "jdk.unsupported"
             )
-            vendor = "DrDisagree"
+            vendor = "TeleBaksho"
             licenseFile.set(rootProject.file("LICENSE"))
 
             windows {
                 iconFile.set(project.file("icons/TeleDrive.ico"))
                 perUserInstall = true
-                menuGroup = "TeleDrive"
+                menuGroup = "TeleBaksho"
                 shortcut = true
                 dirChooser = true
                 upgradeUuid = if (ciBuild) {
-                    "a24fac52-b5a7-4568-ab3e-4fb00b68c1e3"
+                    "c9f48210-6e31-4f8b-9b5a-2e4d8c9a1102"
                 } else {
-                    "b7e35f74-33a4-43d9-98b1-84babb95f8a7"
+                    "d41a7e92-3b5c-4a0d-8e6f-71c2b93e5041"
                 }
             }
 
             linux {
                 iconFile.set(project.file("icons/TeleDrive.png"))
                 shortcut = true
-                packageName = "teledrive"
+                packageName = "telebaksho"
                 appCategory = "Network"
                 menuGroup = "Network"
                 debMaintainer = debMaintainerValue.get()
@@ -321,7 +321,7 @@ compose.desktop {
 
             macOS {
                 iconFile.set(project.file("icons/TeleDrive.icns"))
-                bundleID = "com.drdisagree.teledrive"
+                bundleID = "com.tanmoy.telebaksho"
             }
         }
     }

@@ -645,13 +645,17 @@ class DesktopTelegramClient(
     private fun driveTitle(label: String): String {
         val trimmed = label.trim()
             .removePrefix(STORAGE_CHAT_TITLE)
+            .removePrefix(LEGACY_STORAGE_CHAT_TITLE)
             .trim()
             .take(MAX_LABEL_LENGTH)
         return if (trimmed.isEmpty()) STORAGE_CHAT_TITLE else "$STORAGE_CHAT_TITLE $trimmed"
     }
 
     private fun isDriveTitle(title: String): Boolean =
-        title == STORAGE_CHAT_TITLE || title.startsWith("$STORAGE_CHAT_TITLE ")
+        title == STORAGE_CHAT_TITLE ||
+                title.startsWith("$STORAGE_CHAT_TITLE ") ||
+                title == LEGACY_STORAGE_CHAT_TITLE ||
+                title.startsWith("$LEGACY_STORAGE_CHAT_TITLE ")
 
     private suspend fun awaitAuthorized() {
         if (_authState.value == TelegramAuthState.Ready) return
@@ -672,6 +676,8 @@ class DesktopTelegramClient(
 
         val candidates = LinkedHashSet<Long>()
         runCatchingCancellable { send(TdApi.SearchChatsOnServer(STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
+            .getOrNull()?.chatIds?.forEach { candidates.add(it) }
+        runCatchingCancellable { send(TdApi.SearchChatsOnServer(LEGACY_STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
             .getOrNull()?.chatIds?.forEach { candidates.add(it) }
         for (chatList in listOf(TdApi.ChatListMain(), TdApi.ChatListArchive())) {
             loadEveryChat(chatList)
@@ -769,8 +775,14 @@ class DesktopTelegramClient(
         runCatchingCancellable { send(TdApi.SearchChatsOnServer(STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
             .onFailure { SafeLog.d(TAG, "Server chat search failed: ${it.message}") }
             .getOrNull()?.chatIds?.forEach { candidates.add(it) }
+        runCatchingCancellable { send(TdApi.SearchChatsOnServer(LEGACY_STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
+            .onFailure { SafeLog.d(TAG, "Legacy server chat search failed: ${it.message}") }
+            .getOrNull()?.chatIds?.forEach { candidates.add(it) }
         runCatchingCancellable { send(TdApi.SearchChats(STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
             .onFailure { SafeLog.d(TAG, "Local chat search failed: ${it.message}") }
+            .getOrNull()?.chatIds?.forEach { candidates.add(it) }
+        runCatchingCancellable { send(TdApi.SearchChats(LEGACY_STORAGE_CHAT_TITLE, null, CHAT_SEARCH_LIMIT)) }
+            .onFailure { SafeLog.d(TAG, "Legacy local chat search failed: ${it.message}") }
             .getOrNull()?.chatIds?.forEach { candidates.add(it) }
 
         matchStorageChat(candidates)?.let { return it }
@@ -794,7 +806,7 @@ class DesktopTelegramClient(
             runCatchingCancellable {
                 val chat = send(TdApi.GetChat(chatId))
                 val type = chat.type as? TdApi.ChatTypeSupergroup ?: return@runCatchingCancellable null
-                if (!type.isChannel || chat.title != STORAGE_CHAT_TITLE) {
+                if (!type.isChannel || !isDefaultDriveTitle(chat.title)) {
                     null
                 } else {
                     chatId to type.supergroupId
@@ -844,7 +856,7 @@ class DesktopTelegramClient(
         for (chatId in chatIds) {
             val adopted = runCatchingCancellable {
                 val chat = send(TdApi.GetChat(chatId))
-                if (chat.title != STORAGE_CHAT_TITLE) return@runCatchingCancellable null
+                if (!isDefaultDriveTitle(chat.title)) return@runCatchingCancellable null
                 val type = chat.type as? TdApi.ChatTypeSupergroup ?: return@runCatchingCancellable null
                 if (!type.isChannel) return@runCatchingCancellable null
                 if (!isOwnPrivateChannel(type.supergroupId)) return@runCatchingCancellable null
@@ -1404,7 +1416,10 @@ class DesktopTelegramClient(
         private const val PHOTO_UPDATE_WAIT_MS = 15_000L
         private const val PHOTO_UPDATE_POLL_MS = 500L
         private const val MAX_LABEL_LENGTH = 48
-        private const val STORAGE_CHAT_TITLE = "TeleDrive"
+        private const val STORAGE_CHAT_TITLE = "TeleBaksho"
+        private const val LEGACY_STORAGE_CHAT_TITLE = "TeleDrive"
+        private fun isDefaultDriveTitle(title: String): Boolean =
+            title == STORAGE_CHAT_TITLE || title == LEGACY_STORAGE_CHAT_TITLE
         private const val WRONG_DATABASE_KEY_CODE = 401
         private const val CLOSE_WAIT_LIMIT_MS = 5_000L
         private const val PREVIEW_PRIORITY = 1

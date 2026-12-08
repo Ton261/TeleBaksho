@@ -36,8 +36,11 @@ object PreferenceKeys {
     val FOLDER_OWNERSHIP_REPAIRED = booleanPreferencesKey("folder_ownership_repaired")
 
     val THEME = stringPreferencesKey("theme")
+    val APP_STYLE = stringPreferencesKey("app_style")
     val LANGUAGE = stringPreferencesKey("language")
     val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+    val FOLDER_COLORS_JSON = stringPreferencesKey("folder_colors_json")
+    val FILE_TAGS_JSON = stringPreferencesKey("file_tags_json")
     val VIEW_MODE = stringPreferencesKey("view_mode")
     val GRID_SIZE = intPreferencesKey("grid_size")
     val GALLERY_VIEW_MODE = stringPreferencesKey("gallery_view_mode")

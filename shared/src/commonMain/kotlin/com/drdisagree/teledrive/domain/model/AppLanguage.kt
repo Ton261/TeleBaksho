@@ -1,8 +1,9 @@
 package com.drdisagree.teledrive.domain.model
 
 enum class AppLanguage(val code: String) {
-    SYSTEM("system"),
+    BANGLA("bn"),
     ENGLISH("en"),
+    SYSTEM("system"),
     RUSSIAN("ru"),
     PORTUGUESE_BR("pt-BR"),
     CHINESE_SIMPLIFIED("zh-CN"),

@@ -1,0 +1,84 @@
+<resources>
+    <!-- App-wide -->
+    <string name="app_name">TeleBaksho</string>
+    <string name="app_already_running">TeleBaksho ইতিমধ্যেই চালু আছে।</string>
+
+    <!-- Navigation -->
+    <string name="nav_files">ফাইল</string>
+    <string name="nav_gallery">গ্যালারি</string>
+    <string name="nav_transfers">ট্রান্সফার</string>
+    <string name="nav_trash">ট্র্যাশ</string>
+    <string name="nav_channels">ড্রাইভ</string>
+    <string name="nav_proxy">প্রক্সি</string>
+
+    <!-- Sign in -->
+    <string name="auth_credentials_prompt">my.telegram.org থেকে পাওয়া আপনার টেলিগ্রাম API তথ্য দিন</string>
+    <string name="auth_api_id">API ID</string>
+    <string name="auth_api_hash">API Hash</string>
+    <string name="auth_continue">এগিয়ে যান</string>
+    <string name="auth_connecting">টেলিগ্রামের সাথে সংযোগ হচ্ছে</string>
+    <string name="auth_phone_number">ফোন নম্বর</string>
+    <string name="auth_send_code">কোড পাঠান</string>
+    <string name="auth_code_sent_to">%1$s-এ পাঠানো কোডটি দিন</string>
+    <string name="auth_code">কোড</string>
+    <string name="auth_verify">যাচাই করুন</string>
+    <string name="auth_email_address">ইমেইল ঠিকানা</string>
+    <string name="auth_password">পাসওয়ার্ড</string>
+    <string name="auth_password_prompt">টু-স্টেপ পাসওয়ার্ড</string>
+    <string name="auth_password_hint">টু-স্টেপ পাসওয়ার্ড (ইঙ্গিত: %1$s)</string>
+    <string name="auth_sign_in">লগইন করুন</string>
+    <string name="auth_confirm_other_device">অন্য ডিভাইসে নিশ্চিত করুন</string>
+    <string name="auth_registration_required">এই নম্বরে কোনো টেলিগ্রাম অ্যাকাউন্ট নেই। আগে ফোনে অ্যাকাউন্ট খুলুন।</string>
+    <string name="auth_signed_in_as">%1$s হিসেবে লগইন করা</string>
+    <string name="auth_signing_out">লগআউট হচ্ছে</string>
+    <string name="auth_session_closed">সেশন বন্ধ হয়েছে। অ্যাপটি আবার চালু করুন।</string>
+    <string name="auth_failed">লগইন ব্যর্থ: %1$s</string>
+    <string name="auth_your_account">আপনার অ্যাকাউন্ট</string>
+    <string name="auth_sign_out">লগআউট</string>
+
+    <!-- Drive -->
+    <string name="drive_loading">আপনার ড্রাইভ লোড হচ্ছে</string>
+    <string name="drive_pick_title">একটি ড্রাইভ বেছে নিন</string>
+    <string name="drive_pick_subtitle">ফাইলগুলো আপনার প্রাইভেট টেলিগ্রাম চ্যানেলে সংরক্ষিত থাকে</string>
+    <string name="drive_create">নতুন ড্রাইভ তৈরি করুন</string>
+    <string name="drive_open">খুলুন</string>
+    <string name="drive_file_count">%1$dটি ফাইল</string>
+    <string name="drive_syncing">টেলিগ্রামের সাথে সিঙ্ক হচ্ছে</string>
+    <string name="drive_empty">এই ড্রাইভে এখনো কোনো ফাইল নেই</string>
+    <string name="drive_sync">সিঙ্ক</string>
+    <string name="drive_upload">আপলোড</string>
+    <string name="drive_download">ডাউনলোড</string>
+    <string name="drive_downloaded">ডাউনলোড হয়েছে</string>
+    <string name="drive_queued">অপেক্ষমাণ</string>
+    <string name="drive_upload_chooser_title">আপলোডের জন্য ফাইল বেছে নিন</string>
+
+    <!-- Preview -->
+    <string name="preview_open_externally">সিস্টেম অ্যাপে খুলুন</string>
+    <string name="preview_stream">সিস্টেম প্লেয়ারে চালান</string>
+    <string name="preview_open_failed">সিস্টেম অ্যাপে ফাইলটি খোলা যায়নি</string>
+
+    <!-- Transfer errors -->
+    <string name="transfer_error_key_missing">এনক্রিপশন চাবি নেই। সেটিংস থেকে রিস্টোর করুন।</string>
+    <string name="transfer_error_no_file_reference">ট্রান্সফারের কোনো ফাইল রেফারেন্স নেই</string>
+    <string name="transfer_error_file_record_missing">ফাইলের রেকর্ড পাওয়া যায়নি</string>
+    <string name="transfer_error_no_local_copy">আপলোড করার মতো লোকাল কপি নেই</string>
+    <string name="transfer_error_local_file_gone">লোকাল ফাইলটি আর নেই</string>
+    <string name="transfer_error_upload_ended">আপলোড অপ্রত্যাশিতভাবে বন্ধ হয়েছে</string>
+    <string name="transfer_error_upload_stalled">আপলোড থেমে গেছে</string>
+    <string name="transfer_error_upload_damaged">আপলোড করা ফাইলটি মূলের সাথে মেলেনি। আবার আপলোড করুন।</string>
+    <string name="transfer_error_download_ended">ডাউনলোড অপ্রত্যাশিতভাবে বন্ধ হয়েছে</string>
+    <string name="transfer_error_download_stalled">ডাউনলোড থেমে গেছে</string>
+    <string name="transfer_error_downloaded_missing">ডাউনলোড করা ফাইল পাওয়া যায়নি</string>
+    <string name="transfer_error_no_remote_copy">ফাইলের কোনো রিমোট কপি নেই</string>
+    <string name="transfer_error_decryption_failed">ডিক্রিপশন ব্যর্থ হয়েছে</string>
+    <string name="transfer_error_save_failed">ডাউনলোড সংরক্ষণ করা যায়নি</string>
+    <string name="transfer_error_verify_failed">ডাউনলোড করা ফাইলটি মূলের সাথে মেলেনি। আবার ডাউনলোড করুন।</string>
+    <string name="transfer_error_unexpected">অপ্রত্যাশিত ত্রুটির কারণে ট্রান্সফার থেমে গেছে। আবার চেষ্টা করুন।</string>
+    <string name="transfer_error_destination_full">ডাউনলোড সংরক্ষণের জন্য যথেষ্ট জায়গা নেই। %1$s প্রয়োজন।</string>
+    <string name="transfer_error_cache_full">TeleBaksho-এর অস্থায়ী ফাইলের জন্য যথেষ্ট জায়গা নেই। %1$s প্রয়োজন।</string>
+    <string name="tray_open">TeleBaksho খুলুন</string>
+    <string name="tray_back_up_now">এখনই ব্যাকআপ করুন</string>
+    <string name="tray_quit">বন্ধ করুন</string>
+    <string name="tray_running_title">TeleBaksho ব্যাকগ্রাউন্ডে চলছে</string>
+    <string name="tray_running_message">ব্যাকআপ ও ট্রান্সফার ব্যাকগ্রাউন্ডে চলতে থাকবে। খুলতে বা বন্ধ করতে ট্রে আইকন ব্যবহার করুন।</string>
+</resources>

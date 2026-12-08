@@ -233,7 +233,11 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         content()
 
         activeFolderPickerCallback?.let { callback ->
-            TeleDriveTheme(darkTheme = darkTheme, dynamicColor = prefs.dynamicColor) {
+            TeleDriveTheme(
+                darkTheme = darkTheme,
+                dynamicColor = prefs.dynamicColor,
+                appStyle = prefs.appStyle
+            ) {
                 FileSystemFolderPickerDialog(
                     rootPath = externalStorageRoot,
                     listSubfolders = { path ->

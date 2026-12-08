@@ -1,0 +1,71 @@
+<resources>
+    <!-- App-wide -->
+    <string name="app_name">TeleBaksho</string>
+
+    <!-- Shared labels and dialogs -->
+    <string name="common_actions">আরও অপশন</string>
+    <string name="common_back">পেছনে</string>
+    <string name="common_download">ডাউনলোড</string>
+    <string name="common_free_space">জায়গা খালি করুন</string>
+    <string name="common_move_trash">ট্র্যাশে সরান</string>
+    <string name="common_rename">নাম বদলান</string>
+    <string name="common_rename_file">ফাইলের নাম বদলান</string>
+    <string name="common_upload">আপলোড</string>
+
+    <!-- Notes -->
+    <string name="note_edit_action">টেক্সট এডিট করুন</string>
+
+    <!-- Transfers -->
+    <string name="transfer_error_decryption_failed">ডিক্রিপশন ব্যর্থ হয়েছে</string>
+    <string name="transfer_error_download_ended">ডাউনলোড অপ্রত্যাশিতভাবে বন্ধ হয়েছে</string>
+    <string name="transfer_error_download_stalled">ডাউনলোড থেমে গেছে</string>
+    <string name="transfer_error_downloaded_missing">ডাউনলোড করা ফাইল পাওয়া যায়নি</string>
+    <string name="transfer_error_file_record_missing">ফাইলের রেকর্ড পাওয়া যায়নি</string>
+    <string name="transfer_error_key_missing">এনক্রিপশন চাবি নেই। সেটিংস থেকে রিস্টোর করুন।</string>
+    <string name="transfer_error_local_file_gone">লোকাল ফাইলটি আর নেই</string>
+    <string name="transfer_error_no_file_reference">ট্রান্সফারের কোনো ফাইল রেফারেন্স নেই</string>
+    <string name="transfer_error_no_local_copy">আপলোড করার মতো লোকাল কপি নেই</string>
+    <string name="transfer_error_no_remote_copy">ফাইলের কোনো রিমোট কপি নেই</string>
+    <string name="transfer_error_save_failed">ডাউনলোড সংরক্ষণ করা যায়নি</string>
+    <string name="transfer_error_verify_failed">ডাউনলোড করা ফাইলটি মূলের সাথে মেলেনি। আবার ডাউনলোড করুন।</string>
+    <string name="transfer_error_unexpected">অপ্রত্যাশিত ত্রুটির কারণে ট্রান্সফার থেমে গেছে। আবার চেষ্টা করুন।</string>
+    <string name="transfer_error_destination_full">ডাউনলোড সংরক্ষণের জন্য যথেষ্ট জায়গা নেই। %1$s প্রয়োজন।</string>
+    <string name="transfer_error_cache_full">TeleBaksho-এর অস্থায়ী ফাইলের জন্য যথেষ্ট জায়গা নেই। %1$s প্রয়োজন।</string>
+    <string name="transfer_error_upload_ended">আপলোড অপ্রত্যাশিতভাবে বন্ধ হয়েছে</string>
+    <string name="transfer_error_upload_stalled">আপলোড থেমে গেছে</string>
+    <string name="transfer_error_upload_damaged">আপলোড করা ফাইলটি মূলের সাথে মেলেনি। আবার আপলোড করুন।</string>
+
+    <!-- Notifications -->
+    <string name="notification_backup_complete">ব্যাকআপ সম্পন্ন</string>
+    <string name="notification_backup_summary">%2$dটির মধ্যে %1$dটি ফাইল ব্যাকআপ হয়েছে</string>
+    <string name="notification_channel_backup">ব্যাকআপ</string>
+    <string name="notification_channel_backup_desc">ব্যাকআপের অগ্রগতি ও ফলাফল</string>
+    <string name="notification_channel_failures">ব্যর্থতা</string>
+    <string name="notification_channel_failures_desc">ব্যর্থ ট্রান্সফার ও ব্যাকআপ</string>
+    <string name="notification_channel_transfers">ট্রান্সফার</string>
+    <string name="notification_channel_transfers_desc">আপলোড ও ডাউনলোডের অগ্রগতি</string>
+    <string name="notification_channel_updates">অ্যাপ আপডেট</string>
+    <string name="notification_channel_updates_desc">নতুন সংস্করণ এলে জানায়</string>
+    <string name="notification_download_failed">ডাউনলোড ব্যর্থ</string>
+    <string name="notification_downloading_many">%2$dটির মধ্যে %1$dটি ফাইল ডাউনলোড হচ্ছে</string>
+    <string name="notification_downloading_one">একটি ফাইল ডাউনলোড হচ্ছে</string>
+    <string name="notification_publish_progress">%2$dটির মধ্যে %1$dটি ফাইল আপডেট হয়েছে</string>
+    <string name="notification_publish_waiting">টেলিগ্রাম লিমিটে থেমে আছে · %1$s পর আবার চলবে</string>
+    <string name="notification_free_up_space_title">জায়গা খালি করা হচ্ছে</string>
+    <string name="notification_free_up_space_running">ব্যাকআপ হয়ে যাওয়া ফাইলের লোকাল কপি সরানো হচ্ছে</string>
+    <string name="notification_publish_title">টেলিগ্রামে পরিবর্তন সংরক্ষণ হচ্ছে</string>
+    <string name="notification_transfer_and_more">%1$s এবং আরও %2$dটি</string>
+    <string name="notification_transferring_many">%2$dটির মধ্যে %1$dটি ফাইল ট্রান্সফার হচ্ছে</string>
+    <string name="notification_transfers_active">ট্রান্সফার চলছে</string>
+    <string name="notification_update_message">%1$s %2$s ডাউনলোডের জন্য প্রস্তুত</string>
+    <string name="notification_update_skip">এই সংস্করণ বাদ দিন</string>
+    <string name="notification_update_title">আপডেট পাওয়া গেছে</string>
+    <string name="notification_upload_failed">আপলোড ব্যর্থ</string>
+    <string name="notification_upload_damaged">আপলোড ক্ষতিগ্রস্ত</string>
+    <string name="notification_streaming_title">স্ট্রিমিং: %1$s</string>
+    <string name="notification_streaming_stop">থামান</string>
+    <string name="notification_channel_streaming">স্ট্রিমিং</string>
+    <string name="notification_channel_streaming_desc">অন্য অ্যাপে ভিডিও চলার সময় দেখায়</string>
+    <string name="notification_uploading_many">%2$dটির মধ্যে %1$dটি ফাইল আপলোড হচ্ছে</string>
+    <string name="notification_uploading_one">একটি ফাইল আপলোড হচ্ছে</string>
+</resources>

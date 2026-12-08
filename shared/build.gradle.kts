@@ -1,9 +1,65 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.kotlin.serialization)
+}
+
+val localPropsFile = rootProject.file("local.properties")
+val localProps = Properties().apply {
+    if (localPropsFile.isFile) {
+        localPropsFile.inputStream().use { load(it) }
+    }
+}
+val bundledApiId = (
+    providers.environmentVariable("TELEBAKSHO_API_ID").orNull
+        ?: localProps.getProperty("telegram.apiId")
+    )?.trim()?.toIntOrNull() ?: 0
+val bundledApiHash = (
+    providers.environmentVariable("TELEBAKSHO_API_HASH").orNull
+        ?: localProps.getProperty("telegram.apiHash")
+    )?.trim().orEmpty()
+
+val generateBundledTelegramConfig = tasks.register("generateBundledTelegramConfig") {
+    description = "Generates BundledTelegramConfig.kt from gitignored local.properties or environment variables"
+    group = "build"
+    val outDir = layout.buildDirectory.dir("generated/telegramconfig")
+    val apiIdValue = bundledApiId
+    val apiHashValue = bundledApiHash
+    inputs.property("apiId", apiIdValue)
+    inputs.property("apiHash", apiHashValue)
+    outputs.dir(outDir)
+    doLast {
+        val file = outDir.get()
+            .file("com/drdisagree/teledrive/core/telegram/BundledTelegramConfig.kt").asFile
+        file.parentFile.mkdirs()
+        val escapedHash = apiHashValue.replace("\\", "\\\\").replace("\"", "\\\"")
+        file.writeText(
+            """
+            package com.drdisagree.teledrive.core.telegram
+
+            /**
+             * Optional app-level Telegram API credentials injected at build time from gitignored
+             * local.properties (telegram.apiId / telegram.apiHash) or env vars so end-users can
+             * sign in directly with phone number or QR code without manual API key setup.
+             */
+            object BundledTelegramConfig {
+                const val API_ID: Int = $apiIdValue
+                const val API_HASH: String = "$escapedHash"
+
+                fun defaultCredentials(): TelegramCredentials? =
+                    if (API_ID > 0 && API_HASH.length >= 16) {
+                        TelegramCredentials(API_ID, API_HASH)
+                    } else {
+                        null
+                    }
+            }
+            """.trimIndent() + System.lineSeparator()
+        )
+    }
 }
 
 kotlin {
@@ -22,6 +78,7 @@ kotlin {
 
     sourceSets {
         commonMain {
+            kotlin.srcDir(generateBundledTelegramConfig)
             dependencies {
                 implementation(libs.kotlinx.coroutines.core)
                 implementation(libs.kotlinx.serialization.json)

@@ -68,6 +68,7 @@ class OnboardingViewModelTest {
     private class FakeAuth : TelegramAuthRepository by unused() {
         val state = MutableStateFlow<TelegramAuthState>(TelegramAuthState.Initializing)
         override val authState: StateFlow<TelegramAuthState> = state
+        override fun hasBundledCredentials(): Boolean = false
     }
 
     private class FakeChannels(

@@ -19,6 +19,10 @@ interface TelegramAuthRepository {
 
     fun hasCredentials(): Flow<Boolean>
 
+    fun hasBundledCredentials(): Boolean = false
+
+    suspend fun configureBundled(): AppResult<Unit>
+
     suspend fun configure(credentials: TelegramCredentials): AppResult<Unit>
 
     suspend fun startFromStoredCredentials(): AppResult<Boolean>

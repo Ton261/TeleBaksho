@@ -89,6 +89,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -108,6 +109,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.core.permissions.AppPermission
 import com.drdisagree.teledrive.core.permissions.PermissionChecker
 import com.drdisagree.teledrive.core.telegram.CodeDeliveryChannel
+import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.Country
 import com.drdisagree.teledrive.domain.model.DriveChannel
 import com.drdisagree.teledrive.presentation.common.UiText
@@ -242,6 +244,8 @@ fun OnboardingScreen(
             Spacer(Modifier.height(20.dp))
             StepHeader(
                 step = state.step,
+                includeApiCredentials = !state.skipApiCredentials,
+                onSelectLanguage = viewModel::setLanguage,
                 modifier = Modifier.padding(horizontal = PAGE_PADDING)
             )
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
@@ -273,7 +277,11 @@ fun OnboardingScreen(
                         label = stringResource(Res.string.onboarding_step)
                     ) { step ->
                         when (step) {
-                            OnboardingStep.WELCOME -> WelcomeStep(onContinue = viewModel::start)
+                            OnboardingStep.WELCOME -> WelcomeStep(
+                                working = state.working,
+                                error = state.error,
+                                onContinue = viewModel::start
+                            )
                             OnboardingStep.API_CREDENTIALS -> CredentialsStep(
                                 working = state.working,
                                 error = state.error,
@@ -474,25 +482,73 @@ private fun ChannelSelectStep(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun StepHeader(step: OnboardingStep, modifier: Modifier = Modifier) {
+private fun StepHeader(
+    step: OnboardingStep,
+    includeApiCredentials: Boolean,
+    onSelectLanguage: (AppLanguage) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val capabilities = LocalPlatformCapabilities.current
     val counted = OnboardingStep.counted(
+        includeApiCredentials = includeApiCredentials,
         includePermissions = capabilities.requiresPermissions,
         includeBackup = capabilities.supportsAutoBackup
     )
     val stepNumber = step.displayNumber(counted)
     val totalSteps = counted.size
-    Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
-        Surface(
-            shape = RoundedCornerShape(100),
-            color = MaterialTheme.colorScheme.secondaryContainer
+    val isBangla = LocalLocaleList.current.firstOrNull()?.language == "bn"
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(Res.string.onboarding_step_counter, stepNumber, totalSteps),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-            )
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
+                Text(
+                    text = stringResource(Res.string.onboarding_step_counter, stepNumber, totalSteps),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                Row(
+                    modifier = Modifier.padding(3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(
+                        AppLanguage.ENGLISH to "EN",
+                        AppLanguage.BANGLA to "বাংলা"
+                    ).forEach { (lang, label) ->
+                        val active = (lang == AppLanguage.BANGLA) == isBangla
+                        Surface(
+                            shape = RoundedCornerShape(100),
+                            color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(100))
+                                .clickable(role = Role.RadioButton) { onSelectLanguage(lang) }
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (active) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(14.dp))
         LinearWavyProgressIndicator(
@@ -577,13 +633,30 @@ private fun StepTitle(title: String, description: String) {
 }
 
 @Composable
-private fun WelcomeStep(onContinue: () -> Unit) {
+private fun WelcomeStep(
+    working: Boolean,
+    error: UiText?,
+    onContinue: () -> Unit
+) {
     OnboardingPage(
         iconPainter = painterResource(Res.drawable.ic_launcher_monochrome),
         title = stringResource(Res.string.app_name),
         description = stringResource(Res.string.onboarding_files_live_own_private)
     ) {
-        BigButton(label = stringResource(Res.string.onboarding_get_started), onClick = onContinue)
+        error?.let {
+            Text(
+                text = it.resolve(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        BigButton(
+            label = stringResource(Res.string.onboarding_get_started),
+            onClick = onContinue,
+            enabled = !working,
+            loading = working
+        )
     }
 }
 

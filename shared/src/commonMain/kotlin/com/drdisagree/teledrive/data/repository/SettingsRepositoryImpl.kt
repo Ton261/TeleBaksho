@@ -8,6 +8,7 @@ import kotlin.io.encoding.Base64
 import com.drdisagree.teledrive.core.telegram.TelegramCredentials
 import com.drdisagree.teledrive.data.local.preferences.PreferenceKeys
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
@@ -104,8 +105,12 @@ class SettingsRepositoryImpl(
             keyBackupCreated = this[PreferenceKeys.KEY_BACKUP_CREATED]
                 ?: defaults.keyBackupCreated,
             theme = enumOrDefault(this[PreferenceKeys.THEME], defaults.theme),
-            language = AppLanguage.fromCode(this[PreferenceKeys.LANGUAGE]),
+            appStyle = enumOrDefault(this[PreferenceKeys.APP_STYLE], defaults.appStyle),
+            language = this[PreferenceKeys.LANGUAGE]?.let(AppLanguage::fromCode)
+                ?: defaults.language,
             dynamicColor = this[PreferenceKeys.DYNAMIC_COLOR] ?: defaults.dynamicColor,
+            folderColorsJson = this[PreferenceKeys.FOLDER_COLORS_JSON] ?: defaults.folderColorsJson,
+            fileTagsJson = this[PreferenceKeys.FILE_TAGS_JSON] ?: defaults.fileTagsJson,
             viewMode = enumOrDefault(this[PreferenceKeys.VIEW_MODE], defaults.viewMode),
             galleryViewMode = enumOrDefault(
                 this[PreferenceKeys.GALLERY_VIEW_MODE],
@@ -197,8 +202,11 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.KEY_BACKUP_CREATED] = prefs.keyBackupCreated
         this[PreferenceKeys.FOLDER_OWNERSHIP_REPAIRED] = prefs.folderOwnershipRepaired
         this[PreferenceKeys.THEME] = prefs.theme.name
+        this[PreferenceKeys.APP_STYLE] = prefs.appStyle.name
         this[PreferenceKeys.LANGUAGE] = prefs.language.code
         this[PreferenceKeys.DYNAMIC_COLOR] = prefs.dynamicColor
+        this[PreferenceKeys.FOLDER_COLORS_JSON] = prefs.folderColorsJson
+        this[PreferenceKeys.FILE_TAGS_JSON] = prefs.fileTagsJson
         this[PreferenceKeys.VIEW_MODE] = prefs.viewMode.name
         this[PreferenceKeys.GALLERY_VIEW_MODE] = prefs.galleryViewMode.name
         this[PreferenceKeys.GALLERY_GRID_SIZE] = prefs.galleryGridSize

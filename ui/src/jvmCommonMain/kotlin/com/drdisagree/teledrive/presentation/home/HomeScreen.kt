@@ -32,8 +32,11 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
@@ -82,8 +85,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.core.telegram.TelegramConnectionState
+import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.BackupHold
 import com.drdisagree.teledrive.domain.model.BackupSessionStatus
+import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.SortDirection
 import com.drdisagree.teledrive.domain.model.StorageSlice
@@ -99,8 +104,10 @@ import com.drdisagree.teledrive.presentation.components.ConnectionIndicator
 import com.drdisagree.teledrive.presentation.components.DriveAvatarSwitcher
 import com.drdisagree.teledrive.presentation.components.FileThumbnail
 import com.drdisagree.teledrive.presentation.components.GroupedList
+import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.PermissionWarningCard
 import com.drdisagree.teledrive.presentation.components.chartColor
+import com.drdisagree.teledrive.presentation.components.contentsLabel
 import com.drdisagree.teledrive.presentation.components.keyboardCollection
 import com.drdisagree.teledrive.presentation.components.keyboardCollectionItem
 import com.drdisagree.teledrive.presentation.components.label
@@ -109,9 +116,19 @@ import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
+import com.drdisagree.teledrive.presentation.theme.FolderColorPalette
+import com.drdisagree.teledrive.presentation.theme.LocalAppStyle
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.app_backed_up
 import com.drdisagree.teledrive.resources.app_name
+import com.drdisagree.teledrive.resources.dashboard_folders_summary
+import com.drdisagree.teledrive.resources.dashboard_greeting_afternoon
+import com.drdisagree.teledrive.resources.dashboard_greeting_evening
+import com.drdisagree.teledrive.resources.dashboard_greeting_morning
+import com.drdisagree.teledrive.resources.dashboard_last_backup
+import com.drdisagree.teledrive.resources.dashboard_total_files
+import com.drdisagree.teledrive.resources.dashboard_total_folders
+import com.drdisagree.teledrive.resources.dashboard_total_size
 import com.drdisagree.teledrive.resources.backup_age_days
 import com.drdisagree.teledrive.resources.backup_age_hours
 import com.drdisagree.teledrive.resources.backup_age_minutes
@@ -313,6 +330,14 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item(key = "dashboard") {
+                Column(Modifier.animateItem()) {
+                    DashboardOverviewCard(
+                        state = state,
+                        onOpenFolder = onOpenFolder
+                    )
+                }
+            }
             if (state.missingPermissions.isNotEmpty()) {
                 item(key = "permissions") {
                     Column(Modifier.animateItem()) {
@@ -365,10 +390,13 @@ fun HomeScreen(
                                         .padding(vertical = 8.dp, horizontal = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    val favTint = FolderColorPalette.colorForIndex(
+                                        LocalFolderColors.current[folder.id]
+                                    ) ?: MaterialTheme.colorScheme.primary
                                     Icon(
                                         Icons.Filled.Folder,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = favTint
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Text(
@@ -1053,3 +1081,231 @@ private val BAR_GAP = 3.dp
 private val LEGEND_DOT = 12.dp
 private const val MIN_SLICE = 0.02f
 private val LEGEND_ROW_GAP = 6.dp
+
+@Composable
+private fun DashboardOverviewCard(
+    state: HomeUiState,
+    onOpenFolder: (String) -> Unit
+) {
+    val appStyle = LocalAppStyle.current
+    val folderColors = LocalFolderColors.current
+    val cardBorder = when (appStyle) {
+        AppStyle.SILVER_GLASS -> BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        )
+        AppStyle.PAPER -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        AppStyle.MATERIAL_YOU -> null
+    }
+    val containerColor = when (appStyle) {
+        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow
+        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest
+        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerLow
+    }
+
+    val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val greeting = when {
+        hour < 12 -> stringResource(Res.string.dashboard_greeting_morning)
+        hour < 18 -> stringResource(Res.string.dashboard_greeting_afternoon)
+        else -> stringResource(Res.string.dashboard_greeting_evening)
+    }
+
+    val backupText = backupFreshnessLabel(
+        autoBackupEnabled = state.autoBackupEnabled,
+        lastBackupAt = state.lastBackupAt,
+        totalFiles = state.totalFiles,
+        backedUpCount = state.backedUpCount
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = cardBorder
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (appStyle == AppStyle.SILVER_GLASS) {
+                        Modifier.background(
+                            Brush.linearGradient(
+                                listOf(
+                                    MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                                )
+                            )
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = greeting,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                state.activeChannel?.let { channel ->
+                    Text(
+                        text = channel.displayName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DashboardStatTile(
+                    icon = Icons.Filled.Description,
+                    label = stringResource(Res.string.dashboard_total_files),
+                    value = state.totalFiles.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardStatTile(
+                    icon = Icons.Filled.Storage,
+                    label = stringResource(Res.string.dashboard_total_size),
+                    value = Formatters.bytes(state.remoteBytes),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                DashboardStatTile(
+                    icon = Icons.Filled.Folder,
+                    label = stringResource(Res.string.dashboard_total_folders),
+                    value = state.totalFolders.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+                DashboardStatTile(
+                    icon = Icons.Filled.History,
+                    label = stringResource(Res.string.dashboard_last_backup),
+                    value = backupText,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (state.rootFolders.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(Res.string.dashboard_folders_summary),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    itemsIndexed(
+                        items = state.rootFolders.take(10),
+                        key = { _, folder -> folder.id }
+                    ) { _, folder ->
+                        DashboardFolderChip(
+                            folder = folder,
+                            colorIndex = folderColors[folder.id],
+                            onClick = { onOpenFolder(folder.id) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardStatTile(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun DashboardFolderChip(
+    folder: DriveFolder,
+    colorIndex: Int?,
+    onClick: () -> Unit
+) {
+    val tint = FolderColorPalette.colorForIndex(colorIndex) ?: MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.large)
+            .background(tint.copy(alpha = 0.11f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Folder,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(20.dp)
+        )
+        Column {
+            Text(
+                text = folder.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = folder.contentsLabel(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

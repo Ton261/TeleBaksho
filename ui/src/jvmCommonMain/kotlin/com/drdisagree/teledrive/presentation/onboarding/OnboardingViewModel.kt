@@ -45,6 +45,7 @@ class OnboardingViewModel(
 
     private val _uiState = MutableStateFlow(
         OnboardingUiState(
+            skipApiCredentials = telegramAuthRepository.hasBundledCredentials(),
             backupConditionsAvailable = platformCapabilities.supportsBackupConditions
         )
     )
@@ -61,7 +62,8 @@ class OnboardingViewModel(
             when (state) {
                 // Falling back from a QR wait means the token died, so the cached link is dropped.
                 is TelegramAuthState.WaitingForPhoneNumber -> when {
-                    current.step == OnboardingStep.API_CREDENTIALS && current.working ->
+                    (current.step == OnboardingStep.API_CREDENTIALS ||
+                            current.step == OnboardingStep.WELCOME) && current.working ->
                         current.copy(step = OnboardingStep.PHONE, working = false, error = null)
 
                     current.qrLink != null -> current.copy(working = false, qrLink = null)
@@ -141,8 +143,29 @@ class OnboardingViewModel(
         }
     }
 
+    fun setLanguage(language: com.drdisagree.teledrive.domain.model.AppLanguage) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(language = language) }
+        }
+    }
+
     fun start() {
-        _uiState.update { it.copy(step = OnboardingStep.API_CREDENTIALS, error = null) }
+        if (telegramAuthRepository.hasBundledCredentials()) {
+            val currentAuth = telegramAuthRepository.authState.value
+            if (currentAuth is TelegramAuthState.WaitingForPhoneNumber) {
+                _uiState.update { it.copy(step = OnboardingStep.PHONE, working = false, error = null) }
+                return
+            }
+            runAction {
+                val result = telegramAuthRepository.configureBundled()
+                if (result is AppResult.Success) {
+                    onAuthStateChanged(telegramAuthRepository.authState.value)
+                }
+                result
+            }
+        } else {
+            _uiState.update { it.copy(step = OnboardingStep.API_CREDENTIALS, error = null) }
+        }
     }
 
     fun submitCredentials(apiIdText: String, apiHash: String) {
@@ -182,9 +205,13 @@ class OnboardingViewModel(
             }
             when (fetched) {
                 is AppResult.Success -> _uiState.update { current ->
+                    val defaultCountry = fetched.value.detected
+                        ?: fetched.value.countries.firstOrNull {
+                            it.isoCode.equals("BD", ignoreCase = true)
+                        }
                     current.copy(
                         countries = fetched.value.countries,
-                        selectedCountry = current.selectedCountry ?: fetched.value.detected,
+                        selectedCountry = current.selectedCountry ?: defaultCountry,
                         countryLoadState = if (fetched.value.countries.isEmpty()) {
                             CountryLoadState.FAILED
                         } else {
@@ -292,6 +319,23 @@ class OnboardingViewModel(
                 return
             }
             channels = afterCreate.getOrNull().orEmpty()
+        }
+        // When a brand-new drive was created automatically, activate it seamlessly
+        // so non-technical users can jump straight into their cloud without channel confusion.
+        if (created && channels.size == 1) {
+            val createdDrive = channels.first()
+            channelRepository.switchTo(createdDrive.chatId, index = false)
+            _uiState.update {
+                it.copy(
+                    channels = channels,
+                    channelCreated = true,
+                    selectedChatId = createdDrive.chatId,
+                    error = null,
+                    working = false
+                )
+            }
+            advancePastChannel()
+            return
         }
         _uiState.update {
             it.copy(

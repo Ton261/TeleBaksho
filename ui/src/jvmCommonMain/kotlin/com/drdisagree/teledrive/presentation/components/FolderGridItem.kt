@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.domain.model.DriveFolder
+import com.drdisagree.teledrive.presentation.theme.FolderColorPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_content_description_available_offline
 import com.drdisagree.teledrive.resources.common_content_description_favorite
@@ -46,6 +47,8 @@ fun FolderGridItem(
     modifier: Modifier = Modifier,
     checked: Boolean = selected
 ) {
+    val folderTint = FolderColorPalette.colorForIndex(LocalFolderColors.current[folder.id])
+        ?: MaterialTheme.colorScheme.primary
     Column(
         modifier = modifier
             .clip(MaterialTheme.shapes.large)
@@ -70,7 +73,7 @@ fun FolderGridItem(
                 imageVector = Icons.Filled.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = folderTint
             )
             if (checked) {
                 Icon(
@@ -84,7 +87,9 @@ fun FolderGridItem(
                 )
             }
         }
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+        val folderTint = FolderColorPalette.colorForIndex(LocalFolderColors.current[folder.id])
+        ?: MaterialTheme.colorScheme.primary
+    Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = folder.name,

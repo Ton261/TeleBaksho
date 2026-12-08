@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.withContext
 
 class AppViewModel(
@@ -73,10 +74,14 @@ class AppViewModel(
             loading = false,
             onboardingComplete = prefs.onboardingComplete,
             theme = prefs.theme,
+            appStyle = prefs.appStyle,
             language = prefs.language,
             dynamicColor = prefs.dynamicColor,
             compactLayout = prefs.layoutDensity == LayoutDensity.COMPACT,
-            locked = locked
+            locked = locked,
+            folderColors = runCatching {
+                Json.decodeFromString<Map<String, Int>>(prefs.folderColorsJson)
+            }.getOrDefault(emptyMap())
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 

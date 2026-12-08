@@ -8,6 +8,7 @@ import com.drdisagree.teledrive.domain.model.DriveChannel
 
 data class OnboardingUiState(
     val step: OnboardingStep = OnboardingStep.WELCOME,
+    val skipApiCredentials: Boolean = false,
     val working: Boolean = false,
     val error: UiText? = null,
     val codePhoneNumber: String = "",

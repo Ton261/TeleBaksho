@@ -1,0 +1,1032 @@
+<resources>
+    <!-- App-wide -->
+    <string name="app_name">TeleBaksho</string>
+    <string name="app_backed_up">ব্যাকআপ সম্পন্ন</string>
+    <string name="app_drive_recreated">আপনার ড্রাইভটি টেলিগ্রাম থেকে মুছে ফেলা হয়েছিল, তাই নতুন একটি খালি ড্রাইভ তৈরি করা হয়েছে</string>
+    <string name="app_no_results">কোনো ফলাফল পাওয়া যায়নি</string>
+    <string name="app_not_backed_up">ব্যাকআপ করা হয়নি</string>
+    <string name="app_nothing_matches_search">আপনার অনুসন্ধানের সাথে কিছু মেলেনি।</string>
+    <string name="app_search_drive">আপনার ড্রাইভে খুঁজুন</string>
+    <string name="app_search_files">ফাইল খুঁজুন</string>
+    <string name="app_search_name_filter_type">নাম দিয়ে খুঁজুন, অথবা ধরন ও ব্যাকআপ অবস্থা অনুযায়ী ফিল্টার করুন।</string>
+    <plurals name="file_count">
+        <item quantity="one">%1$dটি ফাইল</item>
+        <item quantity="other">%1$dটি ফাইল</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%1$dটি ফোল্ডার</item>
+        <item quantity="other">%1$dটি ফোল্ডার</item>
+    </plurals>
+    <plurals name="backup_age_minutes">
+        <item quantity="one">%1$d মিনিট আগে</item>
+        <item quantity="other">%1$d মিনিট আগে</item>
+    </plurals>
+    <plurals name="backup_age_hours">
+        <item quantity="one">%1$d ঘণ্টা আগে</item>
+        <item quantity="other">%1$d ঘণ্টা আগে</item>
+    </plurals>
+    <plurals name="backup_age_days">
+        <item quantity="one">%1$d দিন আগে</item>
+        <item quantity="other">%1$d দিন আগে</item>
+    </plurals>
+    <plurals name="item_count">
+        <item quantity="one">%1$dটি আইটেম</item>
+        <item quantity="other">%1$dটি আইটেম</item>
+    </plurals>
+    <plurals name="rebuild_indexed_files">
+        <item quantity="one">%1$dটি ফাইল ইনডেক্স হয়েছে</item>
+        <item quantity="other">%1$dটি ফাইল ইনডেক্স হয়েছে</item>
+    </plurals>
+    <plurals name="rebuild_locked_files">
+        <item quantity="one">%1$dটি এনক্রিপ্টেড ফাইল বাদ পড়েছে। এটি দেখতে আপনার চাবির ব্যাকআপ রিস্টোর করুন।</item>
+        <item quantity="other">%1$dটি এনক্রিপ্টেড ফাইল বাদ পড়েছে। এগুলো দেখতে আপনার চাবির ব্যাকআপ রিস্টোর করুন।</item>
+    </plurals>
+    <plurals name="home_encrypted_message">
+        <item quantity="one">এই ড্রাইভে %1$dটি এনক্রিপ্টেড ফাইল আছে। এটি দেখতে আপনার এনক্রিপশন চাবি রিস্টোর করুন।</item>
+        <item quantity="other">এই ড্রাইভে %1$dটি এনক্রিপ্টেড ফাইল আছে। এগুলো দেখতে আপনার এনক্রিপশন চাবি রিস্টোর করুন।</item>
+    </plurals>
+    <plurals name="channels_encrypted_files">
+        <item quantity="one">%1$dটি এনক্রিপ্টেড ফাইল</item>
+        <item quantity="other">%1$dটি এনক্রিপ্টেড ফাইল</item>
+    </plurals>
+    <string name="home_encrypted_title">এনক্রিপ্টেড ফাইল পাওয়া গেছে</string>
+    <string name="home_encrypted_open_settings">সেটিংস খুলুন</string>
+    <string name="home_encrypted_later">পরে</string>
+    <plurals name="home_saving_changes_left">
+        <item quantity="one">%1$dটি ফাইল বাকি</item>
+        <item quantity="other">%1$dটি ফাইল বাকি</item>
+    </plurals>
+    <plurals name="home_back_up_pending">
+        <item quantity="one">%1$dটি ফাইল ব্যাকআপ করুন</item>
+        <item quantity="other">%1$dটি ফাইল ব্যাকআপ করুন</item>
+    </plurals>
+    <plurals name="home_queued_files">
+        <item quantity="one">%1$dটি ফাইল কিউতে আছে</item>
+        <item quantity="other">%1$dটি ফাইল কিউতে আছে</item>
+    </plurals>
+    <plurals name="transfers_more_queued">
+        <item quantity="one">আরও %1$dটি দেখানো হয়নি</item>
+        <item quantity="other">আরও %1$dটি দেখানো হয়নি</item>
+    </plurals>
+
+    <!-- Bottom navigation -->
+    <string name="nav_files">ফাইল</string>
+    <string name="nav_gallery">গ্যালারি</string>
+    <string name="nav_home">হোম</string>
+    <string name="nav_settings">সেটিংস</string>
+
+    <!-- Shared labels and dialogs -->
+    <string name="common_loading">লোড হচ্ছে</string>
+    <string name="common_actions">আরও অপশন</string>
+    <string name="common_add">যোগ করুন</string>
+    <string name="common_add_favorites">ফেভারিটে যোগ করুন</string>
+    <string name="common_back">পেছনে</string>
+    <string name="common_backup_failed">ব্যাকআপ ব্যর্থ</string>
+    <string name="common_backup_not_backed_up">ব্যাকআপ হয়নি</string>
+    <string name="common_backup_queued">অপেক্ষমাণ</string>
+    <string name="common_backup_uploading">আপলোড হচ্ছে</string>
+    <string name="common_cancel">বাতিল</string>
+    <string name="common_category_archives">আর্কাইভ</string>
+    <string name="common_category_audio">অডিও</string>
+    <string name="common_category_documents">ডকুমেন্ট</string>
+    <string name="common_category_other">অন্যান্য</string>
+    <string name="common_category_photos">ছবি</string>
+    <string name="common_category_videos">ভিডিও</string>
+    <string name="common_clear">মুছুন</string>
+    <string name="common_clear_selection">সিলেকশন বাদ দিন</string>
+    <string name="common_collapse">সংকুচিত করুন</string>
+    <string name="common_confirm_trash_count_title">%1$dটি ট্র্যাশে সরাবেন?</string>
+    <string name="common_content_description_favorite">ফেভারিট</string>
+    <string name="common_make_available_offline">অফলাইনে সংরক্ষণ করুন</string>
+    <string name="common_organize">সাজান</string>
+    <string name="common_storage_actions">স্টোরেজ</string>
+    <string name="common_remove_from_offline">অফলাইন থেকে সরান</string>
+    <string name="common_content_description_available_offline">অফলাইনে উপলব্ধ</string>
+    <string name="common_content_description_selected">নির্বাচিত</string>
+    <string name="common_create">তৈরি করুন</string>
+    <string name="common_delete_forever">স্থায়ীভাবে মুছুন</string>
+    <string name="common_deselect_all">সব বাদ দিন</string>
+    <string name="common_dismiss">বন্ধ করুন</string>
+    <string name="common_download">ডাউনলোড</string>
+    <string name="common_drive_root">মূল ড্রাইভ</string>
+    <string name="common_empty">খালি</string>
+    <string name="common_expand">বিস্তারিত দেখুন</string>
+    <string name="common_file_size_and_date">%1$s \u00b7 %2$s</string>
+    <string name="common_folder_name">ফোল্ডারের নাম</string>
+    <string name="common_free_space">জায়গা খালি করুন</string>
+    <string name="common_grant_permissions">অনুমতি দিন</string>
+    <string name="common_move_trash">ট্র্যাশে সরান</string>
+    <string name="common_name">নাম</string>
+    <string name="common_no_subfolders">এখানে কোনো সাব-ফোল্ডার নেই</string>
+    <string name="common_one_level">এক ধাপ ওপরে</string>
+    <string name="common_pause">বিরতি</string>
+    <string name="common_refresh">রিফ্রেশ</string>
+    <string name="common_rename">নাম বদলান</string>
+    <string name="common_rename_file">ফাইলের নাম বদলান</string>
+    <string name="common_restore">পুনরুদ্ধার করুন</string>
+    <string name="common_restore_trash_emptied">ট্র্যাশ খালি না করা পর্যন্ত এগুলো ফিরিয়ে আনতে পারবেন।</string>
+    <string name="common_resume">চালু করুন</string>
+    <string name="common_retry">আবার চেষ্টা করুন</string>
+    <string name="common_save">সংরক্ষণ</string>
+    <string name="common_select_all">সব নির্বাচন করুন</string>
+    <string name="common_open">খুলুন</string>
+    <string name="common_select">নির্বাচন</string>
+    <string name="common_selection_count">%1$dটি নির্বাচিত</string>
+    <string name="common_share">শেয়ার</string>
+    <string name="common_storage_channels">স্টোরেজ চ্যানেল ও ড্রাইভ</string>
+    <string name="common_try_again">আবার চেষ্টা করুন</string>
+    <string name="common_upload">আপলোড</string>
+
+    <!-- Dates -->
+    <string name="date_days_ago">%1$d দিন আগে</string>
+    <string name="date_today">আজ</string>
+    <string name="date_yesterday">গতকাল</string>
+
+    <!-- App lock -->
+    <string name="lock_no_screen_lock">এই ডিভাইসে স্ক্রিন লক চালু নেই। আনলক করা হচ্ছে।</string>
+    <string name="lock_prompt_title">TeleBaksho আনলক করুন</string>
+    <string name="lock_screen_title">TeleBaksho লক করা আছে</string>
+    <string name="lock_too_many_attempts">অনেকবার ভুল চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
+    <string name="lock_unlock">আনলক করুন</string>
+    <string name="session_broken_action">আবার লগইন করুন</string>
+    <string name="session_broken_message">এই ডিভাইস সংরক্ষিত টেলিগ্রাম সেশনটি পড়তে পারছে না। সাধারণত অন্য ডিভাইস থেকে ব্যাকআপ রিস্টোর বা স্ক্রিন লক বদলালে এমন হয়। আপনার ফাইল চ্যানেলে নিরাপদ আছে। আবার লগইন করুন।</string>
+    <string name="session_broken_title">সেশন পড়া যাচ্ছে না</string>
+    <string name="session_revoked_message">টেলিগ্রাম এই সেশনটি বন্ধ করে দিয়েছে (যেমন অন্য টেলিগ্রাম অ্যাপের Devices থেকে)। আপনার ফাইল চ্যানেলে নিরাপদ আছে। আবার লগইন করুন।</string>
+    <string name="session_revoked_title">টেলিগ্রাম থেকে লগআউট হয়েছে</string>
+
+    <!-- Onboarding flow -->
+    <string name="onboarding_action_continue">এগিয়ে যান</string>
+    <string name="onboarding_continue">এগিয়ে যান</string>
+    <string name="onboarding_continue_without">এটি ছাড়াই এগিয়ে যান</string>
+    <string name="onboarding_files_live_own_private">আপনার সব ফাইল থাকবে আপনার নিজের প্রাইভেট টেলিগ্রাম চ্যানেলে। আপনার অ্যাকাউন্ট, আপনার স্টোরেজ, সম্পূর্ণ আপনার নিয়ন্ত্রণে।</string>
+    <string name="onboarding_get_started">শুরু করুন</string>
+    <string name="onboarding_got">বুঝেছি</string>
+    <string name="onboarding_opening">খুলছে…</string>
+    <string name="onboarding_sign">লগইন করুন</string>
+    <string name="onboarding_step">অনবোর্ডিং ধাপ</string>
+    <string name="onboarding_step_counter">ধাপ %1$d / %2$d</string>
+    <string name="onboarding_verify">যাচাই করুন</string>
+
+    <!-- Onboarding: API credentials -->
+    <string name="onboarding_api_access">API সেটআপ</string>
+    <string name="onboarding_api_hash">API Hash</string>
+    <string name="onboarding_api_hash_short">API Hash খুব ছোট মনে হচ্ছে</string>
+    <string name="onboarding_api_id">API ID</string>
+    <string name="onboarding_api_id_number">API ID অবশ্যই সংখ্যা হতে হবে</string>
+    <string name="onboarding_choose_api_dev_tools">&quot;API development tools&quot; বেছে নিয়ে যেকোনো নামে একটি অ্যাপ তৈরি করুন।</string>
+    <string name="onboarding_copy_api_keys">api_id এবং api_hash কপি করে TeleBaksho-তে বসান।</string>
+    <string name="onboarding_get_api_keys">আপনার API চাবি সংগ্রহ করুন</string>
+    <string name="onboarding_my_telegram_org">my.telegram.org</string>
+    <string name="onboarding_one_time_setup_keys">এককালীন সেটআপ। আপনার চাবি এই ডিভাইসেই এনক্রিপ্টেড অবস্থায় থাকবে।</string>
+    <string name="onboarding_open_dev_page">টেলিগ্রামের ডেভেলপার পেজ খুলে লগইন করুন</string>
+    <string name="onboarding_set_up_proxy">প্রক্সি সেটআপ করুন</string>
+    <string name="onboarding_telegram_blocked">এই নেটওয়ার্কে টেলিগ্রাম ব্লক করা?</string>
+    <string name="onboarding_where_i_get_these">এগুলো কোথা থেকে পাব?</string>
+
+    <!-- Onboarding: phone and code -->
+    <string name="onboarding_choose_country">দেশ বেছে নিন</string>
+    <string name="onboarding_code">কোড</string>
+    <string name="onboarding_code_sent">একটি ভেরিফিকেশন কোড পাঠানো হয়েছে।</string>
+    <string name="onboarding_code_via_call">%1$s নম্বরে কল করে কোডটি শোনানো হবে।</string>
+    <string name="onboarding_code_via_email">%1$s ঠিকানায় কোড পাঠানো হয়েছে।</string>
+    <string name="onboarding_code_via_flash_call">টেলিগ্রাম %1$s-এ কল করে কেটে দেবে। যে নম্বর থেকে কল আসবে সেটিই কোড।</string>
+    <string name="onboarding_code_via_fragment">%1$s-এর কোড Fragment-এ রয়েছে। fragment.com খুলে কোডটি দেখুন।</string>
+    <string name="onboarding_code_via_missed_call">টেলিগ্রাম %1$s-এ কল করে কেটে দেবে। কল করা নম্বরের শেষ অঙ্কগুলোই কোড।</string>
+    <string name="onboarding_code_via_sms">%1$s নম্বরে SMS-এর মাধ্যমে কোড পাঠানো হয়েছে।</string>
+    <string name="onboarding_code_via_sms_phrase">টেলিগ্রাম %1$s-এ SMS-এ একটি বাক্যাংশ পাঠিয়েছে। সেটি লিখুন।</string>
+    <string name="onboarding_code_via_sms_word">টেলিগ্রাম %1$s-এ SMS-এ একটি শব্দ পাঠিয়েছে। সেটি লিখুন।</string>
+    <string name="onboarding_code_via_telegram">আপনার টেলিগ্রাম অ্যাপে একটি কোড পাঠানো হয়েছে।</string>
+    <string name="onboarding_country">দেশ</string>
+    <string name="onboarding_email_code_title">ইমেইল কোড দিন</string>
+    <string name="onboarding_email_continue">কোড পাঠান</string>
+    <string name="onboarding_email_description">এই অ্যাকাউন্টটি ইমেইল দিয়ে লগইন করে। কোড পেতে আপনার ইমেইল লিখুন।</string>
+    <string name="onboarding_email_label">ইমেইল ঠিকানা</string>
+    <string name="onboarding_email_title">লগইন ইমেইল</string>
+    <string name="onboarding_enter_code">কোডটি লিখুন</string>
+    <string name="onboarding_enter_password">আপনার টেলিগ্রাম টু-স্টেপ পাসওয়ার্ড লিখুন।</string>
+    <string name="onboarding_enter_phone">আপনার ফোন নম্বর লিখুন</string>
+    <string name="onboarding_include_country_code_like">কান্ট্রি কোডসহ লিখুন, যেমন +880</string>
+    <string name="onboarding_no_account">এই নম্বরে কোনো টেলিগ্রাম অ্যাকাউন্ট নেই। আগে অফিসিয়াল টেলিগ্রাম অ্যাপে অ্যাকাউন্ট খুলুন।</string>
+    <string name="onboarding_no_country_match">কোনো দেশ খুঁজে পাওয়া যায়নি।</string>
+    <string name="onboarding_number">আপনার নম্বর</string>
+    <string name="onboarding_password">পাসওয়ার্ড</string>
+    <string name="onboarding_phone_number">ফোন নম্বর</string>
+    <string name="onboarding_phone_number_telegram_account">কান্ট্রি কোডসহ আপনার টেলিগ্রাম অ্যাকাউন্টের ফোন নম্বর দিন।</string>
+    <string name="onboarding_resend_code">আবার কোড পাঠান</string>
+    <string name="onboarding_search_country">দেশ খুঁজুন</string>
+    <string name="onboarding_send_code">কোড পাঠান</string>
+    <string name="onboarding_two_step_verification">টু-স্টেপ ভেরিফিকেশন</string>
+
+    <!-- Onboarding: QR sign-in -->
+    <string name="onboarding_qr_code_description">লগইন QR কোড</string>
+    <string name="onboarding_qr_confirm_instead">এই ফোনেই নিশ্চিত করুন</string>
+    <string name="onboarding_qr_description">যে ডিভাইসে টেলিগ্রাম লগইন আছে সেটি খুলে এই QR কোড স্ক্যান করুন।</string>
+    <string name="onboarding_qr_open_failed">এই ডিভাইসে টেলিগ্রাম অ্যাপ খোলা যায়নি।</string>
+    <string name="onboarding_qr_open_telegram">টেলিগ্রামে নিশ্চিত করুন</string>
+    <string name="onboarding_qr_same_device_description">এই ফোনে টেলিগ্রাম ইনস্টল করা আছে। নিচে চাপ দিয়ে লগইন নিশ্চিত করলেই হয়ে যাবে।</string>
+    <string name="onboarding_qr_scan_instead">অন্য ডিভাইস থেকে স্ক্যান করুন</string>
+    <string name="onboarding_qr_sign_in">QR কোড দিয়ে লগইন</string>
+    <string name="onboarding_qr_step_1">অন্য ডিভাইসে টেলিগ্রাম খুলুন</string>
+    <string name="onboarding_qr_step_2">Settings → Devices-এ যান</string>
+    <string name="onboarding_qr_step_3">Link Desktop Device-এ চাপ দিয়ে এই কোড স্ক্যান করুন</string>
+    <string name="onboarding_qr_title">স্ক্যান করে লগইন করুন</string>
+    <string name="onboarding_qr_use_phone">ফোন নম্বর দিয়ে লগইন করুন</string>
+    <string name="onboarding_qr_waiting">স্ক্যানের অপেক্ষায় আছি</string>
+
+    <!-- Onboarding: permissions -->
+    <string name="onboarding_allow_all_files">সব ফাইলের অনুমতি দিন</string>
+    <string name="onboarding_allow_media">মিডিয়া অনুমতি দিন</string>
+    <string name="onboarding_files_access_covers_documents">ডকুমেন্ট, ডাউনলোড এবং SD কার্ডের ফোল্ডার ব্যাকআপ করতে সব ফাইলের অনুমতি প্রয়োজন।</string>
+    <string name="onboarding_storage_access">স্টোরেজ অনুমতি</string>
+    <string name="onboarding_teledrive_needs_media_files">আপনার ছবি ও ফাইল ব্যাকআপ করতে স্টোরেজ অনুমতি এবং আপলোড অগ্রগতি দেখাতে নোটিফিকেশন অনুমতি প্রয়োজন।</string>
+
+    <!-- Onboarding: drive setup -->
+    <string name="onboarding_channel_files_in_channel">এই চ্যানেলে %1$dটি ফাইল আছে</string>
+    <string name="onboarding_choose_drive">একটি ড্রাইভ বেছে নিন</string>
+    <string name="onboarding_drive_created_desc">আপনার অ্যাকাউন্টে একটি প্রাইভেট চ্যানেল তৈরি হয়েছে। আপনার সব ব্যাকআপ সেখানেই নিরাপদে থাকবে।</string>
+    <string name="onboarding_drive_ready">আপনার ড্রাইভ প্রস্তুত</string>
+    <string name="onboarding_looking_for_drives">আপনার ড্রাইভ খোঁজা হচ্ছে</string>
+    <string name="onboarding_no_drive_yet">ড্রাইভ তৈরি করা যায়নি</string>
+    <string name="onboarding_pick_drive_desc">আপনার অ্যাকাউন্টে আগে থেকেই TeleBaksho ড্রাইভ রয়েছে। এই ডিভাইসে কোনটি খুলবেন তা বেছে নিন।</string>
+    <string name="onboarding_single_drive_desc">আপনার ফাইলগুলো এই প্রাইভেট চ্যানেলে ব্যাকআপ হবে। পরে সেটিংস থেকে আরও ড্রাইভ যোগ করতে পারবেন।</string>
+
+    <!-- Onboarding: backup setup -->
+    <string name="onboarding_choose_what_back_change">কোন ফোল্ডারগুলো ব্যাকআপ হবে তা বেছে নিন। পরে যেকোনো সময় সেটিংস থেকে বদলাতে পারবেন।</string>
+    <string name="onboarding_section_behavior">নিয়মাবলি</string>
+    <string name="onboarding_section_folders">ফোল্ডারসমূহ</string>
+    <string name="onboarding_toggle_auto_backup">অটোমেটিক ব্যাকআপ</string>
+    <string name="onboarding_toggle_camera">ক্যামেরা (DCIM)</string>
+    <string name="onboarding_toggle_movies">ভিডিও ও মুভিজ</string>
+    <string name="onboarding_toggle_pictures">ছবি (Pictures)</string>
+    <string name="onboarding_toggle_wifi_only">শুধুমাত্র Wi-Fi-তে</string>
+
+    <!-- Home -->
+    <string name="home_active_transfers">%1$dটি সক্রিয় ট্রান্সফার</string>
+    <string name="home_backing_up">ব্যাকআপ চলছে…</string>
+    <string name="home_backup_waiting_charger">চার্জারের অপেক্ষায়</string>
+    <string name="home_backup_waiting_wifi">Wi-Fi-এর অপেক্ষায়</string>
+    <string name="home_backing_up_new_files">নতুন ফাইল ব্যাকআপ হচ্ছে</string>
+    <string name="home_backup_all_in_telegram">সব ফাইল টেলিগ্রামে সুরক্ষিত</string>
+    <string name="home_backup_at">শেষ ব্যাকআপ %1$s</string>
+    <string name="home_backup_auto_off">অটো ব্যাকআপ বন্ধ</string>
+    <string name="home_backup_just_now">এইমাত্র ব্যাকআপ হয়েছে</string>
+    <string name="home_backup_never">এখনো ব্যাকআপ হয়নি</string>
+    <string name="home_backup_nothing_to_back_up">ব্যাকআপ করার কিছু নেই</string>
+    <string name="home_backup_paused">ব্যাকআপ বিরতিতে আছে</string>
+    <string name="home_cancel_backup_action">ব্যাকআপ বাতিল</string>
+    <string name="home_cancel_backup_title">ব্যাকআপ বাতিল করবেন?</string>
+    <string name="home_choose_folders">ফোল্ডার বেছে নিন</string>
+    <string name="home_deleted_files_kept_removal">মুছে ফেলা ফাইল স্থায়ী অপসারণের আগে এখানে থাকে</string>
+    <string name="home_failed_count">%1$dটি ব্যর্থ</string>
+    <string name="home_lock_app">অ্যাপ লক করুন</string>
+    <string name="home_not_backed_up_count">%1$dটি ব্যাকআপ হয়নি</string>
+    <string name="home_nothing_new_to_back_up">ব্যাকআপের জন্য নতুন কিছু নেই</string>
+    <string name="home_open_drives">ড্রাইভ বদলান</string>
+    <string name="home_queued_uploads_discarded_files">অপেক্ষমাণ আপলোড বাতিল হবে। ইতিমধ্যে আপলোড হওয়া ফাইল টেলিগ্রামে থাকবে এবং পরে আবার শুরু করা যাবে।</string>
+    <string name="home_saving_changes">টেলিগ্রামে পরিবর্তন সংরক্ষণ হচ্ছে</string>
+    <string name="home_saving_folder_changes">ফোল্ডার পরিবর্তন অপেক্ষমাণ</string>
+    <string name="home_scan_now">এখনই স্ক্যান করুন</string>
+    <string name="home_scanning">স্ক্যান হচ্ছে…</string>
+    <string name="home_sync_now">এখনই সিঙ্ক করুন</string>
+    <string name="home_section_favorites">ফেভারিট</string>
+    <string name="home_section_recent">সাম্প্রতিক ফাইল</string>
+    <string name="home_section_storage">স্টোরেজ বিশ্লেষণ</string>
+    <string name="home_session_progress">%2$dটির মধ্যে %1$dটি ফাইল</string>
+    <string name="home_status_connected">সংযুক্ত</string>
+    <string name="home_status_connecting">সংযোগ হচ্ছে…</string>
+    <string name="home_status_offline">অফলাইন</string>
+    <string name="home_status_rebuilding">ইনডেক্স পুনর্গঠন হচ্ছে…</string>
+    <string name="home_status_syncing">সিঙ্ক হচ্ছে…</string>
+    <string name="home_storage_percent">%1$d%</string>
+    <string name="home_storage_percent_min">&lt;1%</string>
+    <string name="home_switched_drive">%1$s ড্রাইভে সুইচ করা হয়েছে</string>
+    <string name="home_transfer_history">ট্রান্সফার হিস্ট্রি</string>
+    <string name="home_transfer_history_subtitle">আপলোড ও ডাউনলোডের তালিকা</string>
+    <string name="home_waiting_count">%1$dটি অপেক্ষমাণ</string>
+
+    <!-- Search -->
+    <string name="search_section_files">ফাইলসমূহ</string>
+    <string name="search_open_folder">মূল ফোল্ডার খুলুন</string>
+    <string name="search_section_folders">ফোল্ডারসমূহ</string>
+
+    <!-- Files -->
+    <string name="files">ফাইলসমূহ</string>
+    <string name="files_add_files">ফাইল আপলোড</string>
+    <string name="files_add_folder">ফোল্ডার আপলোড</string>
+    <string name="files_archive">আর্কাইভ করুন</string>
+    <string name="files_back_import_appear">আপনার ব্যাকআপ বা আপলোড করা ফাইল এখানে দেখা যাবে।</string>
+    <string name="files_copy">কপি করুন…</string>
+    <string name="files_copy_here">এখানে কপি করুন</string>
+    <string name="files_copy_to">কোথায় কপি করবেন</string>
+    <string name="files_delete_local">লোকাল কপি মুছুন</string>
+    <string name="files_delete_local_copies">লোকাল কপিগুলো মুছে ফেলবেন?</string>
+    <string name="files_drop_folders_unsupported">ফোল্ডার ড্রপ করে আপলোড করা যায় না</string>
+    <string name="files_drop_to_upload">আপলোড করতে ফাইল এখানে ছাড়ুন</string>
+    <string name="files_hide">লুকান</string>
+    <string name="files_import_copied">টেলিগ্রামে থাকা %1$dটি ফাইল কপি হয়েছে</string>
+    <string name="files_import_duplicates">%1$dটি ফাইল ইতিমধ্যেই ড্রাইভে আছে</string>
+    <string name="files_import_failed">নির্বাচিত ফাইলগুলো ইমপোর্ট করা যায়নি</string>
+    <string name="files_folder_exists_title">“%1$s” ইতিমধ্যেই রয়েছে</string>
+    <string name="files_folders_exist_title">এই ফোল্ডারগুলো ইতিমধ্যেই রয়েছে</string>
+    <string name="files_folder_exists_message">একত্রিত করলে নতুন ফাইল আগের ফোল্ডারে যোগ হবে। দুটোই রাখলে “%1$s” নামে আলাদা ফোল্ডার তৈরি হবে।</string>
+    <string name="files_folders_exist_message">একত্রিত করলে নতুন ফাইল আগের ফোল্ডারে যোগ হবে। দুটোই রাখলে নামের শেষে সংখ্যা যোগ হয়ে আলাদা ফোল্ডার তৈরি হবে।</string>
+    <string name="files_folder_merge">একত্রিত করুন</string>
+    <string name="files_folder_keep_both">দুটোই রাখুন</string>
+    <string name="files_files_exist_title">এই ফাইলগুলো ইতিমধ্যেই রয়েছে</string>
+    <string name="files_file_exists_message">প্রতিস্থাপন করলে আগের ফাইল ট্র্যাশে যাবে। দুটোই রাখলে নামের শেষে সংখ্যা যোগ হয়ে নতুনটি আপলোড হবে।</string>
+    <string name="files_files_exist_message">প্রতিস্থাপন করলে আগের ফাইলগুলো ট্র্যাশে যাবে। দুটোই রাখলে নামের শেষে সংখ্যা যোগ হয়ে নতুনগুলো আপলোড হবে।</string>
+    <string name="files_file_replace">প্রতিস্থাপন</string>
+    <string name="files_file_keep_both">দুটোই রাখুন</string>
+    <string name="upload_damaged_title">আপলোড ক্ষতিগ্রস্ত হয়েছে</string>
+    <string name="upload_damaged_message_one">“%1$s” সঠিকভাবে আপলোড হয়নি, তাই ত্রুটিপূর্ণ কপিটি সরানো হয়েছে। ডিভাইসের মূল ফাইল সুরক্ষিত আছে। ট্রান্সফার থেকে আবার চেষ্টা করুন।</string>
+    <string name="upload_damaged_message_many">এই ফাইলগুলো সঠিকভাবে আপলোড হয়নি, তাই ত্রুটিপূর্ণ কপিগুলো সরানো হয়েছে। ডিভাইসের মূল ফাইল সুরক্ষিত আছে। ট্রান্সফার থেকে আবার চেষ্টা করুন।</string>
+    <string name="files_import_preparing">আপলোডের জন্য ফাইল প্রস্তুত হচ্ছে…</string>
+    <string name="files_import_restored">ট্র্যাশ থেকে %1$dটি পুনরুদ্ধার হয়েছে</string>
+    <string name="files_import_uploading">%1$dটি আপলোড হচ্ছে</string>
+    <string name="files_import_uploading_copied">%1$dটি আপলোড হচ্ছে, টেলিগ্রামে থাকা %2$dটি কপি হয়েছে</string>
+    <string name="files_import_uploading_duplicates">%1$dটি আপলোড হচ্ছে, %2$dটি আগেই ড্রাইভে ছিল</string>
+    <string name="files_import_uploading_failed">%1$dটি আপলোড হচ্ছে, %2$dটি ব্যর্থ</string>
+    <string name="files_import_uploading_restored">%1$dটি আপলোড হচ্ছে, %2$dটি পুনরুদ্ধার হয়েছে</string>
+    <string name="files_move">সরান</string>
+    <string name="files_move_here">এখানে সরান</string>
+    <string name="files_move_to">কোথায় সরাবেন</string>
+    <string name="files_new_folder">নতুন ফোল্ডার</string>
+    <string name="files_nothing_here_yet">এখানে এখনো কিছু নেই</string>
+    <string name="files_only_files_verified_telegram">শুধুমাত্র টেলিগ্রামে যাচাইকৃত ব্যাকআপ থাকা ফাইলই ডিভাইস থেকে সরানো হবে।</string>
+    <string name="files_rename_file">ফাইলের নাম বদলান</string>
+    <string name="files_rename_folder">ফোল্ডারের নাম বদলান</string>
+    <string name="files_root_name">ফাইলসমূহ</string>
+    <string name="files_search">খুঁজুন</string>
+    <string name="files_share_destination_confirm">এখানে সংরক্ষণ করুন</string>
+    <string name="files_share_destination_title">শেয়ার করা ফাইল কোথায় রাখবেন</string>
+    <string name="files_share_needs_local">শেয়ার করার আগে ফাইলগুলো ডাউনলোড করুন</string>
+    <string name="files_show_in_file_manager">ফাইল ম্যানেজারে দেখুন</string>
+    <string name="files_sort">সাজান</string>
+    <string name="files_sort_ascending">ছোট থেকে বড় (A-Z)</string>
+    <string name="files_sort_backup_status">ব্যাকআপ অবস্থা</string>
+    <string name="files_sort_date_added">যোগের তারিখ</string>
+    <string name="files_sort_date_modified">পরিবর্তনের তারিখ</string>
+    <string name="files_sort_date_taken">তোলার তারিখ</string>
+    <string name="files_sort_descending">বড় থেকে ছোট (Z-A)</string>
+    <string name="files_sort_name">নাম</string>
+    <string name="files_sort_size">সাইজ</string>
+    <string name="files_sort_type">ধরন</string>
+    <string name="files_unhide">দৃশ্যমান করুন</string>
+    <string name="files_copied_all">%1$dটি কপি হয়েছে</string>
+    <string name="files_copied_partial">%2$dটির মধ্যে %1$dটি কপি হয়েছে</string>
+    <string name="files_cut_count">%1$dটি কাট করা হয়েছে। অন্য ফোল্ডার খুলে Ctrl+V চেপে সরান</string>
+    <string name="files_moving_to_trash">%1$dটি ট্র্যাশে সরানো হচ্ছে…</string>
+    <string name="files_queued_for_download">ডাউনলোডের জন্য %1$dটি কিউতে আছে</string>
+    <string name="files_queued_for_upload">আপলোডের জন্য %1$dটি কিউতে আছে</string>
+    <string name="files_queued_partial">%1$dটি কিউতে, %2$dটি ব্যর্থ</string>
+    <string name="files_removed_local_copies">%1$dটি লোকাল কপি সরানো হয়েছে</string>
+    <string name="files_kept_offline_copies">অফলাইনে রাখা %1$dটি ফাইল অক্ষত রাখা হয়েছে</string>
+    <string name="files_sync_result">%1$dটি নতুন, %2$dটি আপডেট</string>
+
+    <!-- File and folder info -->
+    <string name="info_added">যোগ করা হয়েছে</string>
+    <string name="info_backup">ব্যাকআপ</string>
+    <string name="info_backup_done">টেলিগ্রামে ব্যাকআপ আছে</string>
+    <string name="info_backup_failed">ব্যর্থ</string>
+    <string name="info_backup_none">ব্যাকআপ হয়নি</string>
+    <string name="info_backup_queued">অপেক্ষমাণ</string>
+    <string name="info_backup_uploading">আপলোড হচ্ছে</string>
+    <string name="info_contents">বিষয়বস্তু</string>
+    <string name="info_created">তৈরির সময়</string>
+    <string name="info_details">বিস্তারিত তথ্য</string>
+    <string name="info_duration">সময়কাল</string>
+    <string name="info_encrypted">এনক্রিপ্টেড</string>
+    <string name="info_extension">এক্সটেনশন</string>
+    <string name="info_favorite">ফেভারিট</string>
+    <string name="info_local_copy">লোকাল কপি</string>
+    <string name="info_modified">সর্বশেষ পরিবর্তন</string>
+    <string name="info_no">না</string>
+    <string name="info_path">অবস্থান</string>
+    <string name="info_resolution">রেজোলিউশন</string>
+    <string name="info_sha256">SHA-256</string>
+    <string name="info_size">সাইজ</string>
+    <string name="info_type">ধরন</string>
+    <string name="info_yes">হ্যাঁ</string>
+
+    <!-- Notes -->
+    <string name="note_body_hint">টেক্সট, লিংক বা যেকোনো নোট লিখুন</string>
+    <string name="note_bold">বোল্ড</string>
+    <string name="note_bullet">বুলেট তালিকা</string>
+    <string name="note_code">কোড</string>
+    <string name="note_edit">নোট এডিট করুন</string>
+    <string name="note_edit_action">টেক্সট এডিট করুন</string>
+    <string name="note_heading">শিরোনাম</string>
+    <string name="note_italic">ইটালিক</string>
+    <string name="note_link">লিংক</string>
+    <string name="note_link_text">টেক্সট</string>
+    <string name="note_link_url">https://</string>
+    <string name="note_new">নতুন নোট</string>
+    <string name="note_not_editable">এখানে শুধুমাত্র টেক্সট ফাইল এডিট করা যায়</string>
+    <string name="note_quote">উদ্ধৃতি</string>
+    <string name="note_save">সংরক্ষণ</string>
+    <string name="note_saved">নোট সংরক্ষিত হয়েছে</string>
+    <string name="note_strikethrough">স্ট্রাইকথ্রু</string>
+    <string name="note_title_hint">শিরোনাম (ঐচ্ছিক)</string>
+
+    <!-- Gallery -->
+    <string name="album_not_in_folder">কোনো ফোল্ডারে নেই</string>
+    <string name="gallery_albums_appear_organise_media">ছবি ও ভিডিও ফোল্ডারে সাজালে অ্যালবামগুলো এখানে দেখাবে।</string>
+    <string name="gallery_no_albums">কোনো অ্যালবাম নেই</string>
+    <string name="gallery_no_media">কোনো মিডিয়া নেই</string>
+    <string name="gallery_photos_videos_appear_here">আপলোড বা ব্যাকআপ করার পর ছবি ও ভিডিও এখানে দেখা যাবে।</string>
+    <string name="gallery_tab_albums">অ্যালবাম</string>
+    <string name="gallery_tab_all">সব</string>
+    <string name="gallery_tab_photos">ছবি</string>
+    <string name="gallery_tab_videos">ভিডিও</string>
+    <string name="gallery_title">গ্যালারি</string>
+
+    <!-- Preview -->
+    <string name="preview_add_favorites">ফেভারিটে যোগ করুন</string>
+    <string name="preview_added_favorites">ফেভারিটে যোগ হয়েছে</string>
+    <string name="preview_archive">আর্কাইভ</string>
+    <string name="preview_archive_failed">আর্কাইভ খোলা যায়নি</string>
+    <string name="preview_archive_format_title">%1$s আর্কাইভ</string>
+    <string name="preview_archive_packed_summary">%2$s থেকে %1$s সংকুচিত</string>
+    <string name="preview_archive_packed_summary_saved">%2$s থেকে %1$s (%3$d% কম সাইজ)</string>
+    <string name="preview_archived">আর্কাইভ করা হয়েছে</string>
+    <string name="preview_back_10_seconds">১০ সেকেন্ড পেছনে</string>
+    <string name="preview_chevron">আইকন</string>
+    <string name="preview_confirm_trash_file_message">\"%1$s\" ট্র্যাশে যাবে। পরে চাইলে পুনরুদ্ধার করতে পারবেন।</string>
+    <string name="preview_download_view">দেখতে ডাউনলোড করুন</string>
+    <string name="preview_extraction_supported_yet_download">এখনো সরাসরি এক্সট্র্যাক্ট সমর্থিত নয়। খুলতে আর্কাইভটি ডাউনলোড করুন।</string>
+    <string name="preview_fetch_failed">ফাইল আনা যায়নি</string>
+    <string name="preview_file_info">ফাইলের তথ্য</string>
+    <string name="preview_forward_10_seconds">১০ সেকেন্ড সামনে</string>
+    <string name="preview_hidden">লুকানো হয়েছে</string>
+    <string name="preview_image_undecodable">এই ছবির ফরম্যাট এখানে দেখানো যাচ্ছে না। ডাউনলোড করে অন্য অ্যাপে খুলুন।</string>
+    <string name="preview_local_copy_removed">লোকাল কপি সরানো হয়েছে</string>
+    <string name="preview_move_to_trash">ট্র্যাশে সরাবেন?</string>
+    <string name="preview_next">পরের ফাইল</string>
+    <string name="preview_no_copy_available">কোনো লোকাল বা রিমোট কপি নেই</string>
+    <string name="preview_no_preview">প্রিভিউ নেই</string>
+    <string name="preview_no_preview_for_type">এই ধরনের ফাইলের প্রিভিউ নেই</string>
+    <string name="preview_nothing_to_remove">সরানোর মতো কিছু নেই</string>
+    <string name="preview_only_zip">শুধুমাত্র ZIP আর্কাইভ সরাসরি ব্রাউজ করা যায়।</string>
+    <string name="preview_open_link">লিংক খুলুন</string>
+    <string name="preview_page_number">পৃষ্ঠা %1$d</string>
+    <string name="preview_pdf_open_failed">PDF খোলা যায়নি</string>
+    <string name="preview_playback_speed">প্লেব্যাক গতি</string>
+    <string name="preview_preparing">%1$s প্রস্তুত হচ্ছে</string>
+    <string name="preview_previous">আগের ফাইল</string>
+    <string name="preview_progress_bytes">%2$s-এর মধ্যে %1$s</string>
+    <string name="preview_read_failed">ফাইল পড়া যায়নি</string>
+    <string name="preview_remove_favorites">ফেভারিট থেকে সরান</string>
+    <string name="preview_removed_favorites">ফেভারিট থেকে সরানো হয়েছে</string>
+    <string name="preview_requires_download">এই ফাইলটির সাইজ %1$s এবং এটি ডিভাইসে ডাউনলোড করা নেই।</string>
+    <string name="preview_share_chooser_title">শেয়ার করুন</string>
+    <string name="preview_share_copy">একটি কপি শেয়ার করুন</string>
+    <string name="preview_truncated_download_view">\nপ্রিভিউ আংশিক দেখানো হয়েছে। পুরো ফাইল দেখতে ডাউনলোড করুন।</string>
+    <string name="preview_unarchive">আর্কাইভ থেকে সরান</string>
+    <string name="preview_unarchived">আর্কাইভ থেকে সরানো হয়েছে</string>
+    <string name="preview_unhidden">আবার দৃশ্যমান হয়েছে</string>
+
+    <!-- Player -->
+    <string name="player_audio_track">অডিও ট্র্যাক</string>
+    <string name="player_subtitles">সাবটাইটেল</string>
+    <string name="player_subtitles_off">বন্ধ</string>
+    <string name="player_track">ট্র্যাক</string>
+    <string name="player_lock_controls">কন্ট্রোল লক করুন</string>
+    <string name="player_unlock_controls">কন্ট্রোল আনলক করুন</string>
+    <string name="player_brightness">উজ্জ্বলতা</string>
+    <string name="player_toggle_controls">কন্ট্রোল দেখান বা লুকান</string>
+    <string name="player_volume">ভলিউম</string>
+    <string name="player_track_unsupported">এই ডিভাইসে সমর্থিত নয়</string>
+    <string name="player_codec_unsupported">এই ডিভাইস ভিডিওটি ডিকোড করতে পারছে না। ডাউনলোড করে অন্য প্লেয়ারে চালান।</string>
+    <string name="preview_play_in_another_app">অন্য অ্যাপে চালান</string>
+    <string name="preview_no_player_app">এই ডিভাইসে এটি চালানোর মতো অ্যাপ নেই</string>
+    <string name="preview_stream_failed">স্ট্রিমিং শুরু করা যায়নি</string>
+    <string name="player_exit_full_screen">ফুল স্ক্রিন বন্ধ করুন</string>
+    <string name="player_fewer_controls">কম কন্ট্রোল</string>
+    <string name="player_full_screen">ফুল স্ক্রিন</string>
+    <string name="player_hide_subtitles">সাবটাইটেল লুকান</string>
+    <string name="player_more_controls">আরও কন্ট্রোল</string>
+    <string name="player_mute">মিউট</string>
+    <string name="player_picture_in_picture">পিকচার ইন পিকচার</string>
+    <string name="player_pause">বিরতি</string>
+    <string name="player_play">চালান</string>
+    <string name="player_playback_failed">প্লেব্যাক ব্যর্থ হয়েছে</string>
+    <string name="player_repeat_off">রিপিট বন্ধ</string>
+    <string name="player_repeat_one">একটি রিপিট</string>
+    <string name="player_replay">আবার চালান</string>
+    <string name="player_scaling">স্কেলিং</string>
+    <string name="player_skip_back">১০ সেকেন্ড পেছনে</string>
+    <string name="player_skip_forward">১০ সেকেন্ড সামনে</string>
+    <string name="player_show_subtitles">সাবটাইটেল দেখান</string>
+    <string name="player_unmute">আনমিউট</string>
+
+    <!-- Collections -->
+    <string name="collection_archived_empty">আর্কাইভ করা ফাইল মূল তালিকা থেকে সরে থাকে, তবে ব্যাকআপ নিরাপদ থাকে।</string>
+    <string name="collection_archived_subtitle">মূল ব্রাউজার থেকে আলাদা</string>
+    <string name="collection_archived_title">আর্কাইভ</string>
+    <string name="collection_empty_title">%1$s-এ কিছু নেই</string>
+    <string name="collection_favorites_empty">যেকোনো ফাইলে স্টার দিলে সেটি এখানে থাকবে।</string>
+    <string name="collection_favorites_subtitle">আপনার স্টার দেওয়া ফাইল</string>
+    <string name="collection_favorites_title">ফেভারিট</string>
+    <string name="collection_hidden_empty">লুকানো ফাইল মূল ব্রাউজার ও গ্যালারিতে দেখানো হয় না।</string>
+    <string name="collection_hidden_subtitle">শুধুমাত্র এখানেই দেখা যায়</string>
+    <string name="collection_hidden_title">লুকানো (প্রাইভেট ভল্ট)</string>
+    <string name="collection_offline_title">অফলাইন ফাইল</string>
+    <string name="collection_offline_subtitle">ইন্টারনেট ছাড়াই খুলুন</string>
+    <string name="collection_offline_empty">ইন্টারনেট ছাড়া দেখতে যেকোনো ফাইল বা ফোল্ডার অফলাইন হিসেবে সংরক্ষণ করুন।</string>
+    <string name="collection_offline_on_device">এই ডিভাইসে %1$s</string>
+    <string name="collection_offline_downloading">ডাউনলোড হচ্ছে</string>
+    <string name="collection_offline_not_downloaded">এখনো ডাউনলোড হয়নি</string>
+    <string name="collection_offline_download_missing">বাকি ফাইল ডাউনলোড করুন</string>
+    <string name="collection_remove_from">%1$s থেকে সরান</string>
+
+    <!-- Trash -->
+    <string name="trash">ট্র্যাশ</string>
+    <string name="trash_auto_clear_after_days">%1$d দিন পর আইটেমগুলো স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="trash_delete_permanently">স্থায়ীভাবে মুছে ফেলবেন?</string>
+    <string name="trash_delete_selected_message">নির্বাচিত ফোল্ডারের সব ফাইলসহ %1$dটি আইটেম এই ডিভাইস ও টেলিগ্রাম থেকে স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="trash_empty">ট্র্যাশ খালি</string>
+    <string name="trash_empty_trash_action">ট্র্যাশ খালি করুন</string>
+    <string name="trash_empty_trash_title">ট্র্যাশ খালি করবেন?</string>
+    <string name="trash_items_permanently_deleted_device">সব আইটেম এই ডিভাইস ও টেলিগ্রাম থেকে স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।</string>
+    <string name="trash_kept_until_removed">মুছে ফেলা আইটেমগুলো আপনি স্থায়ীভাবে না সরানো পর্যন্ত এখানে থাকবে।</string>
+    <string name="trash_restores_with_folder">ফোল্ডারসহ পুনরুদ্ধার হয়</string>
+    <string name="trash_trashed_at">ট্র্যাশে সরানো হয়েছে %1$s</string>
+    <string name="trash_delete_partial">%2$dটির মধ্যে %1$dটি মোছা যায়নি</string>
+    <string name="trash_deleted_permanently">%1$dটি স্থায়ীভাবে মোছা হয়েছে</string>
+    <string name="trash_emptying">ট্র্যাশ খালি হচ্ছে…</string>
+    <string name="trash_restored">%1$dটি পুনরুদ্ধার হয়েছে</string>
+    <string name="trash_restored_partial">%1$dটি পুনরুদ্ধার হয়েছে, %2$dটি ব্যর্থ</string>
+    <plurals name="trash_deleting_items"><item quantity="one">%1$dটি আইটেম মোছা হচ্ছে…</item><item quantity="other">%1$dটি আইটেম মোছা হচ্ছে…</item></plurals>
+    <plurals name="trash_restoring_items"><item quantity="one">%1$dটি আইটেম পুনরুদ্ধার হচ্ছে…</item><item quantity="other">%1$dটি আইটেম পুনরুদ্ধার হচ্ছে…</item></plurals>
+
+    <!-- Transfers -->
+    <string name="transfer_stage_joining">অংশগুলো জোড়া লাগছে</string>
+    <string name="transfer_stage_sealing">অংশ এনক্রিপ্ট হচ্ছে</string>
+    <string name="transfer_stage_verifying">ফাইল যাচাই হচ্ছে</string>
+    <string name="transfer_type_backup">ব্যাকআপ</string>
+    <string name="transfer_type_download">ডাউনলোড</string>
+    <string name="transfer_type_restore">পুনরুদ্ধার</string>
+    <string name="transfer_type_upload">আপলোড</string>
+    <string name="transfers">ট্রান্সফার</string>
+    <string name="transfers_cancel">সব বাতিল</string>
+    <string name="transfers_cancel_transfers">সব ট্রান্সফার বাতিল করবেন?</string>
+    <string name="transfers_clear_finished">সমাপ্ত তালিকা মুছুন</string>
+    <string name="transfers_clear_finished_transfers">সমাপ্ত ট্রান্সফার মুছে ফেলবেন?</string>
+    <string name="transfers_completed_canceled_entries_removed">সমাপ্ত ও বাতিল হওয়া এন্ট্রি তালিকা থেকে সরবে। আপনার ফাইলের কোনো ক্ষতি হবে না।</string>
+    <string name="transfers_failed">ব্যর্থ</string>
+    <string name="transfers_failed_downloads">ব্যর্থ ডাউনলোড</string>
+    <string name="transfers_failed_transfers">ব্যর্থ ট্রান্সফার</string>
+    <string name="transfers_failed_uploads">ব্যর্থ আপলোড</string>
+    <string name="transfers_no_transfers">কোনো ট্রান্সফার নেই</string>
+    <string name="transfers_pause">সব বিরতি</string>
+    <string name="transfers_queued_running_paused_failed">চলমান, বিরতিতে থাকা ও অপেক্ষমাণ সব ট্রান্সফার বাতিল হবে। ইতিমধ্যে আপলোড হওয়া ফাইল টেলিগ্রামে থাকবে।</string>
+    <string name="transfers_resume">সব চালু করুন</string>
+    <string name="transfers_section_active">চলমান</string>
+    <string name="transfers_section_finished">সমাপ্ত</string>
+    <string name="transfers_section_paused">বিরতিতে</string>
+    <string name="transfers_uploads_downloads_appear_here">আপনার সব আপলোড ও ডাউনলোড এখানে দেখা যাবে।</string>
+
+    <!-- Drives and channels -->
+    <string name="channels_channel_container">চ্যানেল তালিকা</string>
+    <string name="channels_create_one_teledrive_store">একটি নতুন ড্রাইভ তৈরি করলে TeleBaksho সেই প্রাইভেট চ্যানেলে আপনার ফাইল রাখবে।</string>
+    <string name="channels_creates_private_channel_account">আপনার অ্যাকাউন্টে একটি প্রাইভেট চ্যানেল তৈরি করবে। নাম দেখে একাধিক ড্রাইভ সহজে আলাদা করতে পারবেন।</string>
+    <string name="channels_creating_drive">ড্রাইভ তৈরি হচ্ছে</string>
+    <string name="channels_delete_confirm_hint">নিশ্চিত করতে %1$s লিখুন</string>
+    <string name="channels_delete_message">চ্যানেলটি এবং এর ভেতরের সব %1$dটি ফাইল (%2$s) টেলিগ্রাম থেকে স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।</string>
+    <string name="channels_delete_telegram">টেলিগ্রাম থেকে মুছুন</string>
+    <string name="channels_delete_title">%1$s মুছে ফেলবেন?</string>
+    <string name="channels_deleting">চ্যানেল মোছা হচ্ছে</string>
+    <string name="channels_drive_actions">ড্রাইভ অপশন</string>
+    <string name="channels_drive_name">ড্রাইভের নাম</string>
+    <string name="channels_look_drives">ড্রাইভ খুঁজুন</string>
+    <string name="channels_looking_for_drives">ড্রাইভ খোঁজা হচ্ছে</string>
+    <string name="channels_new_drive">নতুন ড্রাইভ</string>
+    <string name="channels_no_drives_yet">এখনো কোনো ড্রাইভ নেই</string>
+    <string name="channels_open_drive">ড্রাইভ খুলুন</string>
+    <string name="channels_opening_drive">ড্রাইভ খুলছে</string>
+    <string name="channels_removed_missing">টেলিগ্রামে আর না থাকা %1$dটি ড্রাইভ তালিকা থেকে সরানো হয়েছে</string>
+    <string name="channels_rename_drive">ড্রাইভের নাম বদলান</string>
+    <string name="channels_renames_channel_telegram_well">টেলিগ্রামেও চ্যানেলের নাম বদলে যাবে।</string>
+    <string name="channels_renaming">নাম বদলানো হচ্ছে</string>
+
+    <!-- Settings home -->
+    <string name="settings">সেটিংস</string>
+    <string name="settings_section_about_subtitle">সংস্করণ, ক্রেডিট ও আপডেট</string>
+    <string name="settings_section_about_title">অ্যাপ সম্পর্কে</string>
+    <string name="settings_section_account_subtitle">টেলিগ্রাম সেশন, সিঙ্ক, লগআউট</string>
+    <string name="settings_section_account_title">অ্যাকাউন্ট</string>
+    <string name="settings_section_advanced_subtitle">ট্রান্সফার, রিট্রাই, প্রক্সি, লগ</string>
+    <string name="settings_section_advanced_title">অ্যাডভান্সড</string>
+    <string name="settings_section_appearance_subtitle">থিম, ডিজাইন স্টাইল, ভাষা, লেআউট</string>
+    <string name="settings_section_appearance_title">চেহারা ও ভাষা</string>
+    <string name="settings_section_backup_subtitle">ফোল্ডার, সময়সূচি, নেটওয়ার্ক</string>
+    <string name="settings_section_backup_title">অটো ব্যাকআপ</string>
+    <string name="settings_section_notifications_subtitle">অগ্রগতি ও ব্যর্থতার সতর্কতা</string>
+    <string name="settings_section_notifications_title">নোটিফিকেশন</string>
+    <string name="settings_section_permissions_subtitle">স্টোরেজ, মিডিয়া ও নোটিফিকেশন</string>
+    <string name="settings_section_permissions_title">অনুমতিসমূহ</string>
+    <string name="settings_section_playback_subtitle">স্ট্রিমিং ও ব্যাকগ্রাউন্ড অডিও</string>
+    <string name="settings_section_playback_title">প্লেব্যাক</string>
+    <string name="settings_section_security_subtitle">অ্যাপ লক, প্রাইভেট এনক্রিপশন</string>
+    <string name="settings_section_security_title">নিরাপত্তা ও ভল্ট</string>
+    <string name="settings_section_storage_subtitle">ক্যাশ, ডাউনলোড, ট্র্যাশ</string>
+    <string name="settings_section_storage_title">স্টোরেজ</string>
+
+    <!-- Settings: account -->
+    <string name="settings_files_stay_telegram_channel">আপনার ফাইলগুলো টেলিগ্রাম চ্যানেলেই থাকবে। এই ডিভাইস থেকে লোকাল ইনডেক্স ও ক্যাশ মুছে যাবে এবং আবার লগইন করলে পুনরায় তৈরি হবে।</string>
+    <string name="settings_log">লগআউট</string>
+    <string name="settings_log_telegram">টেলিগ্রাম থেকে লগআউট করবেন?</string>
+    <string name="settings_reading_channel">আপনার স্টোরেজ চ্যানেল পড়া হচ্ছে</string>
+    <string name="settings_rebuild_index_telegram">টেলিগ্রাম থেকে ইনডেক্স পুনর্গঠন</string>
+    <string name="settings_removes_session_stored_api">সেশন ও সংরক্ষিত লগইন তথ্য সরিয়ে দেয়</string>
+    <string name="settings_restores_file_list">স্টোরেজ চ্যানেল থেকে ফাইলের তালিকা ফিরিয়ে আনে</string>
+    <string name="settings_shown_channels_private_owned">এখানে আপনার নিজের প্রাইভেট TeleBaksho চ্যানেলগুলো দেখানো হয়।</string>
+    <string name="settings_state_connected">সংযুক্ত</string>
+    <string name="settings_state_connecting">সংযোগ হচ্ছে</string>
+    <string name="settings_state_syncing">সিঙ্ক হচ্ছে</string>
+    <string name="settings_state_waiting_network">নেটওয়ার্কের অপেক্ষায়</string>
+    <string name="settings_switch_drives_create_another">ড্রাইভ বদলান, নতুন তৈরি করুন বা মুছুন</string>
+    <string name="settings_telegram_account">টেলিগ্রাম অ্যাকাউন্ট</string>
+
+    <!-- Settings: backup -->
+    <string name="settings_add">যোগ করুন</string>
+    <string name="settings_add_another_folder">আরেকটি ফোল্ডার যোগ করুন</string>
+    <string name="settings_automatic_backup">অটোমেটিক ব্যাকআপ</string>
+    <string name="settings_back_new_media_instantly">নতুন ছবি-ভিডিও সাথে সাথে ব্যাকআপ</string>
+    <string name="settings_backup_folders_title">ব্যাকআপ ফোল্ডারসমূহ</string>
+    <string name="settings_backup_interval">ব্যাকআপের বিরতি</string>
+    <string name="settings_folder_unreadable">এই ফোল্ডারটি সরাসরি পড়া যাচ্ছে না</string>
+    <string name="settings_no_folders_selected">কোনো ফোল্ডার নির্বাচন করা হয়নি, তাই অটো ব্যাকআপ কাজ করবে না। ম্যানুয়াল আপলোড চালু থাকবে।</string>
+    <string name="settings_only_charging">শুধু চার্জে থাকাকালীন</string>
+    <string name="settings_remove_backup_folder">ব্যাকআপ ফোল্ডার সরাবেন?</string>
+    <string name="settings_skip_files_larger_than">এর চেয়ে বড় ফাইল বাদ দিন</string>
+    <string name="settings_uploads_photos_videos_soon">নতুন ছবি ও ভিডিও এলেই দ্রুত আপলোড করে</string>
+    <string name="settings_wi_fi_only">শুধুমাত্র Wi-Fi-তে ব্যাকআপ</string>
+    <string name="settings_wi_fi_only_summary">অটো ব্যাকআপের জন্য Wi-Fi নেটওয়ার্কের অপেক্ষা করবে</string>
+
+    <!-- Settings: storage -->
+    <string name="settings_auto_clear_trash">স্বয়ংক্রিয়ভাবে ট্র্যাশ খালি</string>
+    <string name="settings_cache_current_size">বর্তমানে %1$s</string>
+    <string name="settings_cache_limit">ক্যাশ সীমা</string>
+    <string name="settings_cached_previews_thumbnails_temporary">ক্যাশ প্রিভিউ, থাম্বনেইল ও অস্থায়ী ফাইল মুছে যাবে। আপনার মূল ফাইল ও ব্যাকআপ সুরক্ষিত থাকবে।</string>
+    <string name="settings_clear_cache_action">ক্যাশ পরিষ্কার করুন</string>
+    <string name="settings_clear_cache_title">ক্যাশ পরিষ্কার করবেন?</string>
+    <string name="settings_download_location">ডাউনলোডের অবস্থান</string>
+    <string name="settings_download_location_default">Downloads/TeleBaksho</string>
+    <string name="settings_download_location_reset">ডিফল্ট অবস্থানে ফিরুন</string>
+    <string name="settings_free_up_subtitle">ব্যাকআপ হওয়া %1$s ফাইল ডিভাইসে জায়গা নিচ্ছে</string>
+    <string name="settings_free_up_none">ব্যাকআপ হওয়া কোনো ফাইল ডিভাইসে অতিরিক্ত জায়গা নিচ্ছে না</string>
+    <string name="settings_clear_thumbnails_action">থাম্বনেইল মুছুন</string>
+    <string name="settings_clear_thumbnails_title">থাম্বনেইল মুছে ফেলবেন?</string>
+    <string name="settings_free_up_space_started">ব্যাকগ্রাউন্ডে জায়গা খালি করা হচ্ছে</string>
+    <string name="settings_free_up_space_title">%1$s জায়গা খালি করবেন?</string>
+    <string name="settings_delete_after_upload">ব্যাকআপের পর লোকাল কপি মুছুন</string>
+    <string name="settings_delete_after_upload_summary">চ্যানেলে নিরাপদে সংরক্ষণ ও হ্যাশ যাচাইয়ের পর ডিভাইস থেকে কপি সরিয়ে দেয়। অফলাইন ফাইল কখনো মুছবে না।</string>
+    <string name="settings_gallery_previews_regenerated_browse">ব্রাউজ করার সময় গ্যালারির প্রিভিউ আবার তৈরি হবে। আপনার মূল ফাইলের কোনো ক্ষতি হবে না।</string>
+    <string name="settings_local_copies_files_already">টেলিগ্রামে ইতিমধ্যেই ব্যাকআপ থাকা ফাইলগুলোর লোকাল কপি ডিভাইস থেকে মোছা হবে। প্রয়োজনে আবার ডাউনলোড করতে পারবেন।</string>
+
+    <!-- Settings: security -->
+    <string name="settings_app_lock">অ্যাপ লক</string>
+    <string name="settings_auto_lock">অটো-লক সময়</string>
+    <string name="settings_back_encryption_key">এনক্রিপশন চাবি ব্যাকআপ করুন</string>
+    <string name="settings_block_screenshots">স্ক্রিনশট ব্লক করুন</string>
+    <string name="settings_block_screenshots_app_lock">অ্যাপ লক চালু থাকলে সবসময় সক্রিয় থাকে</string>
+    <string name="settings_change_passphrase">রিকভারি পাসফ্রেজ বদলান</string>
+    <string name="settings_confirm_removing_lock">লক সরাতে আপনার পরিচয় নিশ্চিত করুন</string>
+    <string name="settings_encrypt_thumbnails">থাম্বনেইল এনক্রিপ্ট করুন</string>
+    <string name="settings_encrypt_uploads">আপলোড এনক্রিপ্ট করুন (AES-256)</string>
+    <string name="settings_encryption_stays_off">পাসফ্রেজ সেট না করা পর্যন্ত এনক্রিপশন বন্ধ থাকবে</string>
+    <string name="settings_enter_passphrase_used_backing">চাবি ব্যাকআপের সময় যে পাসফ্রেজ দিয়েছিলেন তা লিখুন।</string>
+    <string name="settings_files_sealed_leaving_device">ডিভাইস ছাড়ার আগেই ফাইল লক হয়ে যাবে। রিকভারি পাসফ্রেজ প্রয়োজন।</string>
+    <string name="settings_forgot_show_hint">ভুলে গেছেন? ইঙ্গিত দেখুন</string>
+    <string name="settings_hides_app_screenshots_screen">স্ক্রিনশট, স্ক্রিন রেকর্ডিং ও রিসেন্ট অ্যাপ প্রিভিউ থেকে অ্যাপটি লুকিয়ে রাখে</string>
+    <string name="settings_hint_optional">ইঙ্গিত (ঐচ্ছিক)</string>
+    <string name="settings_key_backup_stored">চাবির ব্যাকআপ আপনার টেলিগ্রাম চ্যানেলে সংরক্ষিত আছে</string>
+    <string name="settings_no_key_backup_found">আপনার স্টোরেজ চ্যানেলে কোনো চাবির ব্যাকআপ পাওয়া যায়নি।</string>
+    <string name="settings_no_recovery_passphrase">কোনো রিকভারি পাসফ্রেজ নেই</string>
+    <string name="settings_passphrase">পাসফ্রেজ</string>
+    <string name="settings_passphrase_min_length">কমপক্ষে %1$dটি অক্ষর</string>
+    <string name="settings_passphrases_do_not_match">পাসফ্রেজ দুটি মেলেনি</string>
+    <string name="settings_protects_cached_previews_device">ক্যাশ করা প্রিভিউগুলো ডিভাইসের চাবি দিয়ে সুরক্ষিত রাখে।</string>
+    <string name="settings_reading_hint">ইঙ্গিত পড়া হচ্ছে…</string>
+    <string name="settings_repeat_passphrase">আবার পাসফ্রেজ লিখুন</string>
+    <string name="settings_require_fingerprint_screen_lock">ফিঙ্গারপ্রিন্ট বা স্ক্রিন লক প্রয়োজন হবে</string>
+    <string name="settings_required_before_encrypt">আপলোড এনক্রিপ্ট করার আগে এটি প্রয়োজন</string>
+    <string name="settings_required_encryption_key_wrapped">এনক্রিপশনের জন্য প্রয়োজন। আপনার চাবি এই পাসফ্রেজ দিয়ে তালাবন্ধ হয়ে টেলিগ্রাম চ্যানেলে থাকবে, যাতে নতুন ফোনেও রিকভার করতে পারেন। টেলিগ্রাম কখনো আপনার পাসফ্রেজ দেখতে পারে না।</string>
+    <string name="settings_restore_encryption_key">এনক্রিপশন চাবি রিস্টোর করুন</string>
+    <string name="settings_save_backup">ব্যাকআপ সংরক্ষণ</string>
+    <string name="settings_set">সেট করুন</string>
+    <string name="settings_set_passphrase">রিকভারি পাসফ্রেজ সেট করুন</string>
+    <string name="settings_stored_unencrypted_never_put">এটি এনক্রিপ্ট ছাড়াই থাকে। কখনো আসল পাসফ্রেজ এখানে লিখবেন না।</string>
+    <string name="settings_turn_off_app_lock">অ্যাপ লক বন্ধ করুন</string>
+    <string name="settings_unlock_files_encrypted_earlier">আগের পাসফ্রেজ দিয়ে এনক্রিপ্ট করা ফাইল এই বা অন্য ডিভাইসে আনলক করুন</string>
+    <string name="settings_uploads_stay_unencrypted_set">পাসফ্রেজ সেট না করা পর্যন্ত নতুন আপলোড এনক্রিপ্ট হবে না।</string>
+    <string name="settings_nothing_to_remove">সরানোর কিছু নেই</string>
+
+    <!-- Settings: appearance -->
+    <string name="settings_archived_shortcut">আর্কাইভ শর্টকাট</string>
+    <string name="settings_compact_layout">কম্প্যাক্ট লেআউট</string>
+    <string name="settings_dynamic_color">ডায়নামিক কালার</string>
+    <string name="settings_gallery_grid_columns">গ্যালারি গ্রিড কলাম</string>
+    <string name="settings_gallery_grid_view">গ্যালারিতে গ্রিড ভিউ</string>
+    <string name="settings_grid_columns">ফাইল গ্রিড কলাম</string>
+    <string name="settings_grid_view">ফাইলে গ্রিড ভিউ</string>
+    <string name="settings_hidden_shortcut">লুকানো ফাইল শর্টকাট</string>
+    <string name="settings_recent_files">সাম্প্রতিক ফাইল</string>
+    <string name="settings_recent_files_subtitle">হোম স্ক্রিনে সম্প্রতি যোগ করা ফাইল দেখায়</string>
+    <string name="settings_shows_archived_collection_home">হোম স্ক্রিনে আর্কাইভ সেকশন দেখায়</string>
+    <string name="settings_shows_hidden_collection_home">হোম স্ক্রিনে লুকানো (প্রাইভেট ভল্ট) সেকশন দেখায়</string>
+    <string name="settings_theme">ডার্ক / লাইট মোড</string>
+    <string name="settings_language">ভাষা (Language)</string>
+    <string name="language_system">সিস্টেম ডিফল্ট</string>
+    <string name="language_english">English</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_portuguese_br">Português (Brasil)</string>
+    <string name="language_chinese">简体中文</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_italian">Italiano</string>
+    <string name="settings_tighter_list_rows_without">সাইজ ও তারিখের লাইন ছাড়া ছোট লিস্ট সারি</string>
+    <string name="settings_use_wallpaper_colors_available">উপলব্ধ থাকলে ওয়ালপেপারের রঙ ব্যবহার করুন</string>
+    <string name="theme_dark">ডার্ক</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_system">সিস্টেম অনুযায়ী</string>
+
+    <!-- Settings: playback -->
+    <string name="settings_background_playback">ব্যাকগ্রাউন্ড প্লেব্যাক</string>
+    <string name="settings_play_videos_load_instead">পুরো ডাউনলোড না করেই সরাসরি ভিডিও স্ট্রিম করুন</string>
+    <string name="settings_stream_downloading">ডাউনলোডের আগেই স্ট্রিম করুন</string>
+
+    <!-- Settings: notifications -->
+    <string name="settings_backup_results">ব্যাকআপের ফলাফল</string>
+    <string name="settings_failures">ব্যর্থতার অ্যালার্ট</string>
+
+    <!-- Settings: advanced -->
+    <string name="settings_debug_logging">ডিবাগ লগিং</string>
+    <string name="settings_share_debug_log">লগ শেয়ার করুন</string>
+    <string name="settings_share_debug_log_subtitle">সমস্যা রিপোর্ট করতে ডিবাগ লগ পাঠান</string>
+    <string name="settings_debug_log_empty">এখনো কোনো লগ নেই। সমস্যাটি পুনরাবৃত্তি করে তারপর লগ শেয়ার করুন।</string>
+    <string name="settings_link_previews">লিংক প্রিভিউ</string>
+    <string name="settings_link_previews_subtitle">সংরক্ষিত লিংকের শিরোনাম ও ছবি টেলিগ্রাম থেকে আনে</string>
+    <string name="settings_parallel_transfers">সমান্তরাল ট্রান্সফার</string>
+    <string name="settings_proxy">প্রক্সি</string>
+    <string name="settings_proxy_subtitle">টেলিগ্রাম ব্লক থাকলে সংযোগের জন্য</string>
+    <string name="settings_retry_attempts">পুনরায় চেষ্টার সংখ্যা</string>
+    <string name="settings_transfers_wi_fi_only">শুধুমাত্র Wi-Fi-তে ট্রান্সফার</string>
+    <string name="settings_transfers_wi_fi_only_summary">আপনার শুরু করা আপলোড ও ডাউনলোডের ক্ষেত্রে প্রযোজ্য</string>
+
+    <!-- Exclusions -->
+    <string name="exclusions_change_file">ফাইল বদলান</string>
+    <string name="exclusions_change_folder">ফোল্ডার বদলান</string>
+    <string name="exclusions_choose_file">ফাইল বেছে নিন</string>
+    <string name="exclusions_choose_folder">ফোল্ডার বেছে নিন</string>
+    <string name="exclusions_dot_names">ডট (.) দিয়ে শুরু নাম</string>
+    <string name="exclusions_size_in_bytes">বাইটে সাইজ</string>
+    <string name="exclusions_type_extension">এক্সটেনশন</string>
+    <string name="exclusions_type_file">ফাইল</string>
+    <string name="exclusions_type_folder">ফোল্ডার</string>
+    <string name="exclusions_type_hidden">লুকানো ফাইল</string>
+    <string name="exclusions_type_max_size">সর্বোচ্চ সাইজ</string>
+    <string name="exclusions_type_mime">ধরন</string>
+    <string name="exclusions_type_pattern">প্যাটার্ন</string>
+    <string name="settings_add_exclusion">ব্যতিক্রম যোগ করুন</string>
+    <string name="settings_choose_folder_device">ডিভাইস থেকে যেকোনো ফোল্ডার বেছে নিন</string>
+    <string name="settings_excluded_files_folders_skipped">বাদ দেওয়া ফাইল ও ফোল্ডার অটো ব্যাকআপে নেওয়া হবে না।</string>
+    <string name="settings_exclusion_remove_message">\"%1$s\" আবার ব্যাকআপে যুক্ত হবে।</string>
+    <string name="settings_exclusions">ব্যাকআপ ব্যতিক্রম</string>
+    <string name="settings_files_folders_skipped_backup">যে ফাইল ও ফোল্ডার ব্যাকআপ থেকে বাদ থাকবে</string>
+    <string name="settings_item_lives_app_cloud">এই আইটেমটির সরাসরি ডিভাইস পাথ নেই। এর বদলে প্যাটার্ন নিয়ম যোগ করুন।</string>
+    <string name="settings_no_exclusions">কোনো ব্যতিক্রম নেই</string>
+    <string name="settings_remove">সরান</string>
+    <string name="settings_remove_exclusion">ব্যতিক্রম সরাবেন?</string>
+    <string name="settings_skips_every_file_folder">ডট দিয়ে শুরু সব ফাইল ও ফোল্ডার বাদ দেয়, যেমন .thumbnails বা .trashed।</string>
+
+    <!-- Proxy -->
+    <string name="proxy_add">প্রক্সি যোগ করুন</string>
+    <string name="proxy_add_one_first">এটি চালু করার আগে একটি প্রক্সি সংরক্ষণ করুন</string>
+    <string name="proxy_delete_action">মুছুন</string>
+    <string name="proxy_delete_message">%1$s তালিকা থেকে মুছে যাবে।</string>
+    <string name="proxy_delete_title">এই প্রক্সিটি মুছবেন?</string>
+    <string name="proxy_edit">এডিট</string>
+    <string name="proxy_endpoint">%1$s \u00b7 %2$s:%3$d</string>
+    <string name="proxy_host">সার্ভার</string>
+    <string name="proxy_import">ইমপোর্ট</string>
+    <string name="proxy_link">প্রক্সি লিংক</string>
+    <string name="proxy_link_imported">%1$s সংরক্ষিত হয়েছে</string>
+    <string name="proxy_link_not_recognised">এটি বৈধ প্রক্সি লিংক নয়</string>
+    <string name="proxy_name_optional">নাম (ঐচ্ছিক)</string>
+    <string name="proxy_none_saved">কোনো প্রক্সি সংরক্ষিত নেই</string>
+    <string name="proxy_none_saved_summary">নতুন যোগ করুন অথবা শেয়ার করা লিংক পেস্ট করুন</string>
+    <string name="proxy_password_optional">পাসওয়ার্ড (ঐচ্ছিক)</string>
+    <string name="proxy_paste_link">লিংক পেস্ট করুন</string>
+    <string name="proxy_paste_link_summary">tg:// বা t.me প্রক্সি লিংক এখানে পেস্ট করলে তথ্য স্বয়ংক্রিয়ভাবে বসে যাবে।</string>
+    <string name="proxy_port">পোর্ট</string>
+    <string name="proxy_reachable">টেলিগ্রাম সাড়া দিয়েছে</string>
+    <string name="proxy_route_needs_one">এটি চালু করতে নিচে একটি সার্ভার সংরক্ষণ করুন</string>
+    <string name="proxy_route_off_summary">সরাসরি টেলিগ্রামের সাথে সংযুক্ত</string>
+    <string name="proxy_route_on_summary">নির্বাচিত প্রক্সি সার্ভারের মাধ্যমে সংযুক্ত</string>
+    <string name="proxy_route_through">প্রক্সি দিয়ে সংযোগ</string>
+    <string name="proxy_saved">সংরক্ষিত সার্ভার</string>
+    <string name="proxy_secret">সিক্রেট</string>
+    <string name="proxy_test">টেস্ট করুন</string>
+    <string name="proxy_server_reachable">সার্ভার সচল আছে, সম্পূর্ণ টেস্টের জন্য লগইন করুন</string>
+    <string name="proxy_testing">পরীক্ষা হচ্ছে</string>
+    <string name="proxy_title">প্রক্সি</string>
+    <string name="proxy_type_http">HTTP</string>
+    <string name="proxy_type_mtproto">MTProto</string>
+    <string name="proxy_type_socks5">SOCKS5</string>
+    <string name="proxy_unreachable">এই সার্ভার থেকে কোনো সাড়া পাওয়া যায়নি</string>
+    <string name="proxy_username_optional">ইউজারনেম (ঐচ্ছিক)</string>
+
+    <!-- Backup folders -->
+    <string name="backup">ব্যাকআপ</string>
+    <string name="backup_folder_camera">ক্যামেরা (DCIM)</string>
+    <string name="backup_folder_documents">ডকুমেন্টস</string>
+    <string name="backup_folder_downloads">ডাউনলোডস</string>
+    <string name="backup_folder_movies">মুভিজ</string>
+    <string name="backup_folder_pictures">ছবি (Pictures)</string>
+    <string name="backup_folder_remove_message">%1$s আর ব্যাকআপ হবে না। ইতিমধ্যে আপলোড হওয়া ফাইল টেলিগ্রামে থাকবে।</string>
+    <string name="backup_folder_subtitle">%1$s \u00b7 সরাতে চাপ দিন</string>
+    <string name="backup_interval_with_sweep">%1$s \u00b7 অতিরিক্ত যাচাইসহ</string>
+    <string name="backup_paused">ব্যাকআপ বিরতিতে আছে</string>
+
+    <!-- Permissions -->
+    <string name="permission_all_files_rationale">ডকুমেন্ট, ডাউনলোড ও SD কার্ডের ফোল্ডার ব্যাকআপের জন্য প্রয়োজন</string>
+    <string name="permission_all_files_title">সব ফাইলের অনুমতি</string>
+    <string name="permission_battery_rationale">TeleBaksho বন্ধ করলেও আপলোড ও সিঙ্ক চালু রাখে</string>
+    <string name="permission_battery_title">অবাধ ব্যাটারি ব্যবহার</string>
+    <string name="permission_missing_message">অনুমতি ছাড়া TeleBaksho আপনার %1$s পড়তে পারবে না।</string>
+    <string name="permission_not_allowed">অনুমোদিত নয় \u00b7 %1$s</string>
+    <string name="permission_notifications_rationale">ট্রান্সফার ও ব্যাকআপের অগ্রগতি দেখায়</string>
+    <string name="permission_notifications_title">নোটিফিকেশন</string>
+    <string name="permission_photos_rationale">ছবি ব্যাকআপের জন্য প্রয়োজন</string>
+    <string name="permission_photos_title">ছবি</string>
+    <string name="permission_separator"> এবং </string>
+    <string name="permission_videos_rationale">ভিডিও ব্যাকআপের জন্য প্রয়োজন</string>
+    <string name="permission_videos_title">ভিডিও</string>
+    <string name="permissions_allowed">অনুমোদিত</string>
+    <string name="permissions_not_allowed">অনুমোদিত নয়</string>
+    <string name="permissions_not_allowed_optional">অনুমোদিত নয়, ঐচ্ছিক</string>
+
+    <!-- Folder Picker -->
+    <string name="picker_folder_create_failed">ফোল্ডার তৈরি করা যায়নি</string>
+    <string name="picker_folder_unreadable">ফোল্ডারের ভেতরের ফাইল পড়া যাচ্ছে না</string>
+    <string name="picker_folder_unreadable_hint">সেটিংসে সব ফাইলের অনুমতি দিন অথবা নিচের সিস্টেম ফোল্ডার পিকার ব্যবহার করুন।</string>
+    <string name="picker_internal_storage">ইন্টারনাল স্টোরেজ</string>
+    <string name="picker_select_this_folder">এই ফোল্ডার নির্বাচন করুন</string>
+    <string name="picker_title_select_folder">ফোল্ডার বেছে নিন</string>
+    <string name="picker_use_saf">সিস্টেম পিকার ব্যবহার করুন</string>
+
+    <!-- About -->
+    <string name="about_auto_check">স্বয়ংক্রিয়ভাবে আপডেট খুঁজুন</string>
+    <string name="about_auto_check_summary">দিনে একবার নতুন সংস্করণ যাচাই করে</string>
+    <string name="about_check_updates">আপডেট যাচাই করুন</string>
+    <string name="about_check_updates_summary">বর্তমান সংস্করণের সাথে নতুন রিলিজ মিলিয়ে দেখে</string>
+    <string name="about_checking">যাচাই হচ্ছে…</string>
+    <string name="about_donate">সহায়তা করুন</string>
+    <string name="about_donate_summary">প্রজেক্টের উন্নয়নে সহায়তা করুন</string>
+    <string name="about_no_update">আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন</string>
+    <string name="about_section_project">প্রজেক্ট ও ক্রেডিট</string>
+    <string name="about_section_updates">আপডেট</string>
+    <string name="about_source_code">সোর্স কোড</string>
+    <string name="about_source_code_summary">GitHub-এ প্রজেক্ট দেখুন</string>
+    <string name="about_tagline">আপনার ব্যক্তিগত টেলিগ্রাম ক্লাউড স্টোরেজ — সম্পূর্ণ আপনার নিয়ন্ত্রণে।</string>
+    <string name="about_telegram">টেলিগ্রাম চ্যানেল</string>
+    <string name="about_telegram_summary">আপডেট ও আলোচনা</string>
+    <string name="about_update_download">ডাউনলোড</string>
+    <string name="about_update_from">ইনস্টল করা %1$s, উপলব্ধ %2$s</string>
+    <string name="about_update_later">পরে</string>
+    <string name="about_update_ready">সংস্করণ %1$s ডাউনলোডের জন্য প্রস্তুত</string>
+    <string name="about_update_title">%1$s-এ আপডেট করুন</string>
+    <string name="about_version">সংস্করণ %1$s</string>
+
+    <!-- Snackbar messages -->
+    <string name="message_backing_up_new_folder">নতুন ফোল্ডার ব্যাকআপ হচ্ছে</string>
+    <string name="message_cache_cleared">ক্যাশ পরিষ্কার হয়েছে</string>
+    <string name="message_created_drive">%1$s তৈরি হয়েছে</string>
+    <string name="message_download_queued">ডাউনলোড কিউতে যুক্ত হয়েছে</string>
+    <string name="message_key_backup_saved">চাবির ব্যাকআপ টেলিগ্রামে সংরক্ষিত হয়েছে</string>
+    <string name="message_key_restored">এনক্রিপশন চাবি রিস্টোর হয়েছে, পুনরায় ইনডেক্স হচ্ছে</string>
+    <string name="message_moved_count">%1$dটি সরানো হয়েছে</string>
+    <string name="message_moved_to_trash">ট্র্যাশে সরানো হয়েছে</string>
+    <string name="message_moved_to_trash_count">%1$dটি ট্র্যাশে সরানো হয়েছে</string>
+    <string name="message_nothing_to_download">ডাউনলোড করার কিছু নেই</string>
+    <string name="message_rebuild_done">পুনর্গঠন সম্পন্ন: %1$dটি নতুন, %2$dটি আপডেট, %3$dটি সরানো</string>
+    <string name="message_renamed">নাম বদলানো হয়েছে</string>
+    <string name="message_thumbnails_cleared">থাম্বনেইল মোছা হয়েছে</string>
+    <string name="message_trash_emptied">ট্র্যাশ খালি হয়েছে</string>
+    <string name="message_upload_queued">আপলোড কিউতে যুক্ত হয়েছে</string>
+    <string name="message_wrong_passphrase">পাসফ্রেজ সঠিক নয়</string>
+
+    <!-- Error messages -->
+    <string name="error_authentication_failed">লগইন যাচাই ব্যর্থ হয়েছে</string>
+    <string name="error_backup_running">একটি ব্যাকআপ ইতিমধ্যেই চলছে</string>
+    <string name="error_channel_limit">আপনার টেলিগ্রাম অ্যাকাউন্টের চ্যানেল ও গ্রুপ সীমা পূর্ণ হয়ে গেছে। টেলিগ্রাম থেকে কয়েকটি ছেড়ে বা মুছে আবার চেষ্টা করুন।</string>
+    <string name="error_encryption_failed">এনক্রিপশন ব্যর্থ হয়েছে</string>
+    <string name="error_file_too_large">ফাইলের সাইজ %1$s। সর্বোচ্চ সীমা %2$s</string>
+    <string name="error_folder_exists">এই নামে একটি ফোল্ডার ইতিমধ্যেই আছে</string>
+    <string name="error_folder_into_itself">একটি ফোল্ডারকে তার নিজের ভেতরে সরানো যায় না</string>
+    <string name="error_incorrect_code">কোডটি সঠিক নয়</string>
+    <string name="error_incorrect_password">পাসওয়ার্ড সঠিক নয়</string>
+    <string name="error_insufficient_storage">যথেষ্ট জায়গা নেই। %1$s প্রয়োজন, %2$s খালি আছে</string>
+    <string name="error_invalid_api">API ID বা API Hash সঠিক নয়</string>
+    <string name="error_invalid_phone">ফোন নম্বরটি সঠিক নয়</string>
+    <string name="error_key_unreadable">এই ডিভাইস এনক্রিপশন চাবি পড়তে পারছে না। আগে পাসফ্রেজ দিয়ে চাবি রিস্টোর করুন।</string>
+    <string name="error_last_drive">এটি আপনার একমাত্র ড্রাইভ। এটি মোছার আগে নতুন একটি ড্রাইভ তৈরি করুন।</string>
+    <string name="error_no_internet">ইন্টারনেট সংযোগ নেই</string>
+    <string name="error_no_local_copy">ফাইলটির কোনো লোকাল কপি নেই</string>
+    <string name="error_no_remote_copy">ফাইলটির কোনো রিমোট কপি নেই</string>
+    <string name="error_not_found">পাওয়া যায়নি</string>
+    <string name="error_not_supported">সমর্থিত নয়</string>
+    <string name="error_backup_folders_unreadable">নির্বাচিত ব্যাকআপ ফোল্ডার পড়া যাচ্ছে না। সেটিংস থেকে সব ফাইলের অনুমতি দিন।</string>
+    <string name="error_permission_denied">অনুমতি প্রত্যাখ্যাত হয়েছে</string>
+    <string name="error_rate_limited">টেলিগ্রাম রেট লিমিট। %1$d সেকেন্ড পর আবার চেষ্টা করুন</string>
+    <string name="error_sign_in_required">চালিয়ে যেতে টেলিগ্রামে লগইন করুন</string>
+    <string name="error_telegram">টেলিগ্রাম ত্রুটি: %1$s</string>
+    <string name="error_timed_out">সময় শেষ হয়ে গেছে, আবার চেষ্টা করুন</string>
+    <string name="error_transfer_incomplete">ট্রান্সফার সম্পূর্ণ হয়নি</string>
+    <string name="error_unknown">কিছু একটা সমস্যা হয়েছে</string>
+
+    <!-- Settings choice labels -->
+    <string-array name="backup_interval_labels">
+        <item>প্রতি ঘণ্টায়</item>
+        <item>প্রতি ২ ঘণ্টায়</item>
+        <item>প্রতি ৪ ঘণ্টায়</item>
+        <item>প্রতি ৬ ঘণ্টায়</item>
+        <item>প্রতি ১২ ঘণ্টায়</item>
+        <item>প্রতিদিন</item>
+        <item>প্রতি ২ দিনে</item>
+    </string-array>
+    <string-array name="backup_size_limit_labels">
+        <item>সীমাহীন</item>
+        <item>100 MB</item>
+        <item>500 MB</item>
+        <item>1 GB</item>
+        <item>2 GB</item>
+        <item>4 GB</item>
+    </string-array>
+    <string-array name="lock_timeout_labels">
+        <item>সাথে সাথে</item>
+        <item>১ মিনিট পর</item>
+        <item>৫ মিনিট পর</item>
+        <item>১০ মিনিট পর</item>
+        <item>১৫ মিনিট পর</item>
+        <item>৩০ মিনিট পর</item>
+    </string-array>
+    <string-array name="trash_clear_labels">
+        <item>কখনো নয়</item>
+        <item>১ দিন পর</item>
+        <item>১ সপ্তাহ পর</item>
+        <item>১ মাস পর</item>
+        <item>৩ মাস পর</item>
+        <item>১ বছর পর</item>
+    </string-array>
+    <string-array name="theme_labels">
+        <item>লাইট</item>
+        <item>ডার্ক</item>
+        <item>সিস্টেম অনুযায়ী</item>
+    </string-array>
+    <string-array name="language_labels">
+        <item>বাংলা</item>
+        <item>English</item>
+        <item>সিস্টেম ডিফল্ট</item>
+        <item>Русский</item>
+        <item>Português (Brasil)</item>
+        <item>简体中文</item>
+        <item>Español</item>
+        <item>Bahasa Indonesia</item>
+        <item>Italiano</item>
+    </string-array>
+    <string name="settings_back_new_files_instantly">নতুন ফাইল সাথে সাথে ব্যাকআপ</string>
+    <string name="settings_uploads_new_files_soon">নতুন ও পরিবর্তিত ফাইল এলেই দ্রুত আপলোড করে</string>
+    <string name="settings_start_with_computer">কম্পিউটারের সাথে চালু করুন</string>
+    <string name="settings_start_with_computer_summary">ট্রে-তে চালু থাকবে যাতে ব্যাকআপ চলতে থাকে</string>
+    <string name="channels_change_picture">ছবি বদলান</string>
+    <string name="channels_choose_from_device">ডিভাইস থেকে বেছে নিন</string>
+    <string name="channels_remove_picture">ছবি সরান</string>
+    <string name="channels_updating_picture">ছবি আপডেট হচ্ছে…</string>
+    <string name="error_image_unreadable">ছবিটি পড়া যায়নি</string>
+
+    <!-- TeleBaksho additions -->
+    <string name="language_bangla">বাংলা</string>
+    <string name="settings_app_style">ডিজাইন স্টাইল</string>
+    <string name="style_silver_glass">সিলভার গ্লাস</string>
+    <string name="style_paper">পেপার</string>
+    <string name="style_material_you">ম্যাটেরিয়াল ইউ</string>
+    <string-array name="style_labels">
+        <item>সিলভার গ্লাস</item>
+        <item>পেপার</item>
+        <item>ম্যাটেরিয়াল ইউ</item>
+    </string-array>
+    <string name="about_attribution_title">ওপেন-সোর্স ক্রেডিট</string>
+    <string name="about_attribution_summary">Based on TeleDrive by Mahmud0808 (Apache-2.0)</string>
+    <string name="info_folder_color">ফোল্ডারের রঙ</string>
+    <string name="dashboard_greeting_morning">শুভ সকাল</string>
+    <string name="dashboard_greeting_afternoon">শুভ দুপুর</string>
+    <string name="dashboard_greeting_evening">শুভ সন্ধ্যা</string>
+    <string name="dashboard_total_files">মোট ফাইল</string>
+    <string name="dashboard_total_size">মোট স্টোরেজ</string>
+    <string name="dashboard_total_folders">ফোল্ডার</string>
+    <string name="dashboard_last_backup">শেষ ব্যাকআপ</string>
+    <string name="dashboard_folders_summary">ফোল্ডারভিত্তিক সারসংক্ষেপ</string>
+</resources>

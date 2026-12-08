@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.data.repository
 
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.telegram.BundledTelegramConfig
 import com.drdisagree.teledrive.core.telegram.TelegramAuthState
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramConnectionState
@@ -30,7 +31,19 @@ class TelegramAuthRepositoryImpl(
         telegramClient.connectionState
 
     override fun hasCredentials(): Flow<Boolean> = flow {
-        emit(settingsRepository.getTelegramCredentials() != null)
+        emit(
+            settingsRepository.getTelegramCredentials() != null ||
+                    BundledTelegramConfig.defaultCredentials() != null
+        )
+    }
+
+    override fun hasBundledCredentials(): Boolean =
+        BundledTelegramConfig.defaultCredentials() != null
+
+    override suspend fun configureBundled(): AppResult<Unit> {
+        val bundled = BundledTelegramConfig.defaultCredentials()
+            ?: return AppResult.Failure(AppError.InvalidApiCredentials)
+        return configure(bundled)
     }
 
     override suspend fun configure(credentials: TelegramCredentials): AppResult<Unit> {
@@ -47,12 +60,16 @@ class TelegramAuthRepositoryImpl(
     }
 
     override suspend fun startFromStoredCredentials(): AppResult<Boolean> {
-        val credentials = settingsRepository.getTelegramCredentials()
-            ?: return if (settingsRepository.hasStoredTelegramCredentials()) {
-                AppResult.Failure(AppError.InvalidApiCredentials)
-            } else {
-                AppResult.Success(false)
+        val stored = settingsRepository.getTelegramCredentials()
+        val credentials = stored ?: run {
+            if (settingsRepository.hasStoredTelegramCredentials()) {
+                return AppResult.Failure(AppError.InvalidApiCredentials)
             }
+            val bundled = BundledTelegramConfig.defaultCredentials()
+                ?: return AppResult.Success(false)
+            settingsRepository.setTelegramCredentials(bundled)
+            bundled
+        }
         return when (val result = runTelegram {
             telegramClient.start(credentials)
             proxyRepository.applyActive()

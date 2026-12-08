@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.drdisagree.teledrive.core.telegram.TelegramConnectionState
 import com.drdisagree.teledrive.domain.model.AppLanguage
+import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.domain.model.LayoutDensity
 import com.drdisagree.teledrive.domain.model.ViewMode
@@ -69,6 +70,7 @@ import com.drdisagree.teledrive.resources.common_back
 import com.drdisagree.teledrive.resources.common_clear
 import com.drdisagree.teledrive.resources.common_free_space
 import com.drdisagree.teledrive.resources.common_storage_channels
+import com.drdisagree.teledrive.resources.language_bangla
 import com.drdisagree.teledrive.resources.language_chinese
 import com.drdisagree.teledrive.resources.language_english
 import com.drdisagree.teledrive.resources.language_indonesian
@@ -175,7 +177,12 @@ import com.drdisagree.teledrive.resources.settings_state_waiting_network
 import com.drdisagree.teledrive.resources.settings_stream_downloading
 import com.drdisagree.teledrive.resources.settings_switch_drives_create_another
 import com.drdisagree.teledrive.resources.settings_telegram_account
+import com.drdisagree.teledrive.resources.settings_app_style
 import com.drdisagree.teledrive.resources.settings_theme
+import com.drdisagree.teledrive.resources.style_labels
+import com.drdisagree.teledrive.resources.style_material_you
+import com.drdisagree.teledrive.resources.style_paper
+import com.drdisagree.teledrive.resources.style_silver_glass
 import com.drdisagree.teledrive.resources.settings_tighter_list_rows_without
 import com.drdisagree.teledrive.resources.settings_transfers_wi_fi_only
 import com.drdisagree.teledrive.resources.settings_transfers_wi_fi_only_summary
@@ -985,6 +992,7 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
     val prefs = state.preferences
     val capabilities = LocalPlatformCapabilities.current
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showStyleDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
 
     if (showThemeDialog) {
@@ -997,6 +1005,24 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
                 viewModel.update { it.copy(theme = choice) }
             },
             onDismiss = { showThemeDialog = false }
+        )
+    }
+
+    if (showStyleDialog) {
+        ChoiceDialog(
+            title = stringResource(Res.string.settings_app_style),
+            options = AppStyle.entries.zip(stringArrayResource(Res.array.style_labels)),
+            selected = prefs.appStyle,
+            onSelect = { choice ->
+                showStyleDialog = false
+                viewModel.update {
+                    it.copy(
+                        appStyle = choice,
+                        dynamicColor = choice == AppStyle.MATERIAL_YOU
+                    )
+                }
+            },
+            onDismiss = { showStyleDialog = false }
         )
     }
 
@@ -1027,8 +1053,20 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
         }
         add {
             SettingsClickRow(
+                title = stringResource(Res.string.settings_app_style),
+                subtitle = when (prefs.appStyle) {
+                    AppStyle.SILVER_GLASS -> stringResource(Res.string.style_silver_glass)
+                    AppStyle.PAPER -> stringResource(Res.string.style_paper)
+                    AppStyle.MATERIAL_YOU -> stringResource(Res.string.style_material_you)
+                },
+                onClick = { showStyleDialog = true }
+            )
+        }
+        add {
+            SettingsClickRow(
                 title = stringResource(Res.string.settings_language),
                 subtitle = when (prefs.language) {
+                    AppLanguage.BANGLA -> stringResource(Res.string.language_bangla)
                     AppLanguage.SYSTEM -> stringResource(Res.string.language_system)
                     AppLanguage.ENGLISH -> stringResource(Res.string.language_english)
                     AppLanguage.RUSSIAN -> stringResource(Res.string.language_russian)
@@ -1041,7 +1079,7 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
                 onClick = { showLanguageDialog = true }
             )
         }
-        add(visible = capabilities.supportsDynamicColor) {
+        add(visible = capabilities.supportsDynamicColor && prefs.appStyle == AppStyle.MATERIAL_YOU) {
             SettingsSwitchRow(
                 title = stringResource(Res.string.settings_dynamic_color),
                 subtitle = stringResource(Res.string.settings_use_wallpaper_colors_available),
