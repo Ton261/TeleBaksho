@@ -1052,4 +1052,18 @@
     <string name="tg_chats_filter_channels">চ্যানেল</string>
     <string name="tg_chats_no_files">এই চ্যাটে কোনো ফাইল বা মিডিয়া পাওয়া যায়নি।</string>
     <string name="onboarding_continue_guest">সাইন-ইন ছাড়াই ঘুরে দেখুন</string>
+    <string name="onboarding_trust_free">একদম ফ্রি</string>
+    <string name="onboarding_trust_private">প্রাইভেট টেলিগ্রাম</string>
+    <string name="onboarding_trust_unlimited">আনলিমিটেড ক্লাউড</string>
+    <string name="onboarding_sign_in_telegram">টেলিগ্রাম দিয়ে সাইন-ইন করুন</string>
+    <string name="onboarding_paste_code">কোড পেস্ট করুন</string>
+    <string name="onboarding_password_hint_format">আপনার টেলিগ্রাম পাসওয়ার্ড দিন। হিন্ট: %1$s</string>
+    <string name="onboarding_syncing_drive">আপনার ড্রাইভ সিঙ্ক হচ্ছে…</string>
+    <string name="onboarding_finish_setup">সেটআপ সম্পন্ন করুন</string>
+    <string name="home_guest_title">ক্লাউড চালু করতে সাইন-ইন করুন</string>
+    <string name="home_guest_subtitle">যেকোনো ডিভাইস থেকে সব ফাইল অটোমেটিক সিঙ্ক করতে আপনার টেলিগ্রাম অ্যাকাউন্ট সংযুক্ত করুন।</string>
+    <string name="tg_chats_search_hint">চ্যাট, গ্রুপ বা চ্যানেল খুঁজুন</string>
+    <string name="tg_chats_save_to_drive">টেলিবাক্সতে সেভ করুন</string>
+    <string name="tg_chats_saved_to_drive">টেলিবাক্স ড্রাইভে সেভ হয়েছে</string>
+    <string name="starred_unstar">স্টার সরান</string>
 </resources>

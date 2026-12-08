@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -57,10 +58,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -373,14 +377,33 @@ private fun MainScaffold(
                         fadeOut(tween(BAR_SLIDE_MS)),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
-                FloatingNavigationBar(
-                    selectedIndex = selectedNavIndex,
-                    onNavigate = { navigateTopLevel(navController, it) },
-                    slots = navSlots,
-                    onSlotMeasured = { index, slot ->
-                        if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
-                    }
-                )
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(108.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                                        MaterialTheme.colorScheme.background
+                                    )
+                                )
+                            )
+                    )
+                    FloatingNavigationBar(
+                        selectedIndex = selectedNavIndex,
+                        onNavigate = { navigateTopLevel(navController, it) },
+                        slots = navSlots,
+                        onSlotMeasured = { index, slot ->
+                            if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
+                        }
+                    )
+                }
             }
         }
     }
@@ -399,6 +422,7 @@ private fun FloatingNavigationBar(
 ) {
     val entries = TopLevelDestination.entries
     val appStyle = LocalAppStyle.current
+    val haptic = LocalHapticFeedback.current
     val navBorder = when (appStyle) {
         AppStyle.SILVER_GLASS -> BorderStroke(
             1.dp,
@@ -437,7 +461,12 @@ private fun FloatingNavigationBar(
                 NavigationPillItem(
                     destination = destination,
                     selected = index == selectedIndex,
-                    onClick = { if (index != selectedIndex) onNavigate(destination) }
+                    onClick = {
+                        if (index != selectedIndex) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNavigate(destination)
+                        }
+                    }
                 )
             }
         }

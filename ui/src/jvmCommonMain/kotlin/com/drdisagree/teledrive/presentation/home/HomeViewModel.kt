@@ -9,6 +9,7 @@ import com.drdisagree.teledrive.core.permissions.PermissionChecker
 import com.drdisagree.teledrive.core.power.PowerMonitor
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.security.AppLockManager
+import com.drdisagree.teledrive.core.telegram.TelegramAuthState
 import com.drdisagree.teledrive.core.transfer.BackupGate
 import com.drdisagree.teledrive.data.local.dao.FileDao
 import com.drdisagree.teledrive.data.local.dao.FolderDao
@@ -159,10 +160,11 @@ class HomeViewModel(
                 syncRepository.syncing,
                 activeDrive,
                 powerMonitor.charging,
+                telegramAuthRepository.authState,
                 ::HomeSettings
             )
         ) { session, connection, network, missing, settings ->
-            val (prefs, syncing, drive, charging) = settings
+            val (prefs, syncing, drive, charging, authState) = settings
             HomeMisc(
                 syncing,
                 session,
@@ -175,7 +177,8 @@ class HomeViewModel(
                 prefs.showArchivedFiles,
                 prefs.showHiddenFiles,
                 prefs.showRecentFiles,
-                BackupGate.hold(prefs, network, charging)
+                BackupGate.hold(prefs, network, charging),
+                authState is TelegramAuthState.Ready || drive != null
             )
         }
     ) { countsAndFolders, recents, favorites, activeTransfers, misc ->
@@ -214,7 +217,8 @@ class HomeViewModel(
             showRecentSection = misc.showRecentSection,
             activeTransferCount = activeTransfers,
             offlineBytes = counts.offlineBytes,
-            backupHold = misc.backupHold
+            backupHold = misc.backupHold,
+            isSignedIn = misc.isSignedIn
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

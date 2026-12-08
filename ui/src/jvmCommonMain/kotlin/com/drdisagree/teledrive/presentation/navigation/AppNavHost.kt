@@ -93,7 +93,8 @@ fun AppNavHost(
                         navController.navigateOnce(
                             Route.SettingsSection(SettingsSectionType.SECURITY.name)
                         )
-                    }
+                    },
+                    onOpenSignIn = { navController.navigateOnce(Route.Onboarding) }
                 )
             }
         }
@@ -143,6 +144,7 @@ fun AppNavHost(
                     },
                     onOpenSearch = { navController.navigateOnce(Route.Search) },
                     onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
+                    onOpenChannels = { navController.navigateOnce(Route.Channels) },
                     onNewNote = { folderId ->
                         navController.navigateOnce(Route.NoteEditor(folderId = folderId))
                     },
@@ -166,7 +168,8 @@ fun AppNavHost(
                         navController.navigateOnce(
                             Route.GalleryAlbum(album.folderId, album.name ?: unfiledAlbumName)
                         )
-                    }
+                    },
+                    onOpenChannels = { navController.navigateOnce(Route.Channels) }
                 )
             }
         }

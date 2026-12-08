@@ -168,6 +168,8 @@ import com.drdisagree.teledrive.resources.home_cancel_backup_title
 import com.drdisagree.teledrive.resources.home_choose_folders
 import com.drdisagree.teledrive.resources.home_deleted_files_kept_removal
 import com.drdisagree.teledrive.resources.home_failed_count
+import com.drdisagree.teledrive.resources.home_guest_subtitle
+import com.drdisagree.teledrive.resources.home_guest_title
 import com.drdisagree.teledrive.resources.home_not_backed_up_count
 import com.drdisagree.teledrive.resources.home_queued_uploads_discarded_files
 import com.drdisagree.teledrive.resources.home_saving_changes
@@ -189,6 +191,7 @@ import com.drdisagree.teledrive.resources.home_sync_now
 import com.drdisagree.teledrive.resources.home_transfer_history
 import com.drdisagree.teledrive.resources.home_transfer_history_subtitle
 import com.drdisagree.teledrive.resources.home_waiting_count
+import com.drdisagree.teledrive.resources.onboarding_sign_in_telegram
 import com.drdisagree.teledrive.resources.trash
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
@@ -211,6 +214,7 @@ fun HomeScreen(
     onOpenCollection: (CollectionType) -> Unit,
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
+    onOpenSignIn: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -437,6 +441,13 @@ fun HomeScreen(
                             )
                         }
                     }
+                }
+            }
+
+            // 2.5 Guest Sign-In Card when exploring without Telegram account
+            if (!state.isSignedIn && state.totalFiles == 0) {
+                item(key = "guest-sign-in") {
+                    GuestSignInCard(onSignIn = onOpenSignIn)
                 }
             }
 
@@ -820,6 +831,63 @@ private fun TeleBakshoHeroCard(
 }
 
 @Composable
+private fun GuestSignInCard(onSignIn: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            1.dp,
+            TeleBakshoPalette.BrandBlue.copy(alpha = 0.35f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(Res.string.home_guest_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(Res.string.home_guest_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = TeleBakshoPalette.BrandBlue,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(100))
+                    .clickable(role = Role.Button, onClick = onSignIn)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(Res.string.onboarding_sign_in_telegram),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TelefyFolderCard(
     folder: DriveFolder,
     colorIndex: Int?,
@@ -835,7 +903,7 @@ private fun TelefyFolderCard(
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
         ),
         modifier = Modifier
-            .width(146.dp)
+            .width(166.dp)
             .height(132.dp)
             .clip(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
@@ -885,7 +953,7 @@ private fun DashedNewFolderCard(onClick: () -> Unit) {
     val strokeColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
     Box(
         modifier = Modifier
-            .width(146.dp)
+            .width(156.dp)
             .height(132.dp)
             .clip(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)

@@ -113,6 +113,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
@@ -153,6 +154,7 @@ import com.drdisagree.teledrive.presentation.components.RefreshAction
 import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.RenameDialog
 import com.drdisagree.teledrive.presentation.components.SortMenu
+import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
 import com.drdisagree.teledrive.presentation.components.keyboardCollection
 import com.drdisagree.teledrive.presentation.components.keyboardCollectionItem
 import com.drdisagree.teledrive.presentation.components.liftedTopAppBarColors
@@ -273,6 +275,7 @@ fun FilesScreen(
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenTelegramChats: () -> Unit = {},
+    onOpenChannels: () -> Unit = {},
     onNewNote: (String?) -> Unit,
     onEditNote: (String, String) -> Unit,
     onBack: (() -> Unit)?,
@@ -580,6 +583,7 @@ fun FilesScreen(
                 onDismiss = { backgroundMenuAt = null }
             )
             Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = {},
                 topBar = {
                     if (state.selectionMode && !plainClick) {
@@ -643,12 +647,14 @@ fun FilesScreen(
                                 }
                             }
                         )
+                    } else if (onBack == null) {
+                        TeleBakshoTopBar(onAvatarClick = onOpenChannels)
                     } else {
                         TopAppBar(
                             colors = liftedTopAppBarColors(lifted),
                             title = { Text(stringResource(Res.string.files)) },
                             navigationIcon = {
-                                onBack?.let {
+                                onBack.let {
                                     IconButton(onClick = it) {
                                         Icon(
                                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -779,6 +785,54 @@ fun FilesScreen(
                     if (state.breadcrumbs.size > 1) {
                         Breadcrumbs(crumbs = state.breadcrumbs, onOpen = onOpenCrumb)
                     } else if (!state.selectionMode) {
+                        if (onBack == null) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 18.dp, end = 8.dp, top = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.files),
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 28.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RefreshAction(
+                                        refreshing = refreshing,
+                                        onRefresh = viewModel::refresh
+                                    )
+                                    IconButton(onClick = { showCreateFolder = true }) {
+                                        Icon(
+                                            Icons.Filled.CreateNewFolder,
+                                            contentDescription = stringResource(Res.string.files_new_folder)
+                                        )
+                                    }
+                                    Box {
+                                        IconButton(onClick = { showSortMenu = true }) {
+                                            Icon(
+                                                Icons.AutoMirrored.Filled.Sort,
+                                                contentDescription = stringResource(Res.string.files_sort)
+                                            )
+                                        }
+                                        SortMenu(
+                                            expanded = showSortMenu,
+                                            current = state.sortField,
+                                            direction = state.sortDirection,
+                                            onDismiss = { showSortMenu = false },
+                                            onSelect = { field, direction ->
+                                                showSortMenu = false
+                                                viewModel.setSort(field, direction)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         val selectedCategory by viewModel.selectedCategory.collectAsStateWithLifecycle()
                         CloudQuickHeader(
                             selectedCategory = selectedCategory,

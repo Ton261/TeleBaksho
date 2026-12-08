@@ -26,12 +26,15 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +48,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.domain.repository.FileRepository
+import com.drdisagree.teledrive.domain.repository.TransferRepository
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +88,9 @@ import com.drdisagree.teledrive.resources.tg_chats_filter_groups
 import com.drdisagree.teledrive.resources.tg_chats_filter_private
 import com.drdisagree.teledrive.resources.tg_chats_filter_saved
 import com.drdisagree.teledrive.resources.tg_chats_no_files
+import com.drdisagree.teledrive.resources.tg_chats_save_to_drive
+import com.drdisagree.teledrive.resources.tg_chats_saved_to_drive
+import com.drdisagree.teledrive.resources.tg_chats_search_hint
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -94,6 +105,7 @@ fun TelegramChatsScreen(
     var chats by remember { mutableStateOf<List<TelegramChatSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var filter by remember { mutableStateOf<TelegramChatKind?>(null) }
+    var query by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
     fun load() {
@@ -106,8 +118,12 @@ fun TelegramChatsScreen(
 
     LaunchedEffect(Unit) { load() }
 
-    val filtered = remember(chats, filter) {
-        if (filter == null) chats else chats.filter { it.kind == filter }
+    val filtered = remember(chats, filter, query) {
+        val q = query.trim()
+        chats.filter { chat ->
+            (filter == null || chat.kind == filter) &&
+                (q.isEmpty() || chat.title.contains(q, ignoreCase = true))
+        }
     }
 
     Scaffold(
@@ -147,6 +163,69 @@ fun TelegramChatsScreen(
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
         ) {
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = 2.dp,
+                border = BorderStroke(
+                    0.75.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.tg_chats_search_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            cursorBrush = SolidColor(TeleBakshoPalette.BrandBlue),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .clickable(role = Role.Button) { query = "" }
+                        )
+                    }
+                }
+            }
+
             val filters = listOf(
                 null to stringResource(Res.string.gallery_tab_all),
                 TelegramChatKind.SAVED_MESSAGES to stringResource(Res.string.tg_chats_filter_saved),
@@ -294,10 +373,13 @@ fun TelegramChatFilesScreen(
     onBack: () -> Unit
 ) {
     val telegramClient = koinInject<TelegramClient>()
+    val fileRepository = koinInject<FileRepository>()
+    val transferRepository = koinInject<TransferRepository>()
     val fileSharer = LocalFileSharer.current
+    val savedMsg = stringResource(Res.string.tg_chats_saved_to_drive)
     var items by remember { mutableStateOf<List<TelegramChatMediaItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
-    var downloadingId by remember { mutableStateOf<Long?>(null) }
+    var busyId by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -374,7 +456,7 @@ fun TelegramChatFilesScreen(
                         item.mimeType.startsWith("audio/") -> Icons.Filled.AudioFile to TeleBakshoPalette.CatAudioDot
                         else -> Icons.Filled.Description to TeleBakshoPalette.CatDocDot
                     }
-                    val isBusy = downloadingId == item.messageId
+                    val isBusy = busyId == item.messageId
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -428,8 +510,53 @@ fun TelegramChatFilesScreen(
                             } else {
                                 IconButton(
                                     onClick = {
-                                        if (downloadingId != null) return@IconButton
-                                        downloadingId = item.messageId
+                                        if (busyId != null) return@IconButton
+                                        busyId = item.messageId
+                                        scope.launch {
+                                            runCatching {
+                                                var savedPath: String? = null
+                                                telegramClient.downloadDocument(item.remoteFileId)
+                                                    .collect { event ->
+                                                        if (event is TelegramDownloadEvent.Completed) {
+                                                            savedPath = event.localPath
+                                                        }
+                                                    }
+                                                val localPath = savedPath
+                                                    ?: error("Download incomplete")
+                                                when (val imported = fileRepository.importLocalFile(
+                                                    localPath = localPath,
+                                                    folderId = null,
+                                                    displayName = item.fileName
+                                                )) {
+                                                    is AppResult.Success -> {
+                                                        transferRepository.enqueueUpload(imported.value.id)
+                                                        snackbarHostState.showSnackbar(savedMsg)
+                                                    }
+                                                    is AppResult.Failure -> {
+                                                        snackbarHostState.showSnackbar(
+                                                            imported.error.toString()
+                                                        )
+                                                    }
+                                                }
+                                            }.onFailure {
+                                                snackbarHostState.showSnackbar(
+                                                    it.message ?: "Save failed"
+                                                )
+                                            }
+                                            busyId = null
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CloudUpload,
+                                        contentDescription = stringResource(Res.string.tg_chats_save_to_drive),
+                                        tint = TeleBakshoPalette.BrandBlue
+                                    )
+                                }
+                                IconButton(
+                                    onClick = {
+                                        if (busyId != null) return@IconButton
+                                        busyId = item.messageId
                                         scope.launch {
                                             runCatching {
                                                 telegramClient.downloadDocument(item.remoteFileId)
@@ -447,7 +574,7 @@ fun TelegramChatFilesScreen(
                                                     it.message ?: "Download failed"
                                                 )
                                             }
-                                            downloadingId = null
+                                            busyId = null
                                         }
                                     }
                                 ) {

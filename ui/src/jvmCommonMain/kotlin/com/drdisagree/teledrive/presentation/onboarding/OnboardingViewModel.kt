@@ -117,25 +117,19 @@ class OnboardingViewModel(
                 )
 
                 is TelegramAuthState.Ready ->
-                    // A signed-in user reopening the app resumes past sign-in.
+                    // A signed-in user reopening the app resumes past sign-in straight into drive discovery.
                     if (current.step in listOf(
                             OnboardingStep.WELCOME,
                             OnboardingStep.PHONE,
                             OnboardingStep.CODE,
                             OnboardingStep.PASSWORD,
-                            OnboardingStep.API_CREDENTIALS
+                            OnboardingStep.API_CREDENTIALS,
+                            OnboardingStep.EMAIL_ADDRESS,
+                            OnboardingStep.EMAIL_CODE
                         )
                     ) {
-                        if (!platformCapabilities.requiresPermissions) {
-                            viewModelScope.launch { loadOrCreateDrive() }
-                            current.copy(working = true, error = null)
-                        } else {
-                            current.copy(
-                                step = OnboardingStep.PERMISSIONS,
-                                working = false,
-                                error = null
-                            )
-                        }
+                        viewModelScope.launch { loadOrCreateDrive() }
+                        current.copy(working = true, error = null)
                     } else current
 
                 else -> current
@@ -327,21 +321,22 @@ class OnboardingViewModel(
             }
             channels = afterCreate.getOrNull().orEmpty()
         }
-        // When a brand-new drive was created automatically, activate it seamlessly
-        // so non-technical users can jump straight into their cloud without channel confusion.
-        if (created && channels.size == 1) {
-            val createdDrive = channels.first()
-            channelRepository.switchTo(createdDrive.chatId, index = false)
+        // When the account holds a single TeleBaksho/TeleDrive storage channel
+        // (either existing across devices or newly created), activate it seamlessly
+        // and jump straight to Home without extra setup screens.
+        if (channels.size == 1) {
+            val singleDrive = channels.first()
+            channelRepository.switchTo(singleDrive.chatId, index = false)
             _uiState.update {
                 it.copy(
                     channels = channels,
-                    channelCreated = true,
-                    selectedChatId = createdDrive.chatId,
+                    channelCreated = created,
+                    selectedChatId = singleDrive.chatId,
                     error = null,
                     working = false
                 )
             }
-            advancePastChannel()
+            finishSetupQuick()
             return
         }
         _uiState.update {
@@ -401,6 +396,18 @@ class OnboardingViewModel(
         } else {
             _uiState.update { it.copy(autoBackupEnabled = false) }
             finishSetup()
+        }
+    }
+
+    private fun finishSetupQuick() {
+        _uiState.update { it.copy(finishing = true) }
+        viewModelScope.launch {
+            settingsRepository.update {
+                it.copy(onboardingComplete = true)
+            }
+            syncRepository.fullResync()
+            channelRepository.refresh()
+            _uiState.update { it.copy(step = OnboardingStep.DONE, finishing = false) }
         }
     }
 

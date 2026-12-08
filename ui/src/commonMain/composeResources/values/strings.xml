@@ -1051,4 +1051,18 @@
     <string name="tg_chats_filter_channels">Channels</string>
     <string name="tg_chats_no_files">No files or media found in this chat.</string>
     <string name="onboarding_continue_guest">Continue without signing in</string>
+    <string name="onboarding_trust_free">100% Free</string>
+    <string name="onboarding_trust_private">Private Telegram</string>
+    <string name="onboarding_trust_unlimited">Unlimited Cloud</string>
+    <string name="onboarding_sign_in_telegram">Sign in with Telegram</string>
+    <string name="onboarding_paste_code">Paste code</string>
+    <string name="onboarding_password_hint_format">Enter your Telegram password. Hint: %1$s</string>
+    <string name="onboarding_syncing_drive">Syncing your drive…</string>
+    <string name="onboarding_finish_setup">Finish setup</string>
+    <string name="home_guest_title">Sign in to unlock your cloud</string>
+    <string name="home_guest_subtitle">Connect your Telegram account to sync files automatically across all your devices.</string>
+    <string name="tg_chats_search_hint">Search chats, groups, channels</string>
+    <string name="tg_chats_save_to_drive">Save to TeleBaksho</string>
+    <string name="tg_chats_saved_to_drive">Saved to TeleBaksho Drive</string>
+    <string name="starred_unstar">Remove star</string>
 </resources>

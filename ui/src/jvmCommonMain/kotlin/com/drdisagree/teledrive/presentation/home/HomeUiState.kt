@@ -37,5 +37,6 @@ data class HomeUiState(
     val activeChannel: DriveChannel? = null,
     val storage: List<StorageSlice> = emptyList(),
     val autoBackupEnabled: Boolean = false,
-    val lastBackupAt: Long? = null
+    val lastBackupAt: Long? = null,
+    val isSignedIn: Boolean = true
 )

@@ -8,7 +8,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,15 +38,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudQueue
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
@@ -49,6 +57,8 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -86,9 +96,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
@@ -96,12 +109,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -122,6 +138,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.LocalSystemScreens
 import com.drdisagree.teledrive.presentation.platform.LocalTelegramLinkOpener
+import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.app_name
 import com.drdisagree.teledrive.resources.backup
@@ -165,6 +182,7 @@ import com.drdisagree.teledrive.resources.onboarding_enter_code
 import com.drdisagree.teledrive.resources.onboarding_enter_password
 import com.drdisagree.teledrive.resources.onboarding_files_access_covers_documents
 import com.drdisagree.teledrive.resources.onboarding_files_live_own_private
+import com.drdisagree.teledrive.resources.onboarding_finish_setup
 import com.drdisagree.teledrive.resources.onboarding_get_api_keys
 import com.drdisagree.teledrive.resources.onboarding_get_started
 import com.drdisagree.teledrive.resources.onboarding_got
@@ -178,6 +196,8 @@ import com.drdisagree.teledrive.resources.onboarding_one_time_setup_keys
 import com.drdisagree.teledrive.resources.onboarding_open_dev_page
 import com.drdisagree.teledrive.resources.onboarding_opening
 import com.drdisagree.teledrive.resources.onboarding_password
+import com.drdisagree.teledrive.resources.onboarding_password_hint_format
+import com.drdisagree.teledrive.resources.onboarding_paste_code
 import com.drdisagree.teledrive.resources.onboarding_phone_number
 import com.drdisagree.teledrive.resources.onboarding_phone_number_telegram_account
 import com.drdisagree.teledrive.resources.onboarding_pick_drive_desc
@@ -202,10 +222,12 @@ import com.drdisagree.teledrive.resources.onboarding_section_folders
 import com.drdisagree.teledrive.resources.onboarding_send_code
 import com.drdisagree.teledrive.resources.onboarding_set_up_proxy
 import com.drdisagree.teledrive.resources.onboarding_sign
+import com.drdisagree.teledrive.resources.onboarding_sign_in_telegram
 import com.drdisagree.teledrive.resources.onboarding_single_drive_desc
 import com.drdisagree.teledrive.resources.onboarding_step
 import com.drdisagree.teledrive.resources.onboarding_step_counter
 import com.drdisagree.teledrive.resources.onboarding_storage_access
+import com.drdisagree.teledrive.resources.onboarding_syncing_drive
 import com.drdisagree.teledrive.resources.onboarding_teledrive_needs_media_files
 import com.drdisagree.teledrive.resources.onboarding_telegram_blocked
 import com.drdisagree.teledrive.resources.onboarding_toggle_auto_backup
@@ -213,6 +235,9 @@ import com.drdisagree.teledrive.resources.onboarding_toggle_camera
 import com.drdisagree.teledrive.resources.onboarding_toggle_movies
 import com.drdisagree.teledrive.resources.onboarding_toggle_pictures
 import com.drdisagree.teledrive.resources.onboarding_toggle_wifi_only
+import com.drdisagree.teledrive.resources.onboarding_trust_free
+import com.drdisagree.teledrive.resources.onboarding_trust_private
+import com.drdisagree.teledrive.resources.onboarding_trust_unlimited
 import com.drdisagree.teledrive.resources.onboarding_two_step_verification
 import com.drdisagree.teledrive.resources.onboarding_verify
 import com.drdisagree.teledrive.resources.onboarding_where_i_get_these
@@ -497,7 +522,7 @@ private fun StepHeader(
         includeBackup = capabilities.supportsAutoBackup
     )
     val stepNumber = step.displayNumber(counted)
-    val totalSteps = counted.size
+    val totalSteps = counted.size.coerceAtLeast(1)
     val isBangla = LocalLocaleList.current.firstOrNull()?.language == "bn"
     Column(modifier = modifier) {
         Row(
@@ -505,21 +530,35 @@ private fun StepHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(100),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.semantics(mergeDescendants = true) {}
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(TeleBakshoPalette.BrandBlue),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
                 Text(
-                    text = stringResource(Res.string.onboarding_step_counter, stepNumber, totalSteps),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    text = stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
             Surface(
                 shape = RoundedCornerShape(100),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                border = BorderStroke(
+                    0.75.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                )
             ) {
                 Row(
                     modifier = Modifier.padding(3.dp),
@@ -539,24 +578,49 @@ private fun StepHeader(
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                ),
                                 color = if (active) {
                                     MaterialTheme.colorScheme.onPrimary
                                 } else {
                                     MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
                             )
                         }
                     }
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        LinearWavyProgressIndicator(
-            progress = { stepNumber.toFloat() / totalSteps },
-            modifier = Modifier.fillMaxWidth()
-        )
+        if (step != OnboardingStep.WELCOME) {
+            Spacer(Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(Res.string.onboarding_step_counter, stepNumber, totalSteps),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(4.dp))
+                for (i in 1..totalSteps) {
+                    val active = i <= stepNumber
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(100))
+                            .background(
+                                if (active) TeleBakshoPalette.BrandBlue
+                                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            )
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -634,6 +698,7 @@ private fun StepTitle(title: String, description: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WelcomeStep(
     working: Boolean,
@@ -641,33 +706,137 @@ private fun WelcomeStep(
     onContinue: () -> Unit,
     onExploreGuest: () -> Unit
 ) {
-    OnboardingPage(
-        iconPainter = painterResource(Res.drawable.ic_launcher_monochrome),
-        title = stringResource(Res.string.app_name),
-        description = stringResource(Res.string.onboarding_files_live_own_private)
+    val heroBackground = Brush.linearGradient(
+        listOf(TeleBakshoPalette.HeroBlack, TeleBakshoPalette.DeepNavy)
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_PADDING, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        error?.let {
-            Text(
-                text = it.resolve(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
-            )
-            Spacer(Modifier.height(12.dp))
-        }
-        BigButton(
-            label = stringResource(Res.string.onboarding_get_started),
-            onClick = onContinue,
-            enabled = !working,
-            loading = working
-        )
-        Spacer(Modifier.height(10.dp))
-        OutlinedButton(
-            onClick = onExploreGuest,
-            enabled = !working,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(100)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(heroBackground)
         ) {
-            Text(stringResource(Res.string.onboarding_continue_guest))
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 28.dp, y = (-28).dp)
+                    .size(144.dp)
+                    .clip(CircleShape)
+                    .background(TeleBakshoPalette.BrandBlue),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.Send,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .offset(x = (-10).dp, y = 10.dp)
+                        .size(30.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.14f),
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.CloudDone,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 32.sp
+                    ),
+                    color = Color.White
+                )
+                Text(
+                    text = stringResource(Res.string.onboarding_files_live_own_private),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        Res.string.onboarding_trust_free,
+                        Res.string.onboarding_trust_private,
+                        Res.string.onboarding_trust_unlimited
+                    ).forEach { pillRes ->
+                        Surface(
+                            shape = RoundedCornerShape(100),
+                            color = Color.White.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = stringResource(pillRes),
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        error?.let {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = it.resolve(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            BigButton(
+                label = stringResource(Res.string.onboarding_sign_in_telegram),
+                onClick = onContinue,
+                enabled = !working,
+                loading = working
+            )
+            OutlinedButton(
+                onClick = onExploreGuest,
+                enabled = !working,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(100),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+                )
+            ) {
+                Text(
+                    text = stringResource(Res.string.onboarding_continue_guest),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                )
+            }
         }
     }
 }
@@ -1055,31 +1224,104 @@ private fun PhoneStep(
         title = stringResource(Res.string.onboarding_number),
         description = stringResource(Res.string.onboarding_phone_number_telegram_account)
     ) {
-        if (!manual) {
-            CountryField(
-                country = selectedCountry,
-                loading = countryLoadState == CountryLoadState.LOADING,
-                enabled = !working && countries.isNotEmpty(),
-                onClick = { picking = true }
+        if (manual) {
+            OnboardingField(
+                value = national,
+                onChange = { entry ->
+                    national = entry.filter { it.isDigit() }
+                },
+                label = stringResource(Res.string.onboarding_phone_number),
+                supportingText = stringResource(Res.string.onboarding_include_country_code_like),
+                keyboardType = KeyboardType.Phone,
+                enabled = !working,
+                prefix = "+"
             )
-            Spacer(Modifier.height(12.dp))
+        } else {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = 2.dp,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val countryLabel = when {
+                        selectedCountry != null -> "${selectedCountry.flag} +${selectedCountry.callingCode}"
+                        countryLoadState == CountryLoadState.LOADING -> "…"
+                        else -> "+"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(
+                                enabled = !working && countries.isNotEmpty(),
+                                role = Role.DropdownList
+                            ) { picking = true }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = countryLabel,
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Filled.ArrowDropDown,
+                                contentDescription = stringResource(Res.string.onboarding_country),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (national.isEmpty()) {
+                            Text(
+                                text = stringResource(Res.string.onboarding_phone_number),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = national,
+                            onValueChange = { entry ->
+                                if (countryLoadState == CountryLoadState.LOADING) typedBeforeCountries = true
+                                national = entry.filter { it.isDigit() }
+                            },
+                            enabled = !working,
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            cursorBrush = SolidColor(TeleBakshoPalette.BrandBlue),
+                            modifier = Modifier.fillMaxWidth().dpadExit()
+                        )
+                    }
+                }
+            }
         }
-        OnboardingField(
-            value = national,
-            onChange = { entry ->
-                if (countryLoadState == CountryLoadState.LOADING) typedBeforeCountries = true
-                national = entry.filter { it.isDigit() }
-            },
-            label = stringResource(Res.string.onboarding_phone_number),
-            supportingText = if (manual) {
-                stringResource(Res.string.onboarding_include_country_code_like)
-            } else {
-                null
-            },
-            keyboardType = KeyboardType.Phone,
-            enabled = !working,
-            prefix = "+$callingCode"
-        )
         ErrorAndAction(
             working = working,
             error = error,
@@ -1087,10 +1329,18 @@ private fun PhoneStep(
             enabled = national.isNotBlank() && !registrationRequired,
             onAction = { onSubmit("+$callingCode$national") }
         )
-        TextButton(
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
             onClick = onUseQrCode,
             enabled = !working,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            shape = RoundedCornerShape(100),
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.QrCode2,
@@ -1294,6 +1544,106 @@ private fun EmailAddressStep(
     }
 }
 
+@Suppress("DEPRECATION")
+@Composable
+private fun OtpPinInput(
+    code: String,
+    length: Int,
+    enabled: Boolean,
+    onCodeChange: (String) -> Unit,
+    onAutoSubmit: (String) -> Unit
+) {
+    var lastAutoSubmitted by remember(length) { mutableStateOf("") }
+    val clipboardManager = LocalClipboardManager.current
+
+    fun handleInput(raw: String) {
+        val cleaned = raw.filter(Char::isDigit).take(length)
+        onCodeChange(cleaned)
+        if (cleaned.length < length) {
+            lastAutoSubmitted = ""
+        } else if (cleaned.length == length && cleaned != lastAutoSubmitted && enabled) {
+            lastAutoSubmitted = cleaned
+            onAutoSubmit(cleaned)
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        BasicTextField(
+            value = code,
+            onValueChange = ::handleInput,
+            enabled = enabled,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            cursorBrush = SolidColor(Color.Transparent),
+            modifier = Modifier.fillMaxWidth().dpadExit(),
+            decorationBox = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (index in 0 until length) {
+                        val char = code.getOrNull(index)
+                        val isActive = enabled && index == code.length.coerceAtMost(length - 1)
+                        val borderColor = when {
+                            isActive -> TeleBakshoPalette.BrandBlue
+                            char != null -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            shadowElevation = if (isActive) 3.dp else 1.dp,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(60.dp)
+                                .border(
+                                    width = if (isActive) 2.dp else 1.dp,
+                                    color = borderColor,
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = char?.toString() ?: "",
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(
+                enabled = enabled,
+                onClick = {
+                    val clip = clipboardManager.getText()?.text.orEmpty()
+                    val digits = clip.filter(Char::isDigit)
+                    if (digits.isNotEmpty()) handleInput(digits)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ContentPaste,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.onboarding_paste_code))
+            }
+        }
+    }
+}
+
 @Composable
 private fun EmailCodeStep(
     working: Boolean,
@@ -1303,21 +1653,18 @@ private fun EmailCodeStep(
     onSubmit: (String) -> Unit
 ) {
     var code by rememberSaveable { mutableStateOf("") }
+    val boxCount = (codeLength ?: 6).coerceIn(4, 6)
     OnboardingPage(
         icon = Icons.Filled.Email,
         title = stringResource(Res.string.onboarding_email_code_title),
         description = codeDeliveryText(CodeDeliveryChannel.EMAIL, emailPattern)
     ) {
-        OnboardingField(
-            value = code,
-            onChange = { input ->
-                code = input.filter(Char::isDigit).let {
-                    if (codeLength != null) it.take(codeLength) else it
-                }
-            },
-            label = stringResource(Res.string.onboarding_code),
-            keyboardType = KeyboardType.NumberPassword,
-            enabled = !working
+        OtpPinInput(
+            code = code,
+            length = boxCount,
+            enabled = !working,
+            onCodeChange = { code = it },
+            onAutoSubmit = onSubmit
         )
         ErrorAndAction(
             working = working,
@@ -1340,21 +1687,18 @@ private fun CodeStep(
     onResend: () -> Unit
 ) {
     var code by rememberSaveable { mutableStateOf("") }
+    val boxCount = (codeLength ?: 5).coerceIn(4, 6)
     OnboardingPage(
         icon = Icons.Filled.Sms,
         title = stringResource(Res.string.onboarding_enter_code),
         description = codeDeliveryText(channel, phoneNumber)
     ) {
-        OnboardingField(
-            value = code,
-            onChange = { input ->
-                code = input.filter(Char::isDigit).let {
-                    if (codeLength != null) it.take(codeLength) else it
-                }
-            },
-            label = stringResource(Res.string.onboarding_code),
-            keyboardType = KeyboardType.NumberPassword,
-            enabled = !working
+        OtpPinInput(
+            code = code,
+            length = boxCount,
+            enabled = !working,
+            onCodeChange = { code = it },
+            onAutoSubmit = onSubmit
         )
         ErrorAndAction(
             working = working,
@@ -1379,19 +1723,35 @@ private fun PasswordStep(
     onSubmit: (String) -> Unit
 ) {
     var password by rememberSaveable { mutableStateOf("") }
+    var visible by rememberSaveable { mutableStateOf(false) }
     OnboardingPage(
         icon = Icons.Filled.Lock,
         title = stringResource(Res.string.onboarding_two_step_verification),
-        description = hint?.let { "Enter your Telegram password. Hint: $it" }
+        description = hint?.let { stringResource(Res.string.onboarding_password_hint_format, it) }
             ?: stringResource(Res.string.onboarding_enter_password)
     ) {
-        OnboardingField(
+        OutlinedTextField(
             value = password,
-            onChange = { password = it },
-            label = stringResource(Res.string.onboarding_password),
-            keyboardType = KeyboardType.Password,
-            password = true,
-            enabled = !working
+            onValueChange = { password = it },
+            enabled = !working,
+            label = { Text(stringResource(Res.string.onboarding_password)) },
+            singleLine = true,
+            shape = RoundedCornerShape(16.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            visualTransformation = if (visible) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+            trailingIcon = {
+                androidx.compose.material3.IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        imageVector = if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        contentDescription = null
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth().dpadExit()
         )
         ErrorAndAction(
             working = working,
@@ -1516,7 +1876,11 @@ private fun BackupSetupStep(
         }
         Spacer(Modifier.height(32.dp))
         BigButton(
-            label = if (finishing) "Syncing your drive…" else "Finish setup",
+            label = if (finishing) {
+                stringResource(Res.string.onboarding_syncing_drive)
+            } else {
+                stringResource(Res.string.onboarding_finish_setup)
+            },
             onClick = onFinish,
             enabled = !finishing,
             loading = finishing
@@ -1587,6 +1951,7 @@ private fun OnboardingField(
         onValueChange = onChange,
         enabled = enabled,
         label = { Text(label) },
+        shape = RoundedCornerShape(16.dp),
         prefix = prefix?.let {
             {
                 Text(text = it, modifier = Modifier.padding(end = PREFIX_GAP))
@@ -1614,9 +1979,9 @@ private fun BigButton(
 ) {
     Button(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
+        shape = RoundedCornerShape(100),
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         if (loading) {

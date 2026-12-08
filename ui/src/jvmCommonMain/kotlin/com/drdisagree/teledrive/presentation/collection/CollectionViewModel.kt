@@ -186,4 +186,16 @@ class CollectionViewModel(
             folderIds.forEach { trashRepository.moveFolderToTrash(it) }
         }
     }
+
+    fun unstarFile(id: String) {
+        viewModelScope.launch {
+            fileRepository.setFilesFavorite(listOf(id), false)
+        }
+    }
+
+    fun unstarFolder(id: String) {
+        viewModelScope.launch {
+            fileRepository.setFolderFavorite(id, false)
+        }
+    }
 }

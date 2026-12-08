@@ -19,7 +19,7 @@ object Formatters {
         return if (exponent == 0) {
             "$value B"
         } else {
-            String.format(Locale.getDefault(), "%.1f %s", scaled, units[exponent])
+            String.format(Locale.US, "%.1f %s", scaled, units[exponent])
         }
     }
 
