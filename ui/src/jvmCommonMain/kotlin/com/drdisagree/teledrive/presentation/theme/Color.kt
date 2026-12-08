@@ -79,42 +79,42 @@ val SilverGlassDarkColorScheme = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2A3342)
 )
 
-// --- TeleBaksho Paper (Warm Clean Editorial Theme) ---
+// --- TeleBaksho Paper (Signature Ultra-Clean Minimalist Theme) ---
 val PaperLightColorScheme = lightColorScheme(
-    primary = Color(0xFF18181B),
+    primary = Color(0xFF0B0B0D),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE9E6DF),
-    onPrimaryContainer = Color(0xFF18181B),
-    secondary = Color(0xFF1B6EF3),
+    primaryContainer = Color(0xFFEBEAE4),
+    onPrimaryContainer = Color(0xFF0B0B0D),
+    secondary = Color(0xFF4B7BFF),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDFEBFF),
+    secondaryContainer = Color(0xFFE3EBFF),
     onSecondaryContainer = Color(0xFF0A2454),
     tertiary = Color(0xFF0F766E),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFCCFBF1),
     onTertiaryContainer = Color(0xFF042F2E),
-    error = Color(0xFFBA1A1A),
+    error = Color(0xFFDC2626),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF8F6F1),
-    onBackground = Color(0xFF18181B),
-    surface = Color(0xFFF8F6F1),
-    onSurface = Color(0xFF18181B),
-    surfaceVariant = Color(0xFFEAE6DE),
-    onSurfaceVariant = Color(0xFF52525B),
-    outline = Color(0xFF9F9A90),
-    outlineVariant = Color(0xFFE2DDD3),
-    inverseSurface = Color(0xFF27272A),
-    inverseOnSurface = Color(0xFFF8F6F1),
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF5C0B0B),
+    background = Color(0xFFF4F3EF),
+    onBackground = Color(0xFF0B0B0D),
+    surface = Color(0xFFF4F3EF),
+    onSurface = Color(0xFF0B0B0D),
+    surfaceVariant = Color(0xFFEAE8E1),
+    onSurfaceVariant = Color(0xFF6B6A65),
+    outline = Color(0xFFA3A098),
+    outlineVariant = Color(0xFFE5E2DA),
+    inverseSurface = Color(0xFF0B0B0D),
+    inverseOnSurface = Color(0xFFF4F3EF),
     inversePrimary = Color(0xFFD4D4D8),
-    surfaceDim = Color(0xFFE6E2D9),
+    surfaceDim = Color(0xFFE8E6DF),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF3F0E9),
-    surfaceContainerHigh = Color(0xFFECE8DF),
-    surfaceContainerHighest = Color(0xFFE5E0D5)
+    surfaceContainer = Color(0xFFF0EFEA),
+    surfaceContainerHigh = Color(0xFFEBE9E3),
+    surfaceContainerHighest = Color(0xFFE4E2DB)
 )
 
 val PaperDarkColorScheme = darkColorScheme(
@@ -245,4 +245,17 @@ object FolderColorPalette {
     )
 
     fun colorForIndex(index: Int?): Color? = index?.let { swatches.getOrNull(it) }
+}
+
+/** Shared brand accents for the TeleBaksho Paper & Silver Glass interface. */
+object TeleBakshoPalette {
+    val BrandBlue = Color(0xFF4B7BFF)
+    val DeepNavy = Color(0xFF0B1538)
+    val HeroBlack = Color(0xFF0B0B0D)
+    val HeroDarkGlass = Color(0xFF1A1F2B)
+    val CatImageDot = Color(0xFFF59E0B)
+    val CatVideoDot = Color(0xFFEC4899)
+    val CatDocDot = Color(0xFF3B82F6)
+    val CatAudioDot = Color(0xFF8B5CF6)
+    val CatOtherDot = Color(0xFFD97706)
 }

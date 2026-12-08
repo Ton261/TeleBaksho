@@ -8,7 +8,7 @@ data class AppUiState(
     val loading: Boolean = true,
     val onboardingComplete: Boolean = false,
     val theme: AppTheme = AppTheme.SYSTEM,
-    val appStyle: AppStyle = AppStyle.SILVER_GLASS,
+    val appStyle: AppStyle = AppStyle.PAPER,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val dynamicColor: Boolean = false,
     val compactLayout: Boolean = false,

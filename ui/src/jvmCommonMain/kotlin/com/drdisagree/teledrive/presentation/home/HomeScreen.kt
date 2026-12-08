@@ -6,18 +6,21 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,19 +29,24 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,18 +54,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -68,18 +73,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -96,16 +106,15 @@ import com.drdisagree.teledrive.presentation.collection.CollectionType
 import com.drdisagree.teledrive.presentation.common.AgeBucket
 import com.drdisagree.teledrive.presentation.common.CollectSnackbarMessages
 import com.drdisagree.teledrive.presentation.common.Formatters
-import com.drdisagree.teledrive.presentation.common.add
 import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
 import com.drdisagree.teledrive.presentation.components.ConfirmDialog
 import com.drdisagree.teledrive.presentation.components.ConnectionDot
 import com.drdisagree.teledrive.presentation.components.ConnectionIndicator
-import com.drdisagree.teledrive.presentation.components.DriveAvatarSwitcher
 import com.drdisagree.teledrive.presentation.components.FileThumbnail
 import com.drdisagree.teledrive.presentation.components.GroupedList
 import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.PermissionWarningCard
+import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
 import com.drdisagree.teledrive.presentation.components.chartColor
 import com.drdisagree.teledrive.presentation.components.contentsLabel
 import com.drdisagree.teledrive.presentation.components.keyboardCollection
@@ -118,25 +127,30 @@ import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.presentation.theme.FolderColorPalette
 import com.drdisagree.teledrive.presentation.theme.LocalAppStyle
+import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.app_backed_up
-import com.drdisagree.teledrive.resources.app_name
-import com.drdisagree.teledrive.resources.dashboard_folders_summary
-import com.drdisagree.teledrive.resources.dashboard_greeting_afternoon
-import com.drdisagree.teledrive.resources.dashboard_greeting_evening
-import com.drdisagree.teledrive.resources.dashboard_greeting_morning
-import com.drdisagree.teledrive.resources.dashboard_last_backup
-import com.drdisagree.teledrive.resources.dashboard_total_files
-import com.drdisagree.teledrive.resources.dashboard_total_folders
-import com.drdisagree.teledrive.resources.dashboard_total_size
+import com.drdisagree.teledrive.resources.app_search_drive
 import com.drdisagree.teledrive.resources.backup_age_days
 import com.drdisagree.teledrive.resources.backup_age_hours
 import com.drdisagree.teledrive.resources.backup_age_minutes
 import com.drdisagree.teledrive.resources.collection_offline_on_device
 import com.drdisagree.teledrive.resources.common_cancel
+import com.drdisagree.teledrive.resources.common_create
+import com.drdisagree.teledrive.resources.common_folder_name
 import com.drdisagree.teledrive.resources.common_pause
 import com.drdisagree.teledrive.resources.common_resume
+import com.drdisagree.teledrive.resources.common_upload
+import com.drdisagree.teledrive.resources.dashboard_greeting_afternoon
+import com.drdisagree.teledrive.resources.dashboard_greeting_evening
+import com.drdisagree.teledrive.resources.dashboard_greeting_morning
+import com.drdisagree.teledrive.resources.dashboard_hero_subtitle
+import com.drdisagree.teledrive.resources.dashboard_see_all
+import com.drdisagree.teledrive.resources.dashboard_telegram_chats_subtitle
+import com.drdisagree.teledrive.resources.dashboard_telegram_chats_title
+import com.drdisagree.teledrive.resources.dashboard_total_folders
 import com.drdisagree.teledrive.resources.file_count
+import com.drdisagree.teledrive.resources.files_new_folder
 import com.drdisagree.teledrive.resources.home_active_transfers
 import com.drdisagree.teledrive.resources.home_back_up_pending
 import com.drdisagree.teledrive.resources.home_backing_up
@@ -154,24 +168,21 @@ import com.drdisagree.teledrive.resources.home_cancel_backup_title
 import com.drdisagree.teledrive.resources.home_choose_folders
 import com.drdisagree.teledrive.resources.home_deleted_files_kept_removal
 import com.drdisagree.teledrive.resources.home_failed_count
-import com.drdisagree.teledrive.resources.home_lock_app
 import com.drdisagree.teledrive.resources.home_not_backed_up_count
-import com.drdisagree.teledrive.resources.home_open_drives
 import com.drdisagree.teledrive.resources.home_queued_uploads_discarded_files
 import com.drdisagree.teledrive.resources.home_saving_changes
 import com.drdisagree.teledrive.resources.home_saving_changes_left
 import com.drdisagree.teledrive.resources.home_saving_folder_changes
 import com.drdisagree.teledrive.resources.home_scan_now
 import com.drdisagree.teledrive.resources.home_scanning
-import com.drdisagree.teledrive.resources.home_section_favorites
 import com.drdisagree.teledrive.resources.home_section_recent
 import com.drdisagree.teledrive.resources.home_section_storage
 import com.drdisagree.teledrive.resources.home_session_progress
 import com.drdisagree.teledrive.resources.home_status_connected
 import com.drdisagree.teledrive.resources.home_status_connecting
 import com.drdisagree.teledrive.resources.home_status_offline
-import com.drdisagree.teledrive.resources.home_status_syncing
 import com.drdisagree.teledrive.resources.home_status_rebuilding
+import com.drdisagree.teledrive.resources.home_status_syncing
 import com.drdisagree.teledrive.resources.home_storage_percent
 import com.drdisagree.teledrive.resources.home_storage_percent_min
 import com.drdisagree.teledrive.resources.home_sync_now
@@ -191,6 +202,9 @@ import org.koin.compose.viewmodel.koinViewModel
 fun HomeScreen(
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenFolder: (String) -> Unit,
+    onOpenFiles: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenTelegramChats: () -> Unit,
     onOpenTransfers: () -> Unit,
     onOpenTrash: () -> Unit,
     onOpenChannels: () -> Unit,
@@ -206,10 +220,53 @@ fun HomeScreen(
     val pendingSync by viewModel.pendingSync.collectAsStateWithLifecycle()
     var shownSync by remember { mutableStateOf(pendingSync) }
     if (pendingSync.visible) shownSync = pendingSync
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val lifecycleOwner = LocalLifecycleOwner.current
     val permissionRequester = LocalPermissionRequester.current
     val capabilities = LocalPlatformCapabilities.current
+
+    var showNewFolderDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+
+    if (showNewFolderDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showNewFolderDialog = false
+                newFolderName = ""
+            },
+            title = { Text(stringResource(Res.string.files_new_folder)) },
+            text = {
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    label = { Text(stringResource(Res.string.common_folder_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.createFolder(newFolderName)
+                        showNewFolderDialog = false
+                        newFolderName = ""
+                    },
+                    enabled = newFolderName.isNotBlank()
+                ) {
+                    Text(stringResource(Res.string.common_create))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showNewFolderDialog = false
+                        newFolderName = ""
+                    }
+                ) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            }
+        )
+    }
 
     val lockedFiles by viewModel.lockedFilesPrompt.collectAsStateWithLifecycle()
     if (lockedFiles > 0) {
@@ -253,59 +310,26 @@ fun HomeScreen(
         known = !state.loading,
         claimFirstConnect = viewModel::claimFirstConnect
     )
+    lastConnectionStatus = status ?: lastConnectionStatus
     CollectSnackbarMessages(viewModel.messages, snackbarHostState)
 
+    val avatarLetter = state.activeChannel?.displayName?.firstOrNull()?.toString() ?: "T"
+    val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val greeting = when {
+        hour < 12 -> stringResource(Res.string.dashboard_greeting_morning)
+        hour < 18 -> stringResource(Res.string.dashboard_greeting_afternoon)
+        else -> stringResource(Res.string.dashboard_greeting_evening)
+    }
+
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { BottomBarSnackbarHost(snackbarHostState) },
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(Res.string.app_name)) },
-                subtitle = {
-                    AnimatedVisibility(
-                        visible = status != null,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) {
-                        val shown = status ?: lastConnectionStatus
-                        if (shown != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ConnectionDot(status = shown.indicator)
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(shown.labelRes))
-                            }
-                        }
-                    }
-                    lastConnectionStatus = status ?: lastConnectionStatus
-                },
-                actions = {
-                    if (state.appLockEnabled) {
-                        IconButton(onClick = viewModel::lockNow) {
-                            Icon(
-                                Icons.Filled.Lock,
-                                contentDescription = stringResource(Res.string.home_lock_app)
-                            )
-                        }
-                    }
-                    state.activeChannel?.let { channel ->
-                        val driveCount by viewModel.driveCount.collectAsStateWithLifecycle()
-                        IconButton(
-                            onClick = onOpenChannels,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            DriveAvatarSwitcher(
-                                channel = channel,
-                                canCycle = driveCount > 1,
-                                onCycle = viewModel::cycleDrive,
-                                size = AVATAR_SIZE,
-                                contentDescription = stringResource(
-                                    Res.string.home_open_drives
-                                )
-                            )
-                        }
-                    }
-                },
-                scrollBehavior = scrollBehavior
+            TeleBakshoTopBar(
+                avatarLetter = avatarLetter,
+                showLock = state.appLockEnabled,
+                onLockClick = viewModel::lockNow,
+                onAvatarClick = onOpenChannels
             )
         }
     ) { padding ->
@@ -313,31 +337,118 @@ fun HomeScreen(
             HomeSkeleton(
                 sections = sections,
                 showBackupCard = capabilities.supportsAutoBackup,
-                contentPadding = padding.add(
-                    horizontal = 16.dp,
-                    top = 8.dp,
+                contentPadding = PaddingValues(
+                    start = 18.dp,
+                    end = 18.dp,
+                    top = padding.calculateTopPadding() + 8.dp,
                     bottom = 24.dp + LocalBottomBarInset.current
                 )
             )
             return@Scaffold
         }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = padding.add(
-                horizontal = 16.dp,
-                top = 8.dp,
-                bottom = 24.dp + LocalBottomBarInset.current
+            contentPadding = PaddingValues(
+                start = 18.dp,
+                end = 18.dp,
+                top = padding.calculateTopPadding() + 4.dp,
+                bottom = 28.dp + LocalBottomBarInset.current
             ),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item(key = "dashboard") {
-                Column(Modifier.animateItem()) {
-                    DashboardOverviewCard(
-                        state = state,
-                        onOpenFolder = onOpenFolder
-                    )
+            // 1. Bold Editorial Greeting + subtle live status
+            item(key = "greeting") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "$greeting.",
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 30.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                        val shown = status ?: lastConnectionStatus
+                        if (shown != null) {
+                            Surface(
+                                shape = RoundedCornerShape(100),
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                border = BorderStroke(
+                                    0.75.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                )
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ConnectionDot(status = shown.indicator)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(
+                                        text = stringResource(shown.labelRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    // 2. Full-width crisp white Search Pill
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        shadowElevation = 2.dp,
+                        border = BorderStroke(
+                            0.75.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(100))
+                            .clickable(role = Role.Button, onClick = onOpenSearch)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(Res.string.app_search_drive),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
+
+            // 3. Signature Jet-Black Hero Storage Card with Cobalt Orb
+            item(key = "hero-card") {
+                TeleBakshoHeroCard(
+                    state = state,
+                    onUpload = onOpenFiles,
+                    onNewFolder = { showNewFolderDialog = true }
+                )
+            }
+
             if (state.missingPermissions.isNotEmpty()) {
                 item(key = "permissions") {
                     Column(Modifier.animateItem()) {
@@ -352,10 +463,12 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // 4. Compact sleek Backup Status Pill Card
             if (capabilities.supportsAutoBackup) {
                 item(key = "backup") {
                     Column(Modifier.animateItem()) {
-                        BackupCard(
+                        CompactBackupCard(
                             state = state,
                             scanning = scanning,
                             onChooseFolders = onOpenBackupSettings,
@@ -368,6 +481,7 @@ fun HomeScreen(
                     }
                 }
             }
+
             if (pendingSync.visible) {
                 item(key = "pending-sync") {
                     Column(Modifier.animateItem()) {
@@ -375,52 +489,94 @@ fun HomeScreen(
                     }
                 }
             }
-            if (state.favoriteFolders.isNotEmpty()) {
-                item(key = "favorites") {
-                    Column(Modifier.animateItem()) {
-                        SectionHeader(stringResource(Res.string.home_section_favorites))
-                        Spacer(Modifier.height(8.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            state.favoriteFolders.take(5).forEach { folder ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(MaterialTheme.shapes.medium)
-                                        .clickable(role = Role.Button) { onOpenFolder(folder.id) }
-                                        .padding(vertical = 8.dp, horizontal = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val favTint = FolderColorPalette.colorForIndex(
-                                        LocalFolderColors.current[folder.id]
-                                    ) ?: MaterialTheme.colorScheme.primary
-                                    Icon(
-                                        Icons.Filled.Folder,
-                                        contentDescription = null,
-                                        tint = favTint
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Text(
-                                        folder.name,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
+
+            // 5. Folders Section ("Folders N" + "See all ->") with dashed "+ New folder" card
+            item(key = "folders-section") {
+                Column(
+                    modifier = Modifier.animateItem(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(Res.string.dashboard_total_folders),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.semantics { heading() }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = state.totalFolders.toString(),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(100))
+                                .clickable(role = Role.Button, onClick = onOpenFiles)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.dashboard_see_all),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+
+                    val folderColors = LocalFolderColors.current
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        itemsIndexed(
+                            items = state.rootFolders.take(12),
+                            key = { _, folder -> folder.id }
+                        ) { _, folder ->
+                            TelefyFolderCard(
+                                folder = folder,
+                                colorIndex = folderColors[folder.id],
+                                onClick = { onOpenFolder(folder.id) }
+                            )
+                        }
+                        item(key = "new-folder-dashed") {
+                            DashedNewFolderCard(onClick = { showNewFolderDialog = true })
                         }
                     }
                 }
             }
+
+            // 6. Full Telegram Chats / Groups / Channels Quick Access Card
+            item(key = "telegram-chats-card") {
+                TelegramChatsBannerCard(onClick = onOpenTelegramChats)
+            }
+
+            // 7. Recent Files Strip
             if (state.showRecentSection && state.recentFiles.isNotEmpty()) {
                 item(key = "recent") {
                     Column(Modifier.animateItem()) {
                         SectionHeader(stringResource(Res.string.home_section_recent))
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         val recentState = rememberLazyListState()
                         val recentKeyboard = rememberKeyboardCollection(recentState, horizontal = true)
                         LazyRow(
                             state = recentState,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.keyboardCollection(
                                 recentKeyboard,
                                 state.recentFiles.size,
@@ -428,12 +584,18 @@ fun HomeScreen(
                             )
                         ) {
                             itemsIndexed(state.recentFiles, key = { _, it -> it.id }) { index, file ->
-                                Column(
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    shadowElevation = 2.dp,
+                                    border = BorderStroke(
+                                        0.75.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    ),
                                     modifier = Modifier
                                         .keyboardCollectionItem(recentKeyboard, index)
-                                        .width(112.dp)
-                                        .clip(MaterialTheme.shapes.large)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                        .width(116.dp)
+                                        .clip(RoundedCornerShape(18.dp))
                                         .clickable(role = Role.Button) {
                                             onOpenFile(
                                                 file.id,
@@ -443,34 +605,39 @@ fun HomeScreen(
                                                 )
                                             )
                                         }
-                                        .padding(6.dp)
                                 ) {
-                                    FileThumbnail(
-                                        file = file,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(100.dp)
-                                            .clip(MaterialTheme.shapes.medium)
-                                    )
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        text = file.name,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = 2.dp)
-                                    )
+                                    Column(modifier = Modifier.padding(6.dp)) {
+                                        FileThumbnail(
+                                            file = file,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(104.dp)
+                                                .clip(RoundedCornerShape(13.dp))
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = file.name,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = FontWeight.Medium
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
+            // 8. Storage Breakdown Card
             if (state.storage.isNotEmpty()) {
                 item(key = "storage") {
                     Column(Modifier.animateItem()) {
                         SectionHeader(stringResource(Res.string.home_section_storage))
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         StorageCard(
                             slices = state.storage,
                             modifier = Modifier.focusable(
@@ -480,6 +647,8 @@ fun HomeScreen(
                     }
                 }
             }
+
+            // 9. Library Quick Links
             item(key = "collections") {
                 Column(Modifier.animateItem()) {
                     CollectionLinks(
@@ -490,6 +659,550 @@ fun HomeScreen(
                         onOpenCollection = onOpenCollection,
                         onOpenTransfers = onOpenTransfers,
                         onOpenTrash = onOpenTrash
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeleBakshoHeroCard(
+    state: HomeUiState,
+    onUpload: () -> Unit,
+    onNewFolder: () -> Unit
+) {
+    val appStyle = LocalAppStyle.current
+    val heroBackground = if (appStyle == AppStyle.SILVER_GLASS) {
+        Brush.linearGradient(
+            listOf(Color(0xFF151C28), Color(0xFF233046))
+        )
+    } else {
+        Brush.linearGradient(
+            listOf(TeleBakshoPalette.HeroBlack, Color(0xFF151518))
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(heroBackground)
+    ) {
+        // Signature electric-cobalt orb in top-right corner with Telegram paper-plane
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 26.dp, y = (-26).dp)
+                .size(136.dp)
+                .clip(CircleShape)
+                .background(TeleBakshoPalette.BrandBlue),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.Send,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier
+                    .offset(x = (-10).dp, y = 10.dp)
+                    .size(28.dp)
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = state.activeChannel?.displayName ?: "TeleBaksho",
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White.copy(alpha = 0.72f)
+            )
+
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = state.totalFiles.toString(),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 44.sp,
+                        lineHeight = 46.sp,
+                        fontWeight = FontWeight.Black
+                    ),
+                    color = Color.White
+                )
+                Surface(
+                    shape = RoundedCornerShape(100),
+                    color = Color.White.copy(alpha = 0.14f),
+                    modifier = Modifier.padding(bottom = 6.dp)
+                ) {
+                    Text(
+                        text = Formatters.bytes(state.remoteBytes),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(
+                    Res.string.dashboard_hero_subtitle,
+                    state.totalFolders
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.76f)
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(100),
+                    color = Color.White,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(100))
+                        .clickable(role = Role.Button, onClick = onUpload)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Upload,
+                            contentDescription = null,
+                            tint = TeleBakshoPalette.HeroBlack,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(Res.string.common_upload),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = TeleBakshoPalette.HeroBlack
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(100),
+                    color = Color.White.copy(alpha = 0.16f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(100))
+                        .clickable(role = Role.Button, onClick = onNewFolder)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CreateNewFolder,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(Res.string.files_new_folder),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelefyFolderCard(
+    folder: DriveFolder,
+    colorIndex: Int?,
+    onClick: () -> Unit
+) {
+    val tint = FolderColorPalette.colorForIndex(colorIndex) ?: TeleBakshoPalette.BrandBlue
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        ),
+        modifier = Modifier
+            .width(146.dp)
+            .height(132.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(tint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Folder,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = folder.name,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = folder.contentsLabel(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashedNewFolderCard(onClick: () -> Unit) {
+    val strokeColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+    Box(
+        modifier = Modifier
+            .width(146.dp)
+            .height(132.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawRoundRect(
+                color = strokeColor,
+                cornerRadius = CornerRadius(20.dp.toPx(), 20.dp.toPx()),
+                style = Stroke(
+                    width = 1.4.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+                )
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                shadowElevation = 2.dp,
+                modifier = Modifier.size(38.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(Res.string.files_new_folder),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "TeleBaksho",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelegramChatsBannerCard(onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(TeleBakshoPalette.BrandBlue.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Forum,
+                    contentDescription = null,
+                    tint = TeleBakshoPalette.BrandBlue,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.dashboard_telegram_chats_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(Res.string.dashboard_telegram_chats_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CompactBackupCard(
+    state: HomeUiState,
+    scanning: Boolean,
+    onChooseFolders: () -> Unit,
+    onScanNow: () -> Unit,
+    onBackUpPending: () -> Unit,
+    onPause: (String) -> Unit,
+    onResume: (String) -> Unit,
+    onCancel: (String) -> Unit
+) {
+    val statusIcon = when {
+        state.rebuilding -> Icons.Filled.CloudSync
+        state.failedCount > 0 -> Icons.Outlined.ErrorOutline
+        state.activeBackup?.status == BackupSessionStatus.PAUSED -> Icons.Filled.CloudSync
+        state.pendingCount > 0 -> Icons.Filled.CloudUpload
+        state.offline -> Icons.Filled.CloudOff
+        else -> Icons.Filled.CloudDone
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(TeleBakshoPalette.BrandBlue.copy(alpha = 0.12f))
+                ) {
+                    Icon(
+                        imageVector = statusIcon,
+                        contentDescription = null,
+                        tint = TeleBakshoPalette.BrandBlue,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when {
+                            state.activeBackup?.status == BackupSessionStatus.RUNNING ->
+                                stringResource(
+                                    when (state.backupHold) {
+                                        BackupHold.CHARGER -> Res.string.home_backup_waiting_charger
+                                        BackupHold.WIFI -> Res.string.home_backup_waiting_wifi
+                                        null -> Res.string.home_backing_up
+                                    }
+                                )
+
+                            state.activeBackup?.status == BackupSessionStatus.PAUSED ->
+                                stringResource(Res.string.home_backup_paused)
+
+                            state.rebuilding -> stringResource(Res.string.home_status_rebuilding)
+                            state.totalFiles == 0 ->
+                                stringResource(Res.string.home_backup_nothing_to_back_up)
+
+                            state.failedCount > 0 ->
+                                stringResource(Res.string.home_failed_count, state.failedCount)
+
+                            state.pendingCount > 0 ->
+                                stringResource(Res.string.home_waiting_count, state.pendingCount)
+
+                            state.backedUpCount < state.totalFiles -> stringResource(
+                                Res.string.home_not_backed_up_count,
+                                state.totalFiles - state.backedUpCount
+                            )
+
+                            else -> stringResource(Res.string.app_backed_up)
+                        },
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = backupFreshnessLabel(
+                            autoBackupEnabled = state.autoBackupEnabled,
+                            lastBackupAt = state.lastBackupAt,
+                            totalFiles = state.totalFiles,
+                            backedUpCount = state.backedUpCount
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (state.activeBackup == null) {
+                    val foldersSelected = state.backupFoldersSelected
+                    val label = when {
+                        scanning -> stringResource(Res.string.home_scanning)
+                        !foldersSelected -> stringResource(Res.string.home_choose_folders)
+                        state.localOnlyCount > 0 -> pluralStringResource(
+                            Res.plurals.home_back_up_pending,
+                            state.localOnlyCount,
+                            state.localOnlyCount
+                        )
+                        else -> stringResource(Res.string.home_scan_now)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(100))
+                            .clickable(
+                                enabled = !scanning && !state.rebuilding,
+                                role = Role.Button
+                            ) {
+                                when {
+                                    !foldersSelected -> onChooseFolders()
+                                    state.localOnlyCount > 0 -> onBackUpPending()
+                                    else -> onScanNow()
+                                }
+                            }
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            var lastSession by remember { mutableStateOf(state.activeBackup) }
+            state.activeBackup?.let { lastSession = it }
+            AnimatedVisibility(
+                visible = state.activeBackup != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                lastSession?.let { session ->
+                    Column {
+                        Spacer(Modifier.height(12.dp))
+                        LinearWavyProgressIndicator(
+                            progress = { session.progress },
+                            amplitude = {
+                                if (session.status == BackupSessionStatus.RUNNING) 1f else 0f
+                            },
+                            color = TeleBakshoPalette.BrandBlue,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    Res.string.home_session_progress,
+                                    session.completedFiles,
+                                    session.totalFiles
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (session.status == BackupSessionStatus.PAUSED) {
+                                    Button(
+                                        onClick = { onResume(session.id) },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                    ) { Text(stringResource(Res.string.common_resume)) }
+                                } else {
+                                    Button(
+                                        onClick = { onPause(session.id) },
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                    ) { Text(stringResource(Res.string.common_pause)) }
+                                }
+                                OutlinedButton(
+                                    onClick = { onCancel(session.id) },
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                ) { Text(stringResource(Res.string.common_cancel)) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = state.rebuilding && state.activeBackup == null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                Column {
+                    Spacer(Modifier.height(10.dp))
+                    LinearWavyProgressIndicator(
+                        color = TeleBakshoPalette.BrandBlue,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -568,7 +1281,7 @@ private fun PendingSyncCard(pending: PendingSync, onSyncNow: () -> Unit) {
                 Icon(
                     imageVector = Icons.Filled.CloudSync,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = TeleBakshoPalette.BrandBlue
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -590,7 +1303,7 @@ private fun PendingSyncCard(pending: PendingSync, onSyncNow: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                TextButton(onClick = onSyncNow, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = onSyncNow) {
                     Text(stringResource(Res.string.home_sync_now))
                 }
             }
@@ -612,14 +1325,26 @@ private fun CollectionRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Spacer(Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+            )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -633,234 +1358,12 @@ private fun CollectionRow(
 private fun SectionHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+        color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.semantics { heading() }
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun BackupCard(
-    state: HomeUiState,
-    scanning: Boolean,
-    onChooseFolders: () -> Unit,
-    onScanNow: () -> Unit,
-    onBackUpPending: () -> Unit,
-    onPause: (String) -> Unit,
-    onResume: (String) -> Unit,
-    onCancel: (String) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        shape = MaterialTheme.shapes.extraLarge
-    ) {
-        val statusIcon = when {
-            state.rebuilding -> Icons.Filled.CloudSync
-            state.failedCount > 0 -> Icons.Outlined.ErrorOutline
-            state.activeBackup?.status == BackupSessionStatus.PAUSED -> Icons.Filled.CloudSync
-            state.pendingCount > 0 -> Icons.Filled.CloudUpload
-            state.offline -> Icons.Filled.CloudOff
-            else -> Icons.Filled.CloudDone
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primaryContainer,
-                            MaterialTheme.colorScheme.secondaryContainer
-                        )
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                        .background(
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f)
-                        )
-                ) {
-                    Icon(
-                        imageVector = statusIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = when {
-                            state.activeBackup?.status == BackupSessionStatus.RUNNING ->
-                                stringResource(
-                                    when (state.backupHold) {
-                                        BackupHold.CHARGER -> Res.string.home_backup_waiting_charger
-                                        BackupHold.WIFI -> Res.string.home_backup_waiting_wifi
-                                        null -> Res.string.home_backing_up
-                                    }
-                                )
-
-                            state.activeBackup?.status == BackupSessionStatus.PAUSED ->
-                                stringResource(Res.string.home_backup_paused)
-
-                            state.rebuilding -> stringResource(Res.string.home_status_rebuilding)
-                            state.totalFiles == 0 ->
-                                stringResource(Res.string.home_backup_nothing_to_back_up)
-
-                            state.failedCount > 0 ->
-                                stringResource(Res.string.home_failed_count, state.failedCount)
-
-                            state.pendingCount > 0 ->
-                                stringResource(Res.string.home_waiting_count, state.pendingCount)
-
-                            state.backedUpCount < state.totalFiles -> stringResource(
-                                Res.string.home_not_backed_up_count,
-                                state.totalFiles - state.backedUpCount
-                            )
-
-                            else -> stringResource(Res.string.app_backed_up)
-                        },
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = backupFreshnessLabel(
-                            autoBackupEnabled = state.autoBackupEnabled,
-                            lastBackupAt = state.lastBackupAt,
-                            totalFiles = state.totalFiles,
-                            backedUpCount = state.backedUpCount
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    )
-                }
-            }
-            var lastSession by remember { mutableStateOf(state.activeBackup) }
-            state.activeBackup?.let { lastSession = it }
-            AnimatedVisibility(
-                visible = state.activeBackup != null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                lastSession?.let { session ->
-                    Column {
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val sessionButtonColors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                contentColor = MaterialTheme.colorScheme.primaryContainer
-                            )
-                            if (session.status == BackupSessionStatus.PAUSED) {
-                                Button(
-                                    onClick = { onResume(session.id) },
-                                    shapes = ButtonDefaults.shapes(),
-                                    colors = sessionButtonColors
-                                ) { Text(stringResource(Res.string.common_resume)) }
-                            } else {
-                                Button(
-                                    onClick = { onPause(session.id) },
-                                    shapes = ButtonDefaults.shapes(),
-                                    colors = sessionButtonColors
-                                ) { Text(stringResource(Res.string.common_pause)) }
-                            }
-                            OutlinedButton(
-                                onClick = { onCancel(session.id) },
-                                shapes = ButtonDefaults.shapes(),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                border = BorderStroke(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        .copy(alpha = 0.5f)
-                                )
-                            ) { Text(stringResource(Res.string.common_cancel)) }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        LinearWavyProgressIndicator(
-                            progress = { session.progress },
-                            amplitude = {
-                                if (session.status == BackupSessionStatus.RUNNING) 1f else 0f
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(
-                                Res.string.home_session_progress,
-                                session.completedFiles,
-                                session.totalFiles
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    }
-                }
-            }
-            AnimatedVisibility(
-                visible = state.rebuilding && state.activeBackup == null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column {
-                    Spacer(Modifier.height(12.dp))
-                    LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            }
-            AnimatedVisibility(
-                visible = state.activeBackup == null,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                Column {
-                    Spacer(Modifier.height(16.dp))
-                    val foldersSelected = state.backupFoldersSelected
-                    val pending = state.localOnlyCount
-                    Button(
-                        onClick = when {
-                            pending > 0 -> onBackUpPending
-                            foldersSelected -> onScanNow
-                            else -> onChooseFolders
-                        },
-                        shapes = ButtonDefaults.shapes(),
-                        enabled = !scanning,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            contentColor = MaterialTheme.colorScheme.primaryContainer
-                        )
-                    ) {
-                        Text(
-                            when {
-                                scanning -> stringResource(Res.string.home_scanning)
-                                pending > 0 -> pluralStringResource(
-                                    Res.plurals.home_back_up_pending,
-                                    pending,
-                                    pending
-                                )
-
-                                foldersSelected -> stringResource(Res.string.home_scan_now)
-                                else -> stringResource(Res.string.home_choose_folders)
-                            }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Only shown when connectivity needs attention; a recovery shows briefly, then the row goes. */
 @Composable
 internal fun rememberConnectionStatus(
     offline: Boolean,
@@ -868,41 +1371,37 @@ internal fun rememberConnectionStatus(
     known: Boolean,
     claimFirstConnect: () -> Boolean
 ): ConnectionStatus? {
-    val problem = when {
+    val active = when {
         !known -> null
-        offline -> ConnectionStatus(
-            ConnectionIndicator.OFFLINE,
-            Res.string.home_status_offline
-        )
+        offline || connection == TelegramConnectionState.WAITING_FOR_NETWORK ->
+            ConnectionStatus(ConnectionIndicator.OFFLINE, Res.string.home_status_offline)
+
+        connection == TelegramConnectionState.CONNECTING ->
+            ConnectionStatus(ConnectionIndicator.WORKING, Res.string.home_status_connecting)
+
+        connection == TelegramConnectionState.UPDATING ->
+            ConnectionStatus(ConnectionIndicator.WORKING, Res.string.home_status_syncing)
 
         connection == TelegramConnectionState.READY -> null
-
-        connection == TelegramConnectionState.UPDATING -> ConnectionStatus(
-            ConnectionIndicator.WORKING,
-            Res.string.home_status_syncing
-        )
-
-        else -> ConnectionStatus(
-            ConnectionIndicator.WORKING,
-            Res.string.home_status_connecting
-        )
+        else -> null
     }
-    var shown by remember { mutableStateOf<ConnectionStatus?>(null) }
-    var showRecovered by remember { mutableStateOf(false) }
+    var seenProblem by remember { mutableStateOf(false) }
+    var showConnected by remember { mutableStateOf(false) }
 
-    LaunchedEffect(problem, known) {
-        if (problem != null) {
-            showRecovered = false
-            shown = problem
-        } else if (shown != null || (known && claimFirstConnect())) {
-            shown = null
-            showRecovered = true
+    LaunchedEffect(active, known) {
+        if (!known) return@LaunchedEffect
+        if (active != null) {
+            seenProblem = true
+            showConnected = false
+        } else if (seenProblem || claimFirstConnect()) {
+            showConnected = true
             delay(RECOVERED_VISIBLE_MS.milliseconds)
-            showRecovered = false
+            showConnected = false
+            seenProblem = false
         }
     }
 
-    return shown ?: if (showRecovered) {
+    return active ?: if (showConnected) {
         ConnectionStatus(ConnectionIndicator.CONNECTED, Res.string.home_status_connected)
     } else {
         null
@@ -911,22 +1410,28 @@ internal fun rememberConnectionStatus(
 
 @Composable
 private fun StorageCard(slices: List<StorageSlice>, modifier: Modifier = Modifier) {
-    val totalBytes = remember(slices) { slices.sumOf { it.totalBytes } }
-    val totalFiles = remember(slices) { slices.sumOf { it.fileCount } }
-    if (totalBytes <= 0L) return
+    val totalBytes = slices.sumOf { it.totalBytes }.coerceAtLeast(1L)
+    val totalFiles = slices.sumOf { it.fileCount }
 
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = MaterialTheme.shapes.extraLarge
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shadowElevation = 2.dp,
+        border = BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+        )
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
                 Text(
                     text = Formatters.bytes(totalBytes),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -935,53 +1440,44 @@ private fun StorageCard(slices: List<StorageSlice>, modifier: Modifier = Modifie
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(Modifier.height(16.dp))
-            StorageBar(slices = slices, totalBytes = totalBytes)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(BAR_HEIGHT)
+                    .clip(CircleShape),
+                horizontalArrangement = Arrangement.spacedBy(BAR_GAP)
+            ) {
+                slices.forEach { slice ->
+                    val weight = (slice.totalBytes.toFloat() / totalBytes).coerceAtLeast(MIN_SLICE)
+                    Box(
+                        modifier = Modifier
+                            .weight(weight)
+                            .fillMaxHeight()
+                            .background(slice.category.chartColor())
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             StorageLegend(slices = slices, totalBytes = totalBytes)
         }
     }
 }
 
-/** Every slice keeps a sliver, so nothing vanishes entirely. */
-@Composable
-private fun StorageBar(slices: List<StorageSlice>, totalBytes: Long) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(BAR_HEIGHT),
-        horizontalArrangement = Arrangement.spacedBy(BAR_GAP)
-    ) {
-        slices.forEach { slice ->
-            val fraction = (slice.totalBytes.toFloat() / totalBytes).coerceAtLeast(MIN_SLICE)
-            Box(
-                modifier = Modifier
-                    .weight(fraction)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(slice.category.chartColor())
-            )
-        }
-    }
-}
-
-private val LegendTextStyle: TextStyle
-    @Composable get() = MaterialTheme.typography.bodyLarge
-
 @Composable
 private fun StorageLegend(slices: List<StorageSlice>, totalBytes: Long) {
+    val style: TextStyle = MaterialTheme.typography.bodyMedium
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
     val percents = slices.map { slice ->
-        val percent = slice.totalBytes * 100f / totalBytes
-        if (percent < 1f) {
+        val raw = slice.totalBytes * 100.0 / totalBytes
+        if (raw < 1.0) {
             stringResource(Res.string.home_storage_percent_min)
         } else {
-            stringResource(Res.string.home_storage_percent, percent.roundToInt())
+            stringResource(Res.string.home_storage_percent, raw.roundToInt())
         }
     }
     val sizes = slices.map { Formatters.bytes(it.totalBytes) }
-    val style = LegendTextStyle
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
     val percentWidth = with(density) {
         percents.maxOf { measurer.measure(it, style).size.width }.toDp()
     }
@@ -1044,8 +1540,6 @@ private fun backupFreshnessLabel(
     backedUpCount: Int
 ): String = when {
     !autoBackupEnabled -> stringResource(Res.string.home_backup_auto_off)
-    /* Files indexed from an existing channel are already safe even though this
-       device never ran a session, so claiming "no backup yet" would be wrong. */
     lastBackupAt == null && totalFiles > 0 && backedUpCount >= totalFiles ->
         stringResource(Res.string.home_backup_all_in_telegram)
 
@@ -1074,238 +1568,9 @@ private fun backupFreshnessLabel(
     }
 }
 
-private val AVATAR_SIZE = 32.dp
 private const val RECOVERED_VISIBLE_MS = 2_000L
-private val BAR_HEIGHT = 14.dp
+private val BAR_HEIGHT = 12.dp
 private val BAR_GAP = 3.dp
-private val LEGEND_DOT = 12.dp
+private val LEGEND_DOT = 10.dp
 private const val MIN_SLICE = 0.02f
 private val LEGEND_ROW_GAP = 6.dp
-
-@Composable
-private fun DashboardOverviewCard(
-    state: HomeUiState,
-    onOpenFolder: (String) -> Unit
-) {
-    val appStyle = LocalAppStyle.current
-    val folderColors = LocalFolderColors.current
-    val cardBorder = when (appStyle) {
-        AppStyle.SILVER_GLASS -> BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
-        )
-        AppStyle.PAPER -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        AppStyle.MATERIAL_YOU -> null
-    }
-    val containerColor = when (appStyle) {
-        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow
-        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest
-        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerLow
-    }
-
-    val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-    val greeting = when {
-        hour < 12 -> stringResource(Res.string.dashboard_greeting_morning)
-        hour < 18 -> stringResource(Res.string.dashboard_greeting_afternoon)
-        else -> stringResource(Res.string.dashboard_greeting_evening)
-    }
-
-    val backupText = backupFreshnessLabel(
-        autoBackupEnabled = state.autoBackupEnabled,
-        lastBackupAt = state.lastBackupAt,
-        totalFiles = state.totalFiles,
-        backedUpCount = state.backedUpCount
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = cardBorder
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (appStyle == AppStyle.SILVER_GLASS) {
-                        Modifier.background(
-                            Brush.linearGradient(
-                                listOf(
-                                    MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
-                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
-                                )
-                            )
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = greeting,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                state.activeChannel?.let { channel ->
-                    Text(
-                        text = channel.displayName,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                DashboardStatTile(
-                    icon = Icons.Filled.Description,
-                    label = stringResource(Res.string.dashboard_total_files),
-                    value = state.totalFiles.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                DashboardStatTile(
-                    icon = Icons.Filled.Storage,
-                    label = stringResource(Res.string.dashboard_total_size),
-                    value = Formatters.bytes(state.remoteBytes),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                DashboardStatTile(
-                    icon = Icons.Filled.Folder,
-                    label = stringResource(Res.string.dashboard_total_folders),
-                    value = state.totalFolders.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                DashboardStatTile(
-                    icon = Icons.Filled.History,
-                    label = stringResource(Res.string.dashboard_last_backup),
-                    value = backupText,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (state.rootFolders.isNotEmpty()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(Res.string.dashboard_folders_summary),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    itemsIndexed(
-                        items = state.rootFolders.take(10),
-                        key = { _, folder -> folder.id }
-                    ) { _, folder ->
-                        DashboardFolderChip(
-                            folder = folder,
-                            colorIndex = folderColors[folder.id],
-                            onClick = { onOpenFolder(folder.id) }
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DashboardStatTile(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun DashboardFolderChip(
-    folder: DriveFolder,
-    colorIndex: Int?,
-    onClick: () -> Unit
-) {
-    val tint = FolderColorPalette.colorForIndex(colorIndex) ?: MaterialTheme.colorScheme.primary
-    Row(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(tint.copy(alpha = 0.11f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Folder,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp)
-        )
-        Column {
-            Text(
-                text = folder.name,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = folder.contentsLabel(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}

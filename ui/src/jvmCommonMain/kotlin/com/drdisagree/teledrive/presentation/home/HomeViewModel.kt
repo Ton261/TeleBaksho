@@ -300,6 +300,17 @@ class HomeViewModel(
         viewModelScope.launch { backupRepository.cancelBackup(sessionId) }
     }
 
+    fun createFolder(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            when (val result = fileRepository.createFolder(parentId = null, name = trimmed)) {
+                is AppResult.Success -> Unit
+                is AppResult.Failure -> _messages.tryEmit(result.error.toUiText())
+            }
+        }
+    }
+
     fun lockNow() = appLockManager.lockNow()
 
     fun refreshPermissions() {

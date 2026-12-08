@@ -149,6 +149,13 @@ class OnboardingViewModel(
         }
     }
 
+    fun continueWithoutAccount() {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(onboardingComplete = true) }
+            _uiState.update { it.copy(step = OnboardingStep.DONE) }
+        }
+    }
+
     fun start() {
         if (telegramAuthRepository.hasBundledCredentials()) {
             val currentAuth = telegramAuthRepository.authState.value

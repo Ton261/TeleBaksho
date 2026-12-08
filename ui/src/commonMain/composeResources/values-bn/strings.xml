@@ -1029,4 +1029,27 @@
     <string name="dashboard_total_folders">ফোল্ডার</string>
     <string name="dashboard_last_backup">শেষ ব্যাকআপ</string>
     <string name="dashboard_folders_summary">ফোল্ডারভিত্তিক সারসংক্ষেপ</string>
+    <string name="nav_starred">স্টার্ড</string>
+    <string name="nav_more">আরও</string>
+    <string name="dashboard_hero_subtitle">%1$dটি ফোল্ডারে ফাইল · টেলিগ্রামে সিঙ্কড</string>
+    <string name="dashboard_see_all">সব দেখুন</string>
+    <string name="dashboard_telegram_chats_title">টেলিগ্রাম চ্যাট ও চ্যানেল</string>
+    <string name="dashboard_telegram_chats_subtitle">সেভড মেসেজ, চ্যাট, গ্রুপ ও চ্যানেল ফোল্ডারের মতো দেখুন</string>
+    <string name="dashboard_telegram_chats_short">চ্যাট</string>
+    <string name="starred_subtitle">%1$dটি আইটেম · টেলিগ্রামের সাথে সিঙ্ক করা</string>
+    <string name="starred_empty_title">কোনো স্টার্ড ফাইল নেই</string>
+    <string name="starred_browse_files">ফাইল দেখুন</string>
+    <string name="more_settings_subtitle">আপনার অ্যাকাউন্ট, চেহারা ও লাইব্রেরি</string>
+    <string name="more_appearance_subtitle">ডিফল্টভাবে ডিভাইস অনুযায়ী চলে।</string>
+    <string name="more_interface_label">ইন্টারফেস স্টাইল</string>
+    <string name="more_paper_desc">ক্লিন পেপার (ডিফল্ট)</string>
+    <string name="more_silver_desc">সিলভার গ্লাস · একদম ফ্রি</string>
+    <string name="more_library_title">লাইব্রেরি</string>
+    <string name="tg_chats_empty">এখনো কোনো টেলিগ্রাম চ্যাট পাওয়া যায়নি। আগে টেলিগ্রামে লগইন করুন।</string>
+    <string name="tg_chats_filter_saved">সেভড</string>
+    <string name="tg_chats_filter_private">চ্যাট</string>
+    <string name="tg_chats_filter_groups">গ্রুপ</string>
+    <string name="tg_chats_filter_channels">চ্যানেল</string>
+    <string name="tg_chats_no_files">এই চ্যাটে কোনো ফাইল বা মিডিয়া পাওয়া যায়নি।</string>
+    <string name="onboarding_continue_guest">সাইন-ইন ছাড়াই ঘুরে দেখুন</string>
 </resources>

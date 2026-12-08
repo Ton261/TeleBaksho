@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,15 +57,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocaleList
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -95,6 +99,7 @@ import com.drdisagree.teledrive.presentation.navigation.TopLevelDestination
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.theme.LocalAppStyle
+import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.presentation.theme.TeleDriveTheme
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
 import kotlin.time.Duration.Companion.milliseconds
@@ -381,7 +386,10 @@ private fun MainScaffold(
     }
 }
 
-/** A single pill slides between items instead of each item drawing its own indicator. */
+/**
+ * Telefy-inspired 5-tab floating pill bottom navigation bar:
+ * Home · Starred · [Center Telegram Paper-Plane = Cloud] · Photos · More
+ */
 @Composable
 private fun FloatingNavigationBar(
     selectedIndex: Int,
@@ -390,32 +398,20 @@ private fun FloatingNavigationBar(
     onSlotMeasured: (Int, DpRect) -> Unit
 ) {
     val entries = TopLevelDestination.entries
-
-    val density = LocalDensity.current
-    val selectedSlot = slots[selectedIndex]
-
-    val pillX by animateDpAsState(
-        targetValue = selectedSlot?.left ?: 0.dp,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "pillX"
-    )
-    val pillWidth by animateDpAsState(
-        targetValue = selectedSlot?.width ?: 0.dp,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
-        label = "pillWidth"
-    )
-
     val appStyle = LocalAppStyle.current
     val navBorder = when (appStyle) {
         AppStyle.SILVER_GLASS -> BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
         )
-        AppStyle.PAPER -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        AppStyle.PAPER -> BorderStroke(
+            0.75.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        )
         AppStyle.MATERIAL_YOU -> null
     }
     val navContainerColor = when (appStyle) {
-        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f)
+        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.95f)
         AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest
         AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerHighest
     }
@@ -424,49 +420,25 @@ private fun FloatingNavigationBar(
         shape = RoundedCornerShape(BAR_CORNER),
         color = navContainerColor,
         border = navBorder,
-        tonalElevation = if (appStyle == AppStyle.PAPER) 0.dp else 3.dp,
-        shadowElevation = 8.dp,
+        tonalElevation = if (appStyle == AppStyle.PAPER) 0.dp else 2.dp,
+        shadowElevation = 12.dp,
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .height(BAR_HEIGHT)
-                .padding(horizontal = BAR_PADDING),
-            contentAlignment = Alignment.CenterStart
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (selectedSlot != null) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = pillX)
-                        .width(pillWidth)
-                        .height(PILL_HEIGHT)
-                        .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = CircleShape
-                        )
+            entries.forEachIndexed { index, destination ->
+                NavigationPillItem(
+                    destination = destination,
+                    selected = index == selectedIndex,
+                    onClick = { if (index != selectedIndex) onNavigate(destination) }
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                entries.forEachIndexed { index, destination ->
-                    NavigationPillItem(
-                        destination = destination,
-                        selected = index == selectedIndex,
-                        onClick = { if (index != selectedIndex) onNavigate(destination) },
-                        modifier = Modifier.onGloballyPositioned { coordinates ->
-                            val left = with(density) {
-                                coordinates.positionInParent().x.toDp()
-                            }
-                            val width = with(density) { coordinates.size.width.toDp() }
-                            onSlotMeasured(index, DpRect(left, width))
-                        }
-                    )
-                }
             }
         }
     }
@@ -479,43 +451,68 @@ private fun NavigationPillItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeBg = MaterialTheme.colorScheme.primary
+    val activeFg = MaterialTheme.colorScheme.onPrimary
+    val inactiveFg = if (destination.isCenterAction) {
+        TeleBakshoPalette.DeepNavy.takeIf {
+            MaterialTheme.colorScheme.background.red > 0.5f
+        } ?: MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) activeBg else Color.Transparent,
+        label = "navBgColor"
+    )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onSecondaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
+        targetValue = if (selected) activeFg else inactiveFg,
         label = "navItemColor"
     )
-    Row(
-        modifier = modifier
-            .clip(CircleShape)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = ITEM_PADDING, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AnimatedVisibility(
-            visible = selected,
-            enter = expandHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) +
-                    fadeIn(spring(stiffness = Spring.StiffnessMediumLow)),
-            exit = shrinkHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
+
+    if (destination.isCenterAction) {
+        Box(
+            modifier = modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(containerColor)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+            contentAlignment = Alignment.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = destination.selectedIcon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-            }
+            Icon(
+                imageVector = destination.selectedIcon,
+                contentDescription = stringResource(destination.labelRes),
+                tint = contentColor,
+                modifier = Modifier.size(22.dp)
+            )
         }
-        Text(
-            text = stringResource(destination.labelRes),
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            maxLines = 1
-        )
+    } else {
+        Column(
+            modifier = modifier
+                .clip(RoundedCornerShape(24.dp))
+                .background(containerColor)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = if (selected) destination.selectedIcon else destination.icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(destination.labelRes),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                ),
+                color = contentColor,
+                maxLines = 1
+            )
+        }
     }
 }
 

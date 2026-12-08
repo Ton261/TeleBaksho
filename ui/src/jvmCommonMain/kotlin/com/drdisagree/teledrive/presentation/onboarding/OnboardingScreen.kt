@@ -150,6 +150,7 @@ import com.drdisagree.teledrive.resources.onboarding_code_via_sms_phrase
 import com.drdisagree.teledrive.resources.onboarding_code_via_sms_word
 import com.drdisagree.teledrive.resources.onboarding_code_via_telegram
 import com.drdisagree.teledrive.resources.onboarding_continue
+import com.drdisagree.teledrive.resources.onboarding_continue_guest
 import com.drdisagree.teledrive.resources.onboarding_continue_without
 import com.drdisagree.teledrive.resources.onboarding_copy_api_keys
 import com.drdisagree.teledrive.resources.onboarding_country
@@ -280,7 +281,8 @@ fun OnboardingScreen(
                             OnboardingStep.WELCOME -> WelcomeStep(
                                 working = state.working,
                                 error = state.error,
-                                onContinue = viewModel::start
+                                onContinue = viewModel::start,
+                                onExploreGuest = viewModel::continueWithoutAccount
                             )
                             OnboardingStep.API_CREDENTIALS -> CredentialsStep(
                                 working = state.working,
@@ -636,7 +638,8 @@ private fun StepTitle(title: String, description: String) {
 private fun WelcomeStep(
     working: Boolean,
     error: UiText?,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    onExploreGuest: () -> Unit
 ) {
     OnboardingPage(
         iconPainter = painterResource(Res.drawable.ic_launcher_monochrome),
@@ -657,6 +660,15 @@ private fun WelcomeStep(
             enabled = !working,
             loading = working
         )
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onExploreGuest,
+            enabled = !working,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(100)
+        ) {
+            Text(stringResource(Res.string.onboarding_continue_guest))
+        }
     }
 }
 

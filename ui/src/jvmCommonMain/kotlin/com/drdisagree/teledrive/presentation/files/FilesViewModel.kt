@@ -15,6 +15,7 @@ import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.SortDirection
@@ -166,13 +167,25 @@ class FilesViewModel(
         }
     }
 
+    private val _selectedCategory = MutableStateFlow<FileCategory?>(null)
+    val selectedCategory: StateFlow<FileCategory?> = _selectedCategory.asStateFlow()
+
+    fun selectCategory(category: FileCategory?) {
+        _selectedCategory.value = category
+    }
+
     private val currentFolder: Flow<DriveFolder?> = folderFlow()
 
     private val querySpec: Flow<FileQuerySpec> =
-        combine(settingsRepository.preferences, currentFolder) { prefs, folder ->
+        combine(
+            settingsRepository.preferences,
+            currentFolder,
+            _selectedCategory
+        ) { prefs, folder, category ->
             FileQuerySpec(
-                folderId = folderId,
-                filterByFolder = true,
+                folderId = if (folderId == null && category != null) null else folderId,
+                filterByFolder = !(folderId == null && category != null),
+                categories = listOfNotNull(category),
                 showHidden = folder?.isHidden == true,
                 showArchived = folder?.isArchived == true,
                 sortField = prefs.sortField,

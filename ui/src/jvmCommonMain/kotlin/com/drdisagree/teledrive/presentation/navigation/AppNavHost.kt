@@ -11,7 +11,10 @@ import androidx.navigation.toRoute
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.album_not_in_folder
 import com.drdisagree.teledrive.presentation.channels.ChannelsScreen
+import com.drdisagree.teledrive.presentation.channels.TelegramChatFilesScreen
+import com.drdisagree.teledrive.presentation.channels.TelegramChatsScreen
 import com.drdisagree.teledrive.presentation.collection.CollectionScreen
+import com.drdisagree.teledrive.presentation.collection.StarredScreen
 import com.drdisagree.teledrive.presentation.files.FilesScreen
 import com.drdisagree.teledrive.presentation.gallery.GalleryScreen
 import com.drdisagree.teledrive.presentation.home.HomeScreen
@@ -74,6 +77,9 @@ fun AppNavHost(
                         navController.navigateOnce(sequence.routeFor(id))
                     },
                     onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
+                    onOpenFiles = { navController.navigateOnce(Route.Files()) },
+                    onOpenSearch = { navController.navigateOnce(Route.Search) },
+                    onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
                     onOpenTrash = { navController.navigateOnce(Route.Trash) },
                     onOpenChannels = { navController.navigateOnce(Route.Channels) },
@@ -90,6 +96,34 @@ fun AppNavHost(
                     }
                 )
             }
+        }
+        composable<Route.Starred> {
+            UnderBottomBar {
+                StarredScreen(
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id))
+                    },
+                    onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
+                    onBrowseFiles = { navController.navigateOnce(Route.Files()) },
+                    onOpenChannels = { navController.navigateOnce(Route.Channels) }
+                )
+            }
+        }
+        composable<Route.TelegramChats> {
+            TelegramChatsScreen(
+                onOpenChat = { chatId, title ->
+                    navController.navigateOnce(Route.TelegramChatFiles(chatId, title))
+                },
+                onBack = { navController.popBackStackOnce() }
+            )
+        }
+        composable<Route.TelegramChatFiles> { entry ->
+            val route = entry.toRoute<Route.TelegramChatFiles>()
+            TelegramChatFilesScreen(
+                chatId = route.chatId,
+                title = route.title,
+                onBack = { navController.popBackStackOnce() }
+            )
         }
         composable<Route.Files> { entry ->
             UnderBottomBar {
@@ -108,6 +142,7 @@ fun AppNavHost(
                         navController.navigateOnce(sequence.routeFor(id))
                     },
                     onOpenSearch = { navController.navigateOnce(Route.Search) },
+                    onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
                     onNewNote = { folderId ->
                         navController.navigateOnce(Route.NoteEditor(folderId = folderId))
                     },
@@ -198,7 +233,13 @@ fun AppNavHost(
                     onBack = null,
                     onOpenSection = { section ->
                         navController.navigateOnce(Route.SettingsSection(section.name))
-                    }
+                    },
+                    onOpenChannels = { navController.navigateOnce(Route.Channels) },
+                    onOpenSignIn = { navController.navigateOnce(Route.Onboarding) },
+                    onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
+                    onOpenCollection = { navController.navigateOnce(Route.Collection(it.name)) },
+                    onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
+                    onOpenTrash = { navController.navigateOnce(Route.Trash) }
                 )
             }
         }

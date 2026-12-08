@@ -1028,4 +1028,27 @@
     <string name="dashboard_total_folders">Folders</string>
     <string name="dashboard_last_backup">Last backup</string>
     <string name="dashboard_folders_summary">Folders overview</string>
+    <string name="nav_starred">Starred</string>
+    <string name="nav_more">More</string>
+    <string name="dashboard_hero_subtitle">files in %1$d folders · Synced with Telegram</string>
+    <string name="dashboard_see_all">See all</string>
+    <string name="dashboard_telegram_chats_title">Telegram Chats &amp; Channels</string>
+    <string name="dashboard_telegram_chats_subtitle">Browse Saved Messages, chats, groups &amp; channels like folders</string>
+    <string name="dashboard_telegram_chats_short">Chats</string>
+    <string name="starred_subtitle">%1$d items · Synced through your Telegram</string>
+    <string name="starred_empty_title">No starred files</string>
+    <string name="starred_browse_files">Browse files</string>
+    <string name="more_settings_subtitle">Your account, appearance and library</string>
+    <string name="more_appearance_subtitle">Follows your device by default.</string>
+    <string name="more_interface_label">Interface</string>
+    <string name="more_paper_desc">Clean warm minimalist</string>
+    <string name="more_silver_desc">Frosted glass · Free</string>
+    <string name="more_library_title">Library</string>
+    <string name="tg_chats_empty">No Telegram chats loaded yet. Sign in to Telegram first.</string>
+    <string name="tg_chats_filter_saved">Saved</string>
+    <string name="tg_chats_filter_private">Chats</string>
+    <string name="tg_chats_filter_groups">Groups</string>
+    <string name="tg_chats_filter_channels">Channels</string>
+    <string name="tg_chats_no_files">No files or media found in this chat.</string>
+    <string name="onboarding_continue_guest">Continue without signing in</string>
 </resources>

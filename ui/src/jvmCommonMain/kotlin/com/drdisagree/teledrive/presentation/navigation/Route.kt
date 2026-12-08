@@ -11,6 +11,15 @@ sealed interface Route {
     data object Home : Route
 
     @Serializable
+    data object Starred : Route
+
+    @Serializable
+    data object TelegramChats : Route
+
+    @Serializable
+    data class TelegramChatFiles(val chatId: Long, val title: String) : Route
+
+    @Serializable
     data class Files(
         val folderId: String? = null,
         val focusFileId: String? = null

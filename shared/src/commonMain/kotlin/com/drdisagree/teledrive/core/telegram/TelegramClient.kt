@@ -19,6 +19,16 @@ interface TelegramClient {
     /** Scanning every chat is skipped once a name search finds all of [knownChatIds]. */
     suspend fun listStorageChannels(knownChatIds: List<Long> = emptyList()): List<StorageChannel>
 
+    /** Lists the user's Telegram chats (Saved Messages, private chats, groups, channels). */
+    suspend fun listAllTelegramChats(limit: Int = 60): List<TelegramChatSummary> = emptyList()
+
+    /** Lists recent media/document files inside any Telegram chat, group, or channel. */
+    suspend fun listChatMedia(
+        chatId: Long,
+        fromMessageId: Long = 0L,
+        limit: Int = 60
+    ): List<TelegramChatMediaItem> = emptyList()
+
     suspend fun createStorageChannel(label: String): StorageChannel
 
     /** Replaces a message's document in place, keeping its id and manifest. */

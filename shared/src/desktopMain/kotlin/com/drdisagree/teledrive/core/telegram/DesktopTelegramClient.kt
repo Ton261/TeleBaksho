@@ -694,6 +694,109 @@ class DesktopTelegramClient(
             }
     }
 
+    override suspend fun listAllTelegramChats(limit: Int): List<TelegramChatSummary> {
+        awaitAuthorized()
+        val meId = runCatchingCancellable { send(TdApi.GetMe()).id }.getOrDefault(0L)
+        runCatchingCancellable { send(TdApi.LoadChats(TdApi.ChatListMain(), limit)) }
+        val chatIds = runCatchingCancellable { send(TdApi.GetChats(TdApi.ChatListMain(), limit)).chatIds }
+            .getOrNull()?.toList() ?: return emptyList()
+        val items = chatIds.mapNotNull { id ->
+            runCatchingCancellable {
+                val chat = send(TdApi.GetChat(id))
+                val kind = when (val t = chat.type) {
+                    is TdApi.ChatTypePrivate ->
+                        if (t.userId == meId && meId != 0L) TelegramChatKind.SAVED_MESSAGES
+                        else TelegramChatKind.PRIVATE
+
+                    is TdApi.ChatTypeBasicGroup -> TelegramChatKind.GROUP
+                    is TdApi.ChatTypeSupergroup ->
+                        if (t.isChannel) TelegramChatKind.CHANNEL else TelegramChatKind.GROUP
+
+                    else -> TelegramChatKind.PRIVATE
+                }
+                TelegramChatSummary(chatId = chat.id, title = chat.title, kind = kind)
+            }.getOrNull()
+        }
+        return items.sortedBy { if (it.kind == TelegramChatKind.SAVED_MESSAGES) 0 else 1 }
+    }
+
+    override suspend fun listChatMedia(
+        chatId: Long,
+        fromMessageId: Long,
+        limit: Int
+    ): List<TelegramChatMediaItem> {
+        awaitAuthorized()
+        runCatchingCancellable { send<TdApi.Ok>(TdApi.OpenChat(chatId)) }
+        val found = runCatchingCancellable { searchMessages(chatId, fromMessageId, limit) }.getOrNull()
+            ?: return emptyList()
+        return found.messages.mapNotNull { msg ->
+            when (val content = msg.content) {
+                is TdApi.MessageDocument -> {
+                    val doc = content.document ?: return@mapNotNull null
+                    val file = doc.document ?: return@mapNotNull null
+                    val remoteId = file.remote?.id?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    TelegramChatMediaItem(
+                        chatId = chatId,
+                        messageId = msg.id,
+                        fileName = doc.fileName.ifBlank { "Document_${msg.id}" },
+                        mimeType = doc.mimeType.ifBlank { "application/octet-stream" },
+                        sizeBytes = file.expectedSize.takeIf { it > 0 } ?: file.size,
+                        dateEpochSeconds = msg.date.toLong(),
+                        remoteFileId = remoteId
+                    )
+                }
+
+                is TdApi.MessageVideo -> {
+                    val vid = content.video ?: return@mapNotNull null
+                    val file = vid.video ?: return@mapNotNull null
+                    val remoteId = file.remote?.id?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    TelegramChatMediaItem(
+                        chatId = chatId,
+                        messageId = msg.id,
+                        fileName = vid.fileName.ifBlank { "Video_${msg.id}.mp4" },
+                        mimeType = vid.mimeType.ifBlank { "video/mp4" },
+                        sizeBytes = file.expectedSize.takeIf { it > 0 } ?: file.size,
+                        dateEpochSeconds = msg.date.toLong(),
+                        remoteFileId = remoteId
+                    )
+                }
+
+                is TdApi.MessageAudio -> {
+                    val audio = content.audio ?: return@mapNotNull null
+                    val file = audio.audio ?: return@mapNotNull null
+                    val remoteId = file.remote?.id?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    TelegramChatMediaItem(
+                        chatId = chatId,
+                        messageId = msg.id,
+                        fileName = audio.fileName.ifBlank { "${audio.title.ifBlank { "Audio_${msg.id}" }}.mp3" },
+                        mimeType = audio.mimeType.ifBlank { "audio/mpeg" },
+                        sizeBytes = file.expectedSize.takeIf { it > 0 } ?: file.size,
+                        dateEpochSeconds = msg.date.toLong(),
+                        remoteFileId = remoteId
+                    )
+                }
+
+                is TdApi.MessagePhoto -> {
+                    val best = content.photo?.sizes?.maxByOrNull { it.width * it.height }
+                        ?: return@mapNotNull null
+                    val file = best.photo ?: return@mapNotNull null
+                    val remoteId = file.remote?.id?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                    TelegramChatMediaItem(
+                        chatId = chatId,
+                        messageId = msg.id,
+                        fileName = "Photo_${msg.id}.jpg",
+                        mimeType = "image/jpeg",
+                        sizeBytes = file.expectedSize.takeIf { it > 0 } ?: file.size,
+                        dateEpochSeconds = msg.date.toLong(),
+                        remoteFileId = remoteId
+                    )
+                }
+
+                else -> null
+            }
+        }
+    }
+
     private suspend fun validateCandidates(candidates: Set<Long>): List<StorageChannel> =
         candidates.mapNotNull { chatId ->
             runCatchingCancellable {
