@@ -894,9 +894,17 @@
     <string name="about_telegram">Telegram channel</string>
     <string name="about_telegram_summary">Release announcements and discussion</string>
     <string name="about_update_download">Download</string>
+    <string name="about_update_downloading">Downloading… %1$s / %2$s</string>
+    <string name="about_update_failed">Update download failed: %1$s</string>
     <string name="about_update_from">Installed %1$s, available %2$s</string>
+    <string name="about_update_install_now">Install now</string>
+    <string name="about_update_installing">Opening installer…</string>
     <string name="about_update_later">Later</string>
+    <string name="about_update_now">Update now</string>
+    <string name="about_update_open_browser">Open in browser</string>
+    <string name="about_update_permission_hint">Allow "Install unknown apps" for TeleBaksho in system settings, then tap Install now.</string>
     <string name="about_update_ready">Version %1$s is ready to download</string>
+    <string name="about_update_retry">Retry</string>
     <string name="about_update_title">Update to %1$s</string>
     <string name="about_version">Version %1$s</string>
 

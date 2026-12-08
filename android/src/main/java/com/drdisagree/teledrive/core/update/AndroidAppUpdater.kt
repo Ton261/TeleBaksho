@@ -1,0 +1,218 @@
+package com.drdisagree.teledrive.core.update
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.presentation.common.openLink
+import com.drdisagree.teledrive.presentation.platform.AppUpdater
+import com.drdisagree.teledrive.presentation.platform.UpdateInstallState
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * Downloads the device-matching release APK into `cacheDir/updates` and launches Android's
+ * package installer (or the unknown-app-sources permission screen on first install).
+ */
+class AndroidAppUpdater(
+    private val context: Context
+) : AppUpdater {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _state = MutableStateFlow<UpdateInstallState>(UpdateInstallState.Idle)
+    override val state: StateFlow<UpdateInstallState> = _state.asStateFlow()
+    override val supportsInAppInstall: Boolean = true
+
+    private var downloadJob: Job? = null
+
+    override fun preferredAssetSizeBytes(release: AppRelease): Long? =
+        UpdateChecker.selectBestAndroidAsset(release, Build.SUPPORTED_ABIS.toList())
+            ?.sizeBytes
+            ?.takeIf { it > 0L }
+
+    override fun startUpdate(release: AppRelease) {
+        downloadJob?.cancel()
+        val asset = UpdateChecker.selectBestAndroidAsset(release, Build.SUPPORTED_ABIS.toList())
+        if (asset == null) {
+            openLink(context, release.pageUrl)
+            return
+        }
+
+        downloadJob = scope.launch {
+            runCatching {
+                _state.value = UpdateInstallState.Downloading(
+                    progress = null,
+                    downloadedBytes = 0L,
+                    totalBytes = asset.sizeBytes
+                )
+                val apkFile = downloadApk(asset)
+                if (!isActive) return@launch
+                launchInstaller(apkFile)
+            }.onFailure { throwable ->
+                if (!isActive) return@onFailure
+                SafeLog.w(TAG, "APK update download failed", throwable)
+                _state.value = UpdateInstallState.Error(
+                    throwable.message?.takeIf { it.isNotBlank() } ?: "Download failed"
+                )
+            }
+        }
+    }
+
+    override fun retryInstall() {
+        val current = _state.value as? UpdateInstallState.PermissionRequired ?: return
+        val apkFile = File(current.apkPath)
+        if (!apkFile.exists()) {
+            _state.value = UpdateInstallState.Error("Installer file missing, please retry")
+            return
+        }
+        launchInstaller(apkFile)
+    }
+
+    override fun reset() {
+        downloadJob?.cancel()
+        downloadJob = null
+        _state.value = UpdateInstallState.Idle
+    }
+
+    private fun downloadApk(asset: ReleaseAsset): File {
+        val updatesDir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
+        val safeName = asset.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val partFile = File(updatesDir, "$safeName.part")
+        val finalFile = File(updatesDir, safeName)
+        if (partFile.exists()) partFile.delete()
+
+        val connection = openFollowingRedirects(asset.downloadUrl)
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) error("HTTP $code")
+            val total = connection.contentLengthLong.takeIf { it > 0L } ?: asset.sizeBytes
+            var downloaded = 0L
+            var lastEmitMs = 0L
+
+            connection.inputStream.use { input ->
+                partFile.outputStream().use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    while (true) {
+                        if (downloadJob?.isActive == false) {
+                            partFile.delete()
+                            error("Canceled")
+                        }
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val now = System.currentTimeMillis()
+                        if (now - lastEmitMs >= PROGRESS_THROTTLE_MS || (total > 0L && downloaded >= total)) {
+                            lastEmitMs = now
+                            val progress = if (total > 0L) {
+                                (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                null
+                            }
+                            _state.value = UpdateInstallState.Downloading(
+                                progress = progress,
+                                downloadedBytes = downloaded,
+                                totalBytes = total
+                            )
+                        }
+                    }
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+
+        if (finalFile.exists()) finalFile.delete()
+        if (!partFile.renameTo(finalFile)) {
+            partFile.copyTo(finalFile, overwrite = true)
+            partFile.delete()
+        }
+        updatesDir.listFiles()?.forEach { sibling ->
+            if (sibling != finalFile && (sibling.name.endsWith(".apk") || sibling.name.endsWith(".part"))) {
+                sibling.delete()
+            }
+        }
+        return finalFile
+    }
+
+    private fun openFollowingRedirects(startUrl: String): HttpURLConnection {
+        var currentUrl = startUrl
+        repeat(MAX_REDIRECTS + 1) {
+            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Accept", "application/octet-stream")
+            }
+            val code = connection.responseCode
+            if (code in REDIRECT_CODES) {
+                val location = connection.getHeaderField("Location")
+                connection.disconnect()
+                if (location.isNullOrBlank()) error("Redirect without Location")
+                currentUrl = URL(URL(currentUrl), location).toString()
+            } else {
+                return connection
+            }
+        }
+        error("Too many redirects")
+    }
+
+    private fun launchInstaller(apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !context.packageManager.canRequestPackageInstalls()
+        ) {
+            _state.value = UpdateInstallState.PermissionRequired(apkFile.absolutePath)
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(settingsIntent) }
+                .onFailure { SafeLog.w(TAG, "Failed to open install permission settings", it) }
+            return
+        }
+
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            apkFile
+        )
+        @Suppress("DEPRECATION")
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching {
+            context.startActivity(installIntent)
+            _state.value = UpdateInstallState.Installing
+        }.onFailure { throwable ->
+            SafeLog.w(TAG, "Failed to launch APK installer", throwable)
+            _state.value = UpdateInstallState.Error("Could not start installer")
+        }
+    }
+
+    private companion object {
+        const val TAG = "AndroidAppUpdater"
+        const val UPDATES_DIR = "updates"
+        const val USER_AGENT = "TeleBaksho"
+        const val TIMEOUT_MS = 30_000
+        const val PROGRESS_THROTTLE_MS = 120L
+        const val MAX_REDIRECTS = 5
+        val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
+    }
+}

@@ -8,38 +8,63 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * An anonymous read of a public endpoint, so a check reveals no more than visiting the releases
- * page.
+ * Checks public GitHub Releases on Ton261/TeleBaksho for a newer release and matches
+ * platform-specific downloadable assets (ABI-split Android APKs or desktop installers).
  */
 class UpdateChecker(
-    private val currentVersion: String
+    private val currentVersion: String,
+    private val releasesUrl: String = DEFAULT_RELEASES_URL
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun newerRelease(): AppRelease? = withContext(Dispatchers.IO) {
-        val payload = runCatching { fetchLatest() }
-            .onFailure { SafeLog.w(TAG, "Update check failed", it) }
-            .getOrNull()
-            ?: return@withContext null
+    suspend fun check(): UpdateCheckResult = withContext(Dispatchers.IO) {
+        val payload = when (val fetch = fetchLatest()) {
+            is FetchOutcome.Success -> fetch.body
+            FetchOutcome.NotFound -> return@withContext UpdateCheckResult.UpToDate
+            FetchOutcome.Error -> return@withContext UpdateCheckResult.Failed
+        }
+        evaluatePayload(payload)
+    }
 
+    suspend fun newerRelease(): AppRelease? =
+        (check() as? UpdateCheckResult.Available)?.release
+
+    internal fun evaluatePayload(payload: String): UpdateCheckResult {
         val release = runCatching {
             json.decodeFromString(GitHubRelease.serializer(), payload)
-        }.getOrNull() ?: return@withContext null
+        }.onFailure {
+            SafeLog.w(TAG, "Update payload parse failed", it)
+        }.getOrNull() ?: return UpdateCheckResult.Failed
 
-        if (release.draft || release.preRelease) return@withContext null
+        if (release.draft || release.preRelease) return UpdateCheckResult.UpToDate
         val latest = release.tag.removePrefix("v").trim()
-        if (!isNewer(latest, currentVersion)) return@withContext null
+        if (!isNewer(latest, currentVersion)) return UpdateCheckResult.UpToDate
 
-        AppRelease(
-            version = latest,
-            notes = release.body.orEmpty().trim(),
-            pageUrl = release.pageUrl
+        return UpdateCheckResult.Available(
+            AppRelease(
+                version = latest,
+                notes = release.body.orEmpty().trim(),
+                pageUrl = release.pageUrl,
+                assets = release.assets.map { asset ->
+                    ReleaseAsset(
+                        name = asset.name,
+                        downloadUrl = asset.downloadUrl,
+                        sizeBytes = asset.size
+                    )
+                }
+            )
         )
     }
 
-    private fun fetchLatest(): String {
-        val connection = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+    private sealed interface FetchOutcome {
+        data class Success(val body: String) : FetchOutcome
+        data object NotFound : FetchOutcome
+        data object Error : FetchOutcome
+    }
+
+    private fun fetchLatest(): FetchOutcome {
+        val connection = (URL(releasesUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
@@ -47,10 +72,20 @@ class UpdateChecker(
             setRequestProperty("User-Agent", USER_AGENT)
         }
         return try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                error("HTTP ${connection.responseCode}")
+            val code = connection.responseCode
+            when {
+                code == HttpURLConnection.HTTP_NOT_FOUND -> FetchOutcome.NotFound
+                code != HttpURLConnection.HTTP_OK -> {
+                    SafeLog.w(TAG, "Update check HTTP $code")
+                    FetchOutcome.Error
+                }
+                else -> FetchOutcome.Success(
+                    connection.inputStream.bufferedReader().use { it.readText() }
+                )
             }
-            connection.inputStream.bufferedReader().use { it.readText() }
+        } catch (t: Throwable) {
+            SafeLog.w(TAG, "Update check failed", t)
+            FetchOutcome.Error
         } finally {
             connection.disconnect()
         }
@@ -72,11 +107,46 @@ class UpdateChecker(
     private fun String.numbers(): List<Int> = split('.', '-', '_')
         .mapNotNull { part -> part.takeWhile(Char::isDigit).toIntOrNull() }
 
-    private companion object {
-        const val TAG = "UpdateChecker"
-        const val RELEASES_URL =
-            "https://api.github.com/repos/Mahmud0808/TeleDrive/releases/latest"
-        const val USER_AGENT = "TeleDrive"
-        const val TIMEOUT_MS = 15_000
+    companion object {
+        private const val TAG = "UpdateChecker"
+        const val DEFAULT_RELEASES_URL =
+            "https://api.github.com/repos/Ton261/TeleBaksho/releases/latest"
+        private const val USER_AGENT = "TeleBaksho"
+        private const val TIMEOUT_MS = 15_000
+
+        /**
+         * Selects the best APK asset matching [supportedAbis] in preference order, falling back to
+         * a universal APK and then the first available `.apk`.
+         */
+        fun selectBestAndroidAsset(
+            release: AppRelease,
+            supportedAbis: List<String>
+        ): ReleaseAsset? {
+            val apks = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+            if (apks.isEmpty()) return null
+            for (abi in supportedAbis) {
+                apks.firstOrNull { it.name.contains(abi, ignoreCase = true) }?.let { return it }
+            }
+            apks.firstOrNull { it.name.contains("universal", ignoreCase = true) }?.let { return it }
+            return apks.firstOrNull()
+        }
+
+        /** Selects the best desktop installer asset for [osName]. */
+        fun selectBestDesktopAsset(
+            release: AppRelease,
+            osName: String
+        ): ReleaseAsset? {
+            val lower = osName.lowercase()
+            val extensions = when {
+                "win" in lower -> listOf(".msi", ".exe", ".zip")
+                "mac" in lower -> listOf(".dmg", ".pkg", ".zip")
+                else -> listOf(".deb", ".appimage", ".rpm", ".tar.gz")
+            }
+            for (ext in extensions) {
+                release.assets.firstOrNull { it.name.endsWith(ext, ignoreCase = true) }
+                    ?.let { return it }
+            }
+            return null
+        }
     }
 }

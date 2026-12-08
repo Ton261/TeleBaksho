@@ -1,4 +1,6 @@
 import com.android.build.api.variant.FilterConfiguration
+import java.io.StringReader
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -33,13 +35,43 @@ android {
     }
 
     val ciKeystore = System.getenv("KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+    val localKeystorePropsText = providers.fileContents(
+        rootProject.layout.projectDirectory.file("keystore.properties")
+    ).asText.orNull
+    val localKeystoreProps = Properties().apply {
+        if (!localKeystorePropsText.isNullOrBlank()) {
+            load(StringReader(localKeystorePropsText))
+        }
+    }
+    val localKeystorePath = localKeystoreProps.getProperty("storeFile")?.trim()?.takeIf { it.isNotEmpty() }
+    val releaseStoreFile = when {
+        ciKeystore != null -> file(ciKeystore)
+        localKeystorePath != null -> rootProject.file(localKeystorePath).takeIf { it.exists() }
+        else -> null
+    }
+    val releaseStorePassword = if (ciKeystore != null) {
+        System.getenv("KEYSTORE_PASSWORD")
+    } else {
+        localKeystoreProps.getProperty("storePassword")?.trim()
+    }
+    val releaseKeyAlias = if (ciKeystore != null) {
+        System.getenv("KEY_ALIAS")
+    } else {
+        localKeystoreProps.getProperty("keyAlias")?.trim()
+    }
+    val releaseKeyPassword = if (ciKeystore != null) {
+        System.getenv("KEY_PASSWORD")
+    } else {
+        localKeystoreProps.getProperty("keyPassword")?.trim()
+    }
+
     signingConfigs {
         create("release") {
-            if (ciKeystore != null) {
-                storeFile = file(ciKeystore)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+            if (releaseStoreFile != null) {
+                storeFile = releaseStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -56,7 +88,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (ciKeystore != null) {
+            signingConfig = if (releaseStoreFile != null) {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")

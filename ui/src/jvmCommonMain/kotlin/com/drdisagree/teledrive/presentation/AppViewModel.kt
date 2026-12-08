@@ -7,6 +7,7 @@ import com.drdisagree.teledrive.core.security.AppLockManager
 import com.drdisagree.teledrive.core.telegram.TelegramAuthState
 import com.drdisagree.teledrive.core.transfer.DamagedUploads
 import com.drdisagree.teledrive.core.update.AppRelease
+import com.drdisagree.teledrive.core.update.UpdateCheckResult
 import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.data.repository.LocalDataWiper
 import com.drdisagree.teledrive.domain.model.BackupTrigger
@@ -65,6 +66,7 @@ class AppViewModel(
     @Volatile
     private var driveReady = false
     private var following: Job? = null
+    private var updateCheckJob: Job? = null
 
     val uiState: StateFlow<AppUiState> = combine(
         settingsRepository.preferences,
@@ -125,6 +127,7 @@ class AppViewModel(
                 catchUpBackup()
                 viewModelScope.launch { syncRepository.catchUpWithRemote() }
                 startFollowing()
+                checkForUpdate()
             }
             .launchIn(viewModelScope)
     }
@@ -143,6 +146,7 @@ class AppViewModel(
 
     fun onAppStarted() {
         viewModelScope.launch { appLockManager.onAppStarted() }
+        checkForUpdate()
         if (driveReady) {
             viewModelScope.launch { syncRepository.catchUpWithRemote() }
             startFollowing()
@@ -160,20 +164,31 @@ class AppViewModel(
     }
 
     /**
-     * Runs at most once a day whatever the notification setting says;
-     * [force] is for the notification tap, which asks for the answer now.
+     * Checks at most once per [UPDATE_CHECK_INTERVAL_MS] when auto-update checks are enabled,
+     * retrying immediately if an earlier check failed offline. [force] bypasses the interval.
      */
     fun checkForUpdate(force: Boolean = false) {
-        viewModelScope.launch {
+        if (updateCheckJob?.isActive == true && !force) return
+        if (force) updateCheckJob?.cancel()
+        updateCheckJob = viewModelScope.launch {
             val prefs = settingsRepository.preferences.first()
-            if (!prefs.onboardingComplete) return@launch
+            if (!force && !prefs.updateCheckEnabled) return@launch
             val elapsed = System.currentTimeMillis() - prefs.lastUpdateCheckAt
             if (!force && elapsed < UPDATE_CHECK_INTERVAL_MS) return@launch
 
-            settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
-            val release = updateChecker.newerRelease()
-            if (!force && release?.version == prefs.skippedUpdateVersion) return@launch
-            _pendingUpdate.value = release
+            when (val result = updateChecker.check()) {
+                UpdateCheckResult.Failed -> return@launch
+                UpdateCheckResult.UpToDate -> {
+                    settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
+                }
+                is UpdateCheckResult.Available -> {
+                    val release = result.release
+                    settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
+                    if (force || release.version != prefs.skippedUpdateVersion) {
+                        _pendingUpdate.value = release
+                    }
+                }
+            }
         }
     }
 
@@ -205,6 +220,6 @@ class AppViewModel(
     fun unlock() = appLockManager.unlock()
 
     private companion object {
-        const val UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000
+        const val UPDATE_CHECK_INTERVAL_MS = 15L * 60 * 1000
     }
 }

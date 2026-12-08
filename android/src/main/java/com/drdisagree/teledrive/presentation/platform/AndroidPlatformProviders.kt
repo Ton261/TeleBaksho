@@ -29,6 +29,7 @@ import com.drdisagree.teledrive.core.permissions.manifestPermission
 import com.drdisagree.teledrive.core.permissions.openAllFilesAccess
 import com.drdisagree.teledrive.core.permissions.openAppSettings
 import com.drdisagree.teledrive.core.permissions.openBatteryOptimization
+import com.drdisagree.teledrive.core.update.AndroidAppUpdater
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
@@ -60,6 +61,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val urlOpener = remember(context) { UrlOpener { url -> openLink(context, url) } }
+    val appUpdater = remember(context) { AndroidAppUpdater(context.applicationContext) }
     val telegramLinkOpener = remember(context) { AndroidTelegramLinkOpener(context) }
 
     var activeFolderPickerCallback by remember { mutableStateOf<((PickResult) -> Unit)?>(null) }
@@ -239,6 +241,7 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalAppIcon provides appIcon,
         LocalStandardFolders provides standardFolders,
         LocalUrlOpener provides urlOpener,
+        LocalAppUpdater provides appUpdater,
         LocalTelegramLinkOpener provides telegramLinkOpener,
         LocalFolderPicker provides folderPicker,
         LocalFilePicker provides filePicker,

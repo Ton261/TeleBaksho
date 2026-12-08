@@ -5,9 +5,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.drdisagree.teledrive.core.update.AppRelease
+import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.desktop.BuildInfo
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.drdisagree.teledrive.desktop.files.DesktopFileRevealer
 import com.drdisagree.teledrive.desktop.files.DesktopStandardFolderPaths
+import com.drdisagree.teledrive.presentation.platform.AppUpdater
 import com.drdisagree.teledrive.presentation.platform.DeleteConsentLauncher
 import com.drdisagree.teledrive.presentation.platform.DeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.FilePicker
@@ -15,6 +20,7 @@ import com.drdisagree.teledrive.presentation.platform.FileSharer
 import com.drdisagree.teledrive.presentation.platform.FolderPicker
 import com.drdisagree.teledrive.presentation.platform.ImagePicker
 import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
+import com.drdisagree.teledrive.presentation.platform.LocalAppUpdater
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalDeleteConsentLauncher
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
@@ -38,6 +44,7 @@ import com.drdisagree.teledrive.presentation.platform.PickResult
 import com.drdisagree.teledrive.presentation.platform.PlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.StandardFolderOption
 import com.drdisagree.teledrive.presentation.platform.SystemScreens
+import com.drdisagree.teledrive.presentation.platform.UpdateInstallState
 import com.drdisagree.teledrive.presentation.platform.UrlOpener
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.backup_folder_documents
@@ -74,6 +81,27 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
     val urlOpener = remember {
         UrlOpener { url ->
             runCatching { Desktop.getDesktop().browse(URI(url)) }
+        }
+    }
+    val appUpdater = remember(urlOpener) {
+        object : AppUpdater {
+            private val _state = MutableStateFlow<UpdateInstallState>(UpdateInstallState.Idle)
+            override val state: StateFlow<UpdateInstallState> = _state
+            override val supportsInAppInstall: Boolean = false
+            override fun startUpdate(release: AppRelease) {
+                val url = UpdateChecker.selectBestDesktopAsset(
+                    release,
+                    System.getProperty("os.name").orEmpty()
+                )?.downloadUrl ?: release.pageUrl
+                urlOpener.open(url)
+            }
+            override fun retryInstall() = Unit
+            override fun reset() = Unit
+            override fun preferredAssetSizeBytes(release: AppRelease): Long? =
+                UpdateChecker.selectBestDesktopAsset(
+                    release,
+                    System.getProperty("os.name").orEmpty()
+                )?.sizeBytes?.takeIf { it > 0L }
         }
     }
     val folderPicker = remember {
@@ -175,6 +203,7 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalAppIcon provides appIcon,
         LocalStandardFolders provides standardFolders,
         LocalUrlOpener provides urlOpener,
+        LocalAppUpdater provides appUpdater,
         LocalTelegramLinkOpener provides telegramLinkOpener,
         LocalFolderPicker provides folderPicker,
         LocalFilePicker provides filePicker,

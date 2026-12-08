@@ -894,9 +894,17 @@
     <string name="about_telegram">টেলিগ্রাম চ্যানেল</string>
     <string name="about_telegram_summary">আপডেট ও আলোচনা</string>
     <string name="about_update_download">ডাউনলোড</string>
+    <string name="about_update_downloading">ডাউনলোড হচ্ছে… %1$s / %2$s</string>
+    <string name="about_update_failed">আপডেট ডাউনলোড ব্যর্থ হয়েছে: %1$s</string>
     <string name="about_update_from">ইনস্টল করা %1$s, উপলব্ধ %2$s</string>
+    <string name="about_update_install_now">এখনই ইনস্টল করুন</string>
+    <string name="about_update_installing">ইনস্টলার খোলা হচ্ছে…</string>
     <string name="about_update_later">পরে</string>
+    <string name="about_update_now">আপডেট করুন</string>
+    <string name="about_update_open_browser">ব্রাউজারে খুলুন</string>
+    <string name="about_update_permission_hint">সেটিংস থেকে TeleBaksho-এর জন্য "Install unknown apps" চালু করে "এখনই ইনস্টল করুন" বাটনে ট্যাপ করুন।</string>
     <string name="about_update_ready">সংস্করণ %1$s ডাউনলোডের জন্য প্রস্তুত</string>
+    <string name="about_update_retry">আবার চেষ্টা করুন</string>
     <string name="about_update_title">%1$s-এ আপডেট করুন</string>
     <string name="about_version">সংস্করণ %1$s</string>
 

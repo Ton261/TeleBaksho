@@ -125,7 +125,7 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
                 title = stringResource(Res.string.about_attribution_title),
                 icon = Icons.Filled.Code,
                 subtitle = stringResource(Res.string.about_attribution_summary),
-                onClick = { urlOpener.open(AppLinks.REPOSITORY) }
+                onClick = { urlOpener.open(AppLinks.UPSTREAM_REPOSITORY) }
             )
         }
     }
@@ -135,10 +135,6 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
             currentVersion = LocalAppVersion.current,
             onOpenUrl = urlOpener::open,
             release = available.release,
-            onDownload = {
-                viewModel.dismissUpdate()
-                urlOpener.open(available.release.pageUrl)
-            },
             onDismiss = viewModel::dismissUpdate
         )
     }
