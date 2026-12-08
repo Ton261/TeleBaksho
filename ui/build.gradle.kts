@@ -15,7 +15,7 @@ kotlin {
     android {
         namespace = "com.drdisagree.teledrive.ui"
         compileSdk = 37
-        minSdk = 26
+        minSdk = 23
         experimentalProperties["android.experimental.kmp.enableAndroidResources"] = true
     }
 
@@ -57,7 +57,6 @@ kotlin {
                 api(libs.cmp.material3)
                 api(libs.cmp.material.icons.extended)
                 api(libs.jb.navigation.compose)
-                api(libs.jb.material3.adaptive)
                 api(libs.jb.lifecycle.viewmodel.compose)
                 api(libs.jb.lifecycle.runtime.compose)
                 implementation(project.dependencies.platform(libs.koin.bom))

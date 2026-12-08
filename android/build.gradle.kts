@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId = "com.tanmoy.telebaksho"
-        minSdk = 26
-        targetSdk = 37
+        minSdk = 23
+        targetSdk = 35
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersion.get()
 
@@ -66,7 +66,13 @@ android {
     }
 
     signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
         create("release") {
+            enableV1Signing = true
+            enableV2Signing = true
             if (releaseStoreFile != null) {
                 storeFile = releaseStoreFile
                 storePassword = releaseStorePassword
@@ -137,8 +143,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.google.android.material)
     implementation(libs.androidx.compose.material.icons.extended)
-    implementation(libs.androidx.compose.material3.adaptive)
-    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)

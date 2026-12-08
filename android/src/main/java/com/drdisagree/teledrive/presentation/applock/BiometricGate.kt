@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation.applock
 
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -17,11 +18,18 @@ fun requireDeviceOwner(
         onConfirmed()
         return
     }
-    val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+    val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
-    if (BiometricManager.from(host).canAuthenticate(authenticators) !=
-        BiometricManager.BIOMETRIC_SUCCESS
-    ) {
+    } else {
+        BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    }
+    val canAuth = runCatching {
+        BiometricManager.from(host).canAuthenticate(authenticators) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+    }.getOrDefault(false)
+    if (!canAuth) {
         onConfirmed()
         return
     }
@@ -42,11 +50,15 @@ fun requireDeviceOwner(
             }
         }
     )
-    prompt.authenticate(
-        BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setSubtitle(subtitle)
-            .setAllowedAuthenticators(authenticators)
-            .build()
-    )
+    runCatching {
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setSubtitle(subtitle)
+                .setAllowedAuthenticators(authenticators)
+                .build()
+        )
+    }.onFailure {
+        onConfirmed()
+    }
 }

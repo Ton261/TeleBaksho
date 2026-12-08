@@ -36,6 +36,8 @@ import com.drdisagree.teledrive.resources.about_check_updates_summary
 import com.drdisagree.teledrive.resources.about_checking
 import com.drdisagree.teledrive.resources.about_section_project
 import com.drdisagree.teledrive.resources.about_section_updates
+import com.drdisagree.teledrive.resources.about_source_code
+import com.drdisagree.teledrive.resources.about_source_code_summary
 import com.drdisagree.teledrive.resources.about_tagline
 import com.drdisagree.teledrive.resources.about_update_ready
 import com.drdisagree.teledrive.resources.about_version
@@ -120,6 +122,14 @@ fun AboutSection(state: SettingsUiState, viewModel: SettingsViewModel) {
 
     SettingsSectionTitle(stringResource(Res.string.about_section_project))
     SettingsGroup {
+        add {
+            SettingsClickRow(
+                title = stringResource(Res.string.about_source_code),
+                icon = Icons.Filled.Code,
+                subtitle = stringResource(Res.string.about_source_code_summary),
+                onClick = { urlOpener.open(AppLinks.REPOSITORY) }
+            )
+        }
         add {
             SettingsClickRow(
                 title = stringResource(Res.string.about_attribution_title),

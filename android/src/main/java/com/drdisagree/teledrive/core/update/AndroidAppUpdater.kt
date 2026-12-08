@@ -186,11 +186,23 @@ class AndroidAppUpdater(
             return
         }
 
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            apkFile
-        )
+        val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+        } else {
+            val externalUpdatesDir = context.externalCacheDir?.let { File(it, UPDATES_DIR).apply { mkdirs() } }
+            val readableFile = if (externalUpdatesDir != null) {
+                File(externalUpdatesDir, apkFile.name).also { dst ->
+                    runCatching { apkFile.copyTo(dst, overwrite = true) }
+                }.takeIf { it.exists() && it.length() > 0L } ?: apkFile
+            } else {
+                apkFile
+            }
+            Uri.fromFile(readableFile)
+        }
         @Suppress("DEPRECATION")
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/vnd.android.package-archive")

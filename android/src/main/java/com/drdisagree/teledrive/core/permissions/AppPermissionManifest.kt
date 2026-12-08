@@ -29,6 +29,12 @@ val AppPermission.manifestPermission: String?
                 null
             }
 
-        AppPermission.ALL_FILES,
+        AppPermission.ALL_FILES ->
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            } else {
+                null
+            }
+
         AppPermission.UNRESTRICTED_BATTERY -> null
     }

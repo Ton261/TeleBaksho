@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Rational
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.asStateFlow
 class PipController(context: Context) {
 
     private val supported =
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
     private val _inPipMode = MutableStateFlow(false)
     val inPipMode: StateFlow<Boolean> = _inPipMode.asStateFlow()
@@ -50,6 +52,7 @@ class PipController(context: Context) {
     }
 
     fun enter(activity: Activity): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (!_available.value) return false
         val ratio = aspectRatio ?: return false
         return runCatching {

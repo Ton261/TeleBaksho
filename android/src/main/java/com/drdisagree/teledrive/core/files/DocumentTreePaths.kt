@@ -67,15 +67,16 @@ object DocumentTreePaths {
     }.getOrNull()
 
     private fun removableVolumeRoot(context: Context, volumeId: String): String? {
-        val storageManager = context.getSystemService(StorageManager::class.java)
-            ?: return null
-        storageManager.storageVolumes.forEach { volume ->
-            val uuid = volume.uuid ?: return@forEach
-            if (uuid.equals(volumeId, ignoreCase = true)) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    volume.directory?.absolutePath?.let { return it }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val storageManager = context.getSystemService(StorageManager::class.java)
+            storageManager?.storageVolumes?.forEach { volume ->
+                val uuid = volume.uuid ?: return@forEach
+                if (uuid.equals(volumeId, ignoreCase = true)) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        volume.directory?.absolutePath?.let { return it }
+                    }
+                    return "$REMOVABLE_MOUNT_ROOT/$uuid"
                 }
-                return "$REMOVABLE_MOUNT_ROOT/$uuid"
             }
         }
         return "$REMOVABLE_MOUNT_ROOT/$volumeId".takeIf { File(it).isDirectory }

@@ -4,6 +4,7 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.provider.MediaStore
 import com.drdisagree.teledrive.core.common.SafeLog
 
@@ -16,6 +17,7 @@ class MediaTriggerScheduler(
 ) {
 
     fun schedule() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         val job = JobInfo.Builder(
             JOB_ID,

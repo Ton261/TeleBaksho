@@ -103,6 +103,7 @@ class AppNotifications(
                 ) == PackageManager.PERMISSION_GRANTED
 
     fun createChannels() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
             NotificationChannel(
