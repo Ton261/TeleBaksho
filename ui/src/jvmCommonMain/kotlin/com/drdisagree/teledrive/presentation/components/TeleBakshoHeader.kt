@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.DarkMode
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +36,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.domain.model.AppTheme
-import com.drdisagree.teledrive.domain.model.UserPreferences
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.presentation.theme.systemDarkTheme
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.app_name
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -58,9 +61,12 @@ fun TeleBakshoTopBar(
     onAvatarClick: () -> Unit = {}
 ) {
     val settingsRepository = koinInject<SettingsRepository>()
-    val prefs by settingsRepository.preferences.collectAsState(initial = UserPreferences())
+    val themeFlow = remember(settingsRepository) {
+        settingsRepository.preferences.map { it.theme }.distinctUntilChanged()
+    }
+    val theme by themeFlow.collectAsState(initial = AppTheme.SYSTEM)
     val systemDark = systemDarkTheme()
-    val isDark = when (prefs.theme) {
+    val isDark = when (theme) {
         AppTheme.LIGHT -> false
         AppTheme.DARK -> true
         AppTheme.SYSTEM -> systemDark
@@ -70,8 +76,9 @@ fun TeleBakshoTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -98,71 +105,70 @@ fun TeleBakshoTopBar(
             )
         }
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Surface(
+            shape = RoundedCornerShape(100),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(0.85.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
         ) {
-            if (showLock) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onLockClick)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (showLock) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .clickable(role = Role.Button, onClick = onLockClick),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Lock,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
                 }
-            }
 
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 2.dp,
-                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button) {
-                        scope.launch {
-                            settingsRepository.update { current ->
-                                current.copy(theme = if (isDark) AppTheme.LIGHT else AppTheme.DARK)
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable(role = Role.Button) {
+                            scope.launch {
+                                settingsRepository.update { current ->
+                                    current.copy(theme = if (isDark) AppTheme.LIGHT else AppTheme.DARK)
+                                }
                             }
-                        }
-                    }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         imageVector = if (isDark) Icons.Filled.LightMode else Icons.Filled.DarkMode,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
-            }
 
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(TeleBakshoPalette.DeepNavy)
-                    .clickable(role = Role.Button, onClick = onAvatarClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = avatarLetter.take(1).uppercase(),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
-                )
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(TeleBakshoPalette.DeepNavy)
+                        .clickable(role = Role.Button, onClick = onAvatarClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = avatarLetter.take(1).uppercase(),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
             }
         }
     }

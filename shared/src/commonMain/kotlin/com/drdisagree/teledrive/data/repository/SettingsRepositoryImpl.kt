@@ -104,6 +104,12 @@ class SettingsRepositoryImpl(
                 ?: defaults.folderOwnershipRepaired,
             keyBackupCreated = this[PreferenceKeys.KEY_BACKUP_CREATED]
                 ?: defaults.keyBackupCreated,
+            vaultPasswordHash = this[PreferenceKeys.VAULT_PASSWORD_HASH]
+                ?: defaults.vaultPasswordHash,
+            vaultPasswordSalt = this[PreferenceKeys.VAULT_PASSWORD_SALT]
+                ?: defaults.vaultPasswordSalt,
+            vaultBiometricEnabled = this[PreferenceKeys.VAULT_BIOMETRIC_ENABLED]
+                ?: defaults.vaultBiometricEnabled,
             theme = enumOrDefault(this[PreferenceKeys.THEME], defaults.theme),
             appStyle = enumOrDefault(this[PreferenceKeys.APP_STYLE], defaults.appStyle),
             language = this[PreferenceKeys.LANGUAGE]?.let(AppLanguage::fromCode)
@@ -201,6 +207,9 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.ENCRYPT_THUMBNAILS] = prefs.encryptThumbnails
         this[PreferenceKeys.KEY_BACKUP_CREATED] = prefs.keyBackupCreated
         this[PreferenceKeys.FOLDER_OWNERSHIP_REPAIRED] = prefs.folderOwnershipRepaired
+        this[PreferenceKeys.VAULT_PASSWORD_HASH] = prefs.vaultPasswordHash
+        this[PreferenceKeys.VAULT_PASSWORD_SALT] = prefs.vaultPasswordSalt
+        this[PreferenceKeys.VAULT_BIOMETRIC_ENABLED] = prefs.vaultBiometricEnabled
         this[PreferenceKeys.THEME] = prefs.theme.name
         this[PreferenceKeys.APP_STYLE] = prefs.appStyle.name
         this[PreferenceKeys.LANGUAGE] = prefs.language.code

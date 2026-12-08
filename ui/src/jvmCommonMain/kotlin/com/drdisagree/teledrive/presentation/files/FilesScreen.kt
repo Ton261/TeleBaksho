@@ -1617,10 +1617,9 @@ private fun CloudQuickHeader(
             Surface(
                 shape = RoundedCornerShape(100),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 2.dp,
                 border = BorderStroke(
-                    0.75.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    0.85.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -1651,10 +1650,9 @@ private fun CloudQuickHeader(
             Surface(
                 shape = RoundedCornerShape(100),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 2.dp,
                 border = BorderStroke(
-                    0.75.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    0.85.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .clip(RoundedCornerShape(100))
@@ -1707,10 +1705,9 @@ private fun CloudQuickHeader(
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerLowest
                     },
-                    shadowElevation = if (active) 0.dp else 1.dp,
                     border = if (active) null else BorderStroke(
-                        0.75.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                        0.85.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                     ),
                     modifier = Modifier
                         .clip(RoundedCornerShape(100))

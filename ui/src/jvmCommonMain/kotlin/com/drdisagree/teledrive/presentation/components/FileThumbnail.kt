@@ -2,7 +2,6 @@ package com.drdisagree.teledrive.presentation.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,14 +43,10 @@ fun FileThumbnail(
             MimeTypes.isApk(file.mimeType, file.name)
     var failed by remember(file.id) { mutableStateOf(false) }
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
-        val shortestSide = minOf(maxWidth, maxHeight)
-        val badgeSize = (shortestSide * BADGE_RATIO).coerceIn(18.dp, 44.dp)
-        val showDuration = shortestSide >= DURATION_MIN_SIDE
-
         if (supportsThumbnail && (file.hasLocalCopy || file.hasRemoteCopy) && !failed) {
             AsyncImage(
                 model = ThumbnailModel(file.id),
@@ -72,18 +67,18 @@ fun FileThumbnail(
         if (file.category == FileCategory.VIDEO) {
             Box(
                 modifier = Modifier
-                    .size(badgeSize)
+                    .size(PLAY_BADGE_SIZE)
                     .background(color = SCRIM, shape = CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,
-                    modifier = Modifier.size(badgeSize * 0.66f),
+                    modifier = Modifier.size(PLAY_ICON_SIZE),
                     tint = Color.White
                 )
             }
-            file.durationMs?.takeIf { it > 0 && showDuration }?.let { duration ->
+            file.durationMs?.takeIf { it > 0 }?.let { duration ->
                 Text(
                     text = Formatters.duration(duration),
                     style = MaterialTheme.typography.labelSmall,
@@ -100,5 +95,5 @@ fun FileThumbnail(
 }
 
 private val SCRIM = Color.Black.copy(alpha = 0.45f)
-private const val BADGE_RATIO = 0.34f
-private val DURATION_MIN_SIDE = 72.dp
+private val PLAY_BADGE_SIZE = 28.dp
+private val PLAY_ICON_SIZE = 18.dp

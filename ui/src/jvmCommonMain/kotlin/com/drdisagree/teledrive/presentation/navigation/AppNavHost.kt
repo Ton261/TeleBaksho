@@ -14,6 +14,7 @@ import com.drdisagree.teledrive.presentation.channels.ChannelsScreen
 import com.drdisagree.teledrive.presentation.channels.TelegramChatFilesScreen
 import com.drdisagree.teledrive.presentation.channels.TelegramChatsScreen
 import com.drdisagree.teledrive.presentation.collection.CollectionScreen
+import com.drdisagree.teledrive.presentation.collection.CollectionType
 import com.drdisagree.teledrive.presentation.collection.StarredScreen
 import com.drdisagree.teledrive.presentation.files.FilesScreen
 import com.drdisagree.teledrive.presentation.gallery.GalleryScreen
@@ -31,6 +32,7 @@ import com.drdisagree.teledrive.presentation.settings.SettingsSectionScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsSectionType
 import com.drdisagree.teledrive.presentation.transfers.TransfersScreen
 import com.drdisagree.teledrive.presentation.trash.TrashScreen
+import com.drdisagree.teledrive.presentation.vault.PrivateVaultScreen
 
 @Composable
 fun AppNavHost(
@@ -83,7 +85,14 @@ fun AppNavHost(
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
                     onOpenTrash = { navController.navigateOnce(Route.Trash) },
                     onOpenChannels = { navController.navigateOnce(Route.Channels) },
-                    onOpenCollection = { navController.navigateOnce(Route.Collection(it.name)) },
+                    onOpenCollection = { type ->
+                        if (type == CollectionType.HIDDEN) {
+                            navController.navigateOnce(Route.PrivateVault)
+                        } else {
+                            navController.navigateOnce(Route.Collection(type.name))
+                        }
+                    },
+                    onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
                     onOpenBackupSettings = {
                         navController.navigateOnce(
                             Route.SettingsSection(SettingsSectionType.BACKUP.name)
@@ -123,6 +132,15 @@ fun AppNavHost(
             TelegramChatFilesScreen(
                 chatId = route.chatId,
                 title = route.title,
+                onBack = { navController.popBackStackOnce() }
+            )
+        }
+        composable<Route.PrivateVault> {
+            PrivateVaultScreen(
+                onOpenFile = { id, sequence ->
+                    navController.navigateOnce(sequence.routeFor(id))
+                },
+                onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
                 onBack = { navController.popBackStackOnce() }
             )
         }
@@ -240,7 +258,13 @@ fun AppNavHost(
                     onOpenChannels = { navController.navigateOnce(Route.Channels) },
                     onOpenSignIn = { navController.navigateOnce(Route.Onboarding) },
                     onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
-                    onOpenCollection = { navController.navigateOnce(Route.Collection(it.name)) },
+                    onOpenCollection = { type ->
+                        if (type == CollectionType.HIDDEN) {
+                            navController.navigateOnce(Route.PrivateVault)
+                        } else {
+                            navController.navigateOnce(Route.Collection(type.name))
+                        }
+                    },
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
                     onOpenTrash = { navController.navigateOnce(Route.Trash) }
                 )

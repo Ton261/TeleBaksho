@@ -166,10 +166,9 @@ fun TelegramChatsScreen(
             Surface(
                 shape = RoundedCornerShape(100),
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 2.dp,
                 border = BorderStroke(
-                    0.75.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    0.85.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -301,10 +300,9 @@ fun TelegramChatsScreen(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            shadowElevation = 1.dp,
                             border = BorderStroke(
-                                0.75.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                                0.85.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -460,10 +458,9 @@ fun TelegramChatFilesScreen(
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shadowElevation = 1.dp,
                         border = BorderStroke(
-                            0.75.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                            0.85.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.68f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {

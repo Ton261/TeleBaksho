@@ -34,6 +34,9 @@ object PreferenceKeys {
     val ENCRYPT_THUMBNAILS = booleanPreferencesKey("encrypt_thumbnails")
     val KEY_BACKUP_CREATED = booleanPreferencesKey("key_backup_created")
     val FOLDER_OWNERSHIP_REPAIRED = booleanPreferencesKey("folder_ownership_repaired")
+    val VAULT_PASSWORD_HASH = stringPreferencesKey("vault_password_hash")
+    val VAULT_PASSWORD_SALT = stringPreferencesKey("vault_password_salt")
+    val VAULT_BIOMETRIC_ENABLED = booleanPreferencesKey("vault_biometric_enabled")
 
     val THEME = stringPreferencesKey("theme")
     val APP_STYLE = stringPreferencesKey("app_style")

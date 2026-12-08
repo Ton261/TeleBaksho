@@ -29,6 +29,9 @@ interface TelegramClient {
         limit: Int = 60
     ): List<TelegramChatMediaItem> = emptyList()
 
+    /** Sends a text message to the signed-in owner's Saved Messages (used for Vault OTP recovery). */
+    suspend fun sendSavedMessageText(text: String): Boolean = false
+
     suspend fun createStorageChannel(label: String): StorageChannel
 
     /** Replaces a message's document in place, keeping its id and manifest. */

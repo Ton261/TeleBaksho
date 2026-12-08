@@ -384,12 +384,12 @@ private fun MainScaffold(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(108.dp)
+                            .height(96.dp)
                             .background(
                                 Brush.verticalGradient(
                                     listOf(
                                         Color.Transparent,
-                                        MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                                        MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
                                         MaterialTheme.colorScheme.background
                                     )
                                 )
@@ -426,26 +426,29 @@ private fun FloatingNavigationBar(
     val navBorder = when (appStyle) {
         AppStyle.SILVER_GLASS -> BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)
         )
         AppStyle.PAPER -> BorderStroke(
-            0.75.dp,
+            0.9.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)
+        )
+        AppStyle.MATERIAL_YOU -> BorderStroke(
+            0.85.dp,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         )
-        AppStyle.MATERIAL_YOU -> null
     }
     val navContainerColor = when (appStyle) {
-        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.95f)
-        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest
-        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerHighest
+        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f)
+        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.97f)
+        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.97f)
     }
 
     Surface(
         shape = RoundedCornerShape(BAR_CORNER),
         color = navContainerColor,
         border = navBorder,
-        tonalElevation = if (appStyle == AppStyle.PAPER) 0.dp else 2.dp,
-        shadowElevation = 12.dp,
+        tonalElevation = 0.dp,
+        shadowElevation = 6.dp,
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)
@@ -492,10 +495,18 @@ private fun NavigationPillItem(
 
     val containerColor by animateColorAsState(
         targetValue = if (selected) activeBg else Color.Transparent,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "navBgColor"
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) activeFg else inactiveFg,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "navItemColor"
     )
 

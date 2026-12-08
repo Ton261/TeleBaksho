@@ -117,10 +117,9 @@ fun StarredScreen(
                 Surface(
                     shape = RoundedCornerShape(100),
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shadowElevation = 2.dp,
                     border = BorderStroke(
-                        0.75.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                        0.85.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -199,10 +198,9 @@ fun StarredScreen(
                                 Surface(
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    shadowElevation = 4.dp,
                                     border = BorderStroke(
-                                        0.75.dp,
-                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                        0.85.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                                     ),
                                     modifier = Modifier.size(76.dp)
                                 ) {
@@ -245,14 +243,17 @@ fun StarredScreen(
                             }
                         }
                     } else {
-                        items(folders, key = { "folder:${it.id}" }) { folder ->
+                        items(
+                            items = folders,
+                            key = { "folder:${it.id}" },
+                            contentType = { "folder" }
+                        ) { folder ->
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                shadowElevation = 1.dp,
                                 border = BorderStroke(
-                                    0.75.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    0.85.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                                 )
                             ) {
                                 Row(
@@ -287,16 +288,16 @@ fun StarredScreen(
                         }
                         items(
                             count = files.itemCount,
-                            key = files.itemKey { "file:${it.id}" }
+                            key = files.itemKey { "file:${it.id}" },
+                            contentType = { "file" }
                         ) { index ->
                             val file = files[index] ?: return@items
                             Surface(
                                 shape = RoundedCornerShape(18.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                shadowElevation = 1.dp,
                                 border = BorderStroke(
-                                    0.75.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                    0.85.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                                 )
                             ) {
                                 FileListItem(

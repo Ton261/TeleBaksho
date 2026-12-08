@@ -720,6 +720,19 @@ class DesktopTelegramClient(
         return items.sortedBy { if (it.kind == TelegramChatKind.SAVED_MESSAGES) 0 else 1 }
     }
 
+    override suspend fun sendSavedMessageText(text: String): Boolean {
+        awaitAuthorized()
+        return runCatchingCancellable {
+            val me = send(TdApi.GetMe())
+            val chat = send(TdApi.CreatePrivateChat(me.id, false))
+            val content = TdApi.InputMessageText().apply {
+                this.text = TdApi.FormattedText(text, emptyArray())
+            }
+            send(TdApi.SendMessage(chat.id, null, null, null, null, content))
+            true
+        }.getOrDefault(false)
+    }
+
     override suspend fun listChatMedia(
         chatId: Long,
         fromMessageId: Long,

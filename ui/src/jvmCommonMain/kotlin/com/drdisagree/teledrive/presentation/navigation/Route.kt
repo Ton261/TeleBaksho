@@ -20,6 +20,9 @@ sealed interface Route {
     data class TelegramChatFiles(val chatId: Long, val title: String) : Route
 
     @Serializable
+    data object PrivateVault : Route
+
+    @Serializable
     data class Files(
         val folderId: String? = null,
         val focusFileId: String? = null

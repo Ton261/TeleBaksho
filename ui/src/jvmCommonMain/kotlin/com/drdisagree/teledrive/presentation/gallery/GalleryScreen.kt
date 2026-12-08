@@ -212,10 +212,9 @@ private fun GalleryTabSelector(
                 } else {
                     MaterialTheme.colorScheme.surfaceContainerLowest
                 },
-                shadowElevation = if (active) 0.dp else 1.dp,
                 border = if (active) null else BorderStroke(
-                    0.75.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                    0.85.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -1003,7 +1002,10 @@ fun GalleryScreen(
                             ) {
                                 items(
                                     count = media.itemCount,
-                                    key = media.itemKey { it.key }
+                                    key = media.itemKey { it.key },
+                                    contentType = { index ->
+                                        if (media.peek(index) is GalleryListItem.DayHeader) "header" else "media"
+                                    }
                                 ) { index ->
                                     when (val item = media[index]) {
                                         is GalleryListItem.DayHeader -> DayHeaderRow(
@@ -1081,6 +1083,9 @@ fun GalleryScreen(
                                 items(
                                     count = media.itemCount,
                                     key = media.itemKey { it.key },
+                                    contentType = { index ->
+                                        if (media.peek(index) is GalleryListItem.DayHeader) "header" else "media"
+                                    },
                                     span = { index ->
                                         if (media.peek(index) is GalleryListItem.DayHeader) {
                                             GridItemSpan(maxLineSpan)

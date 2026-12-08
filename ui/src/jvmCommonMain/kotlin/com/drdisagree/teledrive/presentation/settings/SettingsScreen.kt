@@ -86,6 +86,7 @@ import com.drdisagree.teledrive.resources.theme_dark
 import com.drdisagree.teledrive.resources.theme_light
 import com.drdisagree.teledrive.resources.theme_system
 import com.drdisagree.teledrive.resources.trash
+import com.drdisagree.teledrive.resources.vault_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -152,7 +153,7 @@ fun SettingsScreen(
             }
 
             // 1. Account & Drives Card (matching Telefy's clean top account card)
-            item(key = "account-card") {
+            item(key = "account-card", contentType = "card") {
                 MoreCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -238,7 +239,7 @@ fun SettingsScreen(
             }
 
             // 2. Visual Appearance Card (System/Light/Dark + Paper vs Silver Glass + Language)
-            item(key = "appearance-card") {
+            item(key = "appearance-card", contentType = "card") {
                 MoreCard {
                     Text(
                         text = stringResource(Res.string.settings_section_appearance_title),
@@ -353,7 +354,7 @@ fun SettingsScreen(
             }
 
             // 3. Library Quick-Access Card (matching Telefy's Library Card)
-            item(key = "library-card") {
+            item(key = "library-card", contentType = "card") {
                 MoreCard(padding = 0.dp) {
                     Text(
                         text = stringResource(Res.string.more_library_title),
@@ -381,7 +382,7 @@ fun SettingsScreen(
                     )
                     LibraryRow(
                         icon = Icons.Filled.Lock,
-                        title = stringResource(Res.string.collection_hidden_title),
+                        title = stringResource(Res.string.vault_title),
                         onClick = { onOpenCollection(CollectionType.HIDDEN) }
                     )
                     HorizontalDivider(
@@ -407,7 +408,7 @@ fun SettingsScreen(
             }
 
             // 4. All Full Settings Sections Card
-            item(key = "all-settings-card") {
+            item(key = "all-settings-card", contentType = "card") {
                 MoreCard(padding = 0.dp) {
                     val visibleSections = SettingsSectionType.entries.filterNot { it in hiddenSections }
                     visibleSections.forEachIndexed { idx, section ->
@@ -433,10 +434,9 @@ private fun MoreCard(
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            0.75.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {

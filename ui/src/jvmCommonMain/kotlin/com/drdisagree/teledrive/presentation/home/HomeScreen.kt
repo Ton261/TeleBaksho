@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Upload
@@ -193,6 +194,8 @@ import com.drdisagree.teledrive.resources.home_transfer_history_subtitle
 import com.drdisagree.teledrive.resources.home_waiting_count
 import com.drdisagree.teledrive.resources.onboarding_sign_in_telegram
 import com.drdisagree.teledrive.resources.trash
+import com.drdisagree.teledrive.resources.vault_subtitle
+import com.drdisagree.teledrive.resources.vault_title
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -212,6 +215,7 @@ fun HomeScreen(
     onOpenTrash: () -> Unit,
     onOpenChannels: () -> Unit,
     onOpenCollection: (CollectionType) -> Unit,
+    onOpenVault: () -> Unit = { onOpenCollection(CollectionType.HIDDEN) },
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
     onOpenSignIn: () -> Unit = {},
@@ -362,7 +366,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // 1. Bold Editorial Greeting + subtle live status
-            item(key = "greeting") {
+            item(key = "greeting", contentType = "greeting") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -383,8 +387,8 @@ fun HomeScreen(
                                 shape = RoundedCornerShape(100),
                                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                 border = BorderStroke(
-                                    0.75.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                    0.85.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                                 )
                             ) {
                                 Row(
@@ -405,14 +409,13 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(6.dp))
 
-                    // 2. Full-width crisp white Search Pill
+                    // 2. Full-width warm off-white Search Pill
                     Surface(
                         shape = RoundedCornerShape(100),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        shadowElevation = 2.dp,
                         border = BorderStroke(
-                            0.75.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            0.85.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -446,13 +449,13 @@ fun HomeScreen(
 
             // 2.5 Guest Sign-In Card when exploring without Telegram account
             if (!state.isSignedIn && state.totalFiles == 0) {
-                item(key = "guest-sign-in") {
+                item(key = "guest-sign-in", contentType = "banner") {
                     GuestSignInCard(onSignIn = onOpenSignIn)
                 }
             }
 
             // 3. Signature Jet-Black Hero Storage Card with Cobalt Orb
-            item(key = "hero-card") {
+            item(key = "hero-card", contentType = "hero") {
                 TeleBakshoHeroCard(
                     state = state,
                     onUpload = onOpenFiles,
@@ -461,50 +464,43 @@ fun HomeScreen(
             }
 
             if (state.missingPermissions.isNotEmpty()) {
-                item(key = "permissions") {
-                    Column(Modifier.animateItem()) {
-                        PermissionWarningCard(
-                            missing = state.missingPermissions,
-                            onGrant = {
-                                permissionRequester.request(state.missingPermissions) {
-                                    viewModel.refreshPermissions()
-                                }
+                item(key = "permissions", contentType = "warning") {
+                    PermissionWarningCard(
+                        missing = state.missingPermissions,
+                        onGrant = {
+                            permissionRequester.request(state.missingPermissions) {
+                                viewModel.refreshPermissions()
                             }
-                        )
-                    }
+                        }
+                    )
                 }
             }
 
             // 4. Compact sleek Backup Status Pill Card
             if (capabilities.supportsAutoBackup) {
-                item(key = "backup") {
-                    Column(Modifier.animateItem()) {
-                        CompactBackupCard(
-                            state = state,
-                            scanning = scanning,
-                            onChooseFolders = onOpenBackupSettings,
-                            onScanNow = viewModel::scanNow,
-                            onBackUpPending = viewModel::backUpPending,
-                            onPause = viewModel::pauseBackup,
-                            onResume = viewModel::resumeBackup,
-                            onCancel = { confirmCancelBackup = it }
-                        )
-                    }
+                item(key = "backup", contentType = "backup") {
+                    CompactBackupCard(
+                        state = state,
+                        scanning = scanning,
+                        onChooseFolders = onOpenBackupSettings,
+                        onScanNow = viewModel::scanNow,
+                        onBackUpPending = viewModel::backUpPending,
+                        onPause = viewModel::pauseBackup,
+                        onResume = viewModel::resumeBackup,
+                        onCancel = { confirmCancelBackup = it }
+                    )
                 }
             }
 
             if (pendingSync.visible) {
-                item(key = "pending-sync") {
-                    Column(Modifier.animateItem()) {
-                        PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
-                    }
+                item(key = "pending-sync", contentType = "sync") {
+                    PendingSyncCard(pending = shownSync, onSyncNow = viewModel::syncNow)
                 }
             }
 
             // 5. Folders Section ("Folders N" + "See all ->") with dashed "+ New folder" card
-            item(key = "folders-section") {
+            item(key = "folders-section", contentType = "folders") {
                 Column(
-                    modifier = Modifier.animateItem(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
@@ -573,14 +569,19 @@ fun HomeScreen(
             }
 
             // 6. Full Telegram Chats / Groups / Channels Quick Access Card
-            item(key = "telegram-chats-card") {
+            item(key = "telegram-chats-card", contentType = "banner") {
                 TelegramChatsBannerCard(onClick = onOpenTelegramChats)
+            }
+
+            // 6.5 Password-Protected Private Vault Card
+            item(key = "private-vault-card", contentType = "banner") {
+                PrivateVaultBannerCard(onClick = onOpenVault)
             }
 
             // 7. Recent Files Strip
             if (state.showRecentSection && state.recentFiles.isNotEmpty()) {
-                item(key = "recent") {
-                    Column(Modifier.animateItem()) {
+                item(key = "recent", contentType = "recent") {
+                    Column {
                         SectionHeader(stringResource(Res.string.home_section_recent))
                         Spacer(Modifier.height(10.dp))
                         val recentState = rememberLazyListState()
@@ -594,14 +595,17 @@ fun HomeScreen(
                                 label = stringResource(Res.string.home_section_recent)
                             )
                         ) {
-                            itemsIndexed(state.recentFiles, key = { _, it -> it.id }) { index, file ->
+                            itemsIndexed(
+                                items = state.recentFiles,
+                                key = { _, it -> it.id },
+                                contentType = { _, _ -> "recent-file" }
+                            ) { index, file ->
                                 Surface(
                                     shape = RoundedCornerShape(18.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    shadowElevation = 2.dp,
                                     border = BorderStroke(
-                                        0.75.dp,
-                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                        0.85.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
                                     ),
                                     modifier = Modifier
                                         .keyboardCollectionItem(recentKeyboard, index)
@@ -645,8 +649,8 @@ fun HomeScreen(
 
             // 8. Storage Breakdown Card
             if (state.storage.isNotEmpty()) {
-                item(key = "storage") {
-                    Column(Modifier.animateItem()) {
+                item(key = "storage", contentType = "storage") {
+                    Column {
                         SectionHeader(stringResource(Res.string.home_section_storage))
                         Spacer(Modifier.height(10.dp))
                         StorageCard(
@@ -660,18 +664,16 @@ fun HomeScreen(
             }
 
             // 9. Library Quick Links
-            item(key = "collections") {
-                Column(Modifier.animateItem()) {
-                    CollectionLinks(
-                        showArchived = state.showArchivedSection,
-                        showHidden = state.showHiddenSection,
-                        activeTransferCount = state.activeTransferCount,
-                        offlineBytes = state.offlineBytes,
-                        onOpenCollection = onOpenCollection,
-                        onOpenTransfers = onOpenTransfers,
-                        onOpenTrash = onOpenTrash
-                    )
-                }
+            item(key = "collections", contentType = "library") {
+                CollectionLinks(
+                    showArchived = state.showArchivedSection,
+                    showHidden = state.showHiddenSection,
+                    activeTransferCount = state.activeTransferCount,
+                    offlineBytes = state.offlineBytes,
+                    onOpenCollection = onOpenCollection,
+                    onOpenTransfers = onOpenTransfers,
+                    onOpenTrash = onOpenTrash
+                )
             }
         }
     }
@@ -776,7 +778,7 @@ private fun TeleBakshoHeroCard(
             ) {
                 Surface(
                     shape = RoundedCornerShape(100),
-                    color = Color.White,
+                    color = Color(0xFFFAF8F3),
                     modifier = Modifier
                         .clip(RoundedCornerShape(100))
                         .clickable(role = Role.Button, onClick = onUpload)
@@ -835,7 +837,6 @@ private fun GuestSignInCard(onSignIn: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
             1.dp,
             TeleBakshoPalette.BrandBlue.copy(alpha = 0.35f)
@@ -897,10 +898,9 @@ private fun TelefyFolderCard(
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            0.75.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         ),
         modifier = Modifier
             .width(166.dp)
@@ -977,7 +977,10 @@ private fun DashedNewFolderCard(onClick: () -> Unit) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 2.dp,
+                border = BorderStroke(
+                    0.85.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                ),
                 modifier = Modifier.size(38.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -1013,10 +1016,9 @@ private fun TelegramChatsBannerCard(onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            0.75.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         ),
         modifier = Modifier
             .fillMaxWidth()
@@ -1069,6 +1071,66 @@ private fun TelegramChatsBannerCard(onClick: () -> Unit) {
     }
 }
 
+@Composable
+private fun PrivateVaultBannerCard(onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(TeleBakshoPalette.DeepNavy.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = TeleBakshoPalette.BrandBlue,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.vault_title),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(Res.string.vault_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CompactBackupCard(
@@ -1093,10 +1155,9 @@ private fun CompactBackupCard(
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            0.75.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1485,10 +1546,9 @@ private fun StorageCard(slices: List<StorageSlice>, modifier: Modifier = Modifie
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        shadowElevation = 2.dp,
         border = BorderStroke(
-            0.75.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+            0.85.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
         )
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
@@ -1546,11 +1606,15 @@ private fun StorageLegend(slices: List<StorageSlice>, totalBytes: Long) {
         }
     }
     val sizes = slices.map { Formatters.bytes(it.totalBytes) }
-    val percentWidth = with(density) {
-        percents.maxOf { measurer.measure(it, style).size.width }.toDp()
+    val percentWidth = remember(percents, style, density) {
+        with(density) {
+            percents.maxOf { measurer.measure(it, style).size.width }.toDp()
+        }
     }
-    val sizeWidth = with(density) {
-        sizes.maxOf { measurer.measure(it, style).size.width }.toDp()
+    val sizeWidth = remember(sizes, style, density) {
+        with(density) {
+            sizes.maxOf { measurer.measure(it, style).size.width }.toDp()
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {

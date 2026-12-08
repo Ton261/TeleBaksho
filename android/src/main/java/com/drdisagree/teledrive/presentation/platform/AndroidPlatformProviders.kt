@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import com.drdisagree.teledrive.BuildConfig
 import com.drdisagree.teledrive.R
 import com.drdisagree.teledrive.core.files.DocumentTreePaths
 import com.drdisagree.teledrive.core.files.StandardBackupFolder
+import com.drdisagree.teledrive.core.permissions.AppPermission
 import com.drdisagree.teledrive.core.permissions.manifestPermission
 import com.drdisagree.teledrive.core.permissions.openAllFilesAccess
 import com.drdisagree.teledrive.core.permissions.openAppSettings
@@ -162,15 +164,36 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     }
 
     val permissionCallback = remember { CallbackHolder<Unit>() }
+    var pendingSpecialPermissions by remember { mutableStateOf<List<AppPermission>>(emptyList()) }
+    var permissionLaunchedAtMs by remember { mutableLongStateOf(0L) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissionCallback.fire(Unit) }
+    ) { grants ->
+        val elapsed = System.currentTimeMillis() - permissionLaunchedAtMs
+        val anyDenied = grants.values.any { !it }
+        val special = pendingSpecialPermissions
+        pendingSpecialPermissions = emptyList()
+        when {
+            anyDenied && elapsed < 450L -> openAppSettings(context)
+            !anyDenied && AppPermission.ALL_FILES in special -> openAllFilesAccess(context)
+            !anyDenied && AppPermission.UNRESTRICTED_BATTERY in special -> openBatteryOptimization(context)
+        }
+        permissionCallback.fire(Unit)
+    }
     val permissionRequester = remember {
         PermissionRequester { permissions, onDone ->
-            val manifest = permissions.mapNotNull { it.manifestPermission }
+            val manifest = permissions.mapNotNull { it.manifestPermission }.distinct()
+            val special = permissions.filter { it.manifestPermission == null }
             if (manifest.isEmpty()) {
+                when {
+                    AppPermission.ALL_FILES in special -> openAllFilesAccess(context)
+                    AppPermission.UNRESTRICTED_BATTERY in special -> openBatteryOptimization(context)
+                    else -> openAppSettings(context)
+                }
                 onDone()
             } else {
+                pendingSpecialPermissions = special
+                permissionLaunchedAtMs = System.currentTimeMillis()
                 permissionCallback.arm { onDone() }
                 permissionLauncher.launch(manifest.toTypedArray())
             }

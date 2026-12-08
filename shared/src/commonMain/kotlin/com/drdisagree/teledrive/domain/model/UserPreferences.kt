@@ -25,6 +25,9 @@ data class UserPreferences(
     val encryptThumbnails: Boolean = false,
     val keyBackupCreated: Boolean = false,
     val folderOwnershipRepaired: Boolean = false,
+    val vaultPasswordHash: String = "",
+    val vaultPasswordSalt: String = "",
+    val vaultBiometricEnabled: Boolean = false,
 
     val theme: AppTheme = AppTheme.SYSTEM,
     val appStyle: AppStyle = AppStyle.PAPER,
