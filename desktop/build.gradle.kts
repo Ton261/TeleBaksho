@@ -79,27 +79,55 @@ if (System.getProperty("os.name").lowercase().contains("win")) {
         val readTimeoutMs = 120_000
         val retryBackoffMs = 5_000L
         val mirrors = listOf(
-            "https://download.videolan.org/pub/videolan/vlc/$vlcVersion/win64/$archiveName",
-            "https://get.videolan.org/vlc/$vlcVersion/win64/$archiveName"
+            "https://get.videolan.org/vlc/$vlcVersion/win64/$archiveName",
+            "https://ftp.osuosl.org/pub/videolan/vlc/$vlcVersion/win64/$archiveName",
+            "https://download.videolan.org/pub/videolan/vlc/$vlcVersion/win64/$archiveName"
         )
         outputs.file(zipFile)
         doLast {
             val target = zipFile.get().asFile
-            if (target.length() > 0) return@doLast
+            if (target.length() > 20L * 1024 * 1024) return@doLast
             target.parentFile.mkdirs()
+
+            fun openFollowingRedirects(startUrl: String): java.net.HttpURLConnection {
+                var current = startUrl
+                repeat(8) {
+                    val conn = (URI(current).toURL().openConnection() as java.net.HttpURLConnection).apply {
+                        instanceFollowRedirects = false
+                        connectTimeout = connectTimeoutMs
+                        readTimeout = readTimeoutMs
+                        setRequestProperty("User-Agent", "TeleBaksho-Build")
+                    }
+                    val code = conn.responseCode
+                    if (code in setOf(301, 302, 303, 307, 308)) {
+                        val loc = conn.getHeaderField("Location")
+                        conn.disconnect()
+                        if (loc.isNullOrBlank()) throw GradleException("Redirect without Location from $current")
+                        current = URI(current).resolve(loc).toString()
+                    } else {
+                        return conn
+                    }
+                }
+                throw GradleException("Too many redirects for $startUrl")
+            }
 
             var lastFailure: Exception? = null
             repeat(attempts) { attempt ->
                 for (mirror in mirrors) {
                     try {
-                        val connection = URI(mirror).toURL().openConnection().apply {
-                            connectTimeout = connectTimeoutMs
-                            readTimeout = readTimeoutMs
+                        val connection = openFollowingRedirects(mirror)
+                        try {
+                            if (connection.responseCode !in 200..299) {
+                                throw GradleException("HTTP ${connection.responseCode} from $mirror")
+                            }
+                            connection.inputStream.use { input ->
+                                target.outputStream().use { output -> input.copyTo(output) }
+                            }
+                        } finally {
+                            connection.disconnect()
                         }
-                        connection.getInputStream().use { input ->
-                            target.outputStream().use { output -> input.copyTo(output) }
-                        }
-                        if (target.length() > 0) return@doLast
+                        if (target.length() > 20L * 1024 * 1024) return@doLast
+                        target.delete()
                     } catch (e: Exception) {
                         lastFailure = e
                         logger.warn("VLC download from $mirror failed: ${e.message}")
