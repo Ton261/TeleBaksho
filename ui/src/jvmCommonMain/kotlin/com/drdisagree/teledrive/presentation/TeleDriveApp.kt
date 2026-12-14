@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -53,6 +55,7 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +71,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.about_update_now
+import com.drdisagree.teledrive.resources.about_update_title
 import com.drdisagree.teledrive.resources.home_library_photos
 import com.drdisagree.teledrive.resources.home_library_title
 import com.drdisagree.teledrive.resources.home_transfer_history
@@ -104,6 +109,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,10 +124,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.drdisagree.teledrive.core.common.NotificationDestinations
 import com.drdisagree.teledrive.core.files.PendingShare
+import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.applock.LockScreen
+import com.drdisagree.teledrive.presentation.components.AvailableUpdateController
+import com.drdisagree.teledrive.presentation.components.LocalAvailableUpdate
 import com.drdisagree.teledrive.presentation.components.LocalCompactLayout
 import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.SessionBrokenDialog
@@ -177,6 +186,7 @@ fun TeleDriveApp(
     }
 
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
+    val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
     val sessionBroken by viewModel.sessionBroken.collectAsStateWithLifecycle()
     val sessionRevoked by viewModel.sessionRevoked.collectAsStateWithLifecycle()
     val damagedUploadNames by viewModel.damagedUploadNames.collectAsStateWithLifecycle()
@@ -224,7 +234,11 @@ fun TeleDriveApp(
         CompositionLocalProvider(
             (LocalLocaleList as ProvidableCompositionLocal<LocaleList>) provides targetLocaleList,
             LocalCompactLayout provides state.compactLayout,
-            LocalFolderColors provides state.folderColors
+            LocalFolderColors provides state.folderColors,
+            LocalAvailableUpdate provides AvailableUpdateController(
+                release = availableUpdate,
+                onOpen = viewModel::showAvailableUpdate
+            )
         ) {
             when {
                 state.loading -> Box(
@@ -239,6 +253,9 @@ fun TeleDriveApp(
                     notificationDestination = notificationDestination,
                     onDestinationHandled = onDestinationHandled,
                     onUpdateRequested = { viewModel.checkForUpdate(force = true) },
+                    availableUpdate = availableUpdate,
+                    showMobileUpdateBanner = availableUpdate != null && pendingUpdate == null,
+                    onOpenUpdate = viewModel::showAvailableUpdate,
                     driveMissing = viewModel.driveMissing
                 )
             }
@@ -273,6 +290,9 @@ private fun MainScaffold(
     notificationDestination: String?,
     onDestinationHandled: () -> Unit,
     onUpdateRequested: () -> Unit,
+    availableUpdate: AppRelease?,
+    showMobileUpdateBanner: Boolean,
+    onOpenUpdate: () -> Unit,
     driveMissing: Flow<Unit>
 ) {
     val navController = rememberNavController()
@@ -366,6 +386,8 @@ private fun MainScaffold(
             if (useExpandedSidebar) {
                 DesktopNavigationSidebar(
                     currentDestination = currentDestination,
+                    availableUpdate = availableUpdate,
+                    onOpenUpdate = onOpenUpdate,
                     onNavigateTopLevel = { destination ->
                         if (currentDestination?.hasRoute(destination.route::class) != true) {
                             navigateTopLevel(navController, destination)
@@ -400,6 +422,27 @@ private fun MainScaffold(
                         )
                     }
                     Spacer(Modifier.weight(1f))
+                    if (availableUpdate != null) {
+                        NavigationRailItem(
+                            selected = false,
+                            onClick = onOpenUpdate,
+                            icon = {
+                                Icon(
+                                    Icons.Filled.Update,
+                                    contentDescription = stringResource(Res.string.about_update_now),
+                                    tint = TeleBakshoPalette.Cobalt
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(Res.string.about_update_now),
+                                    color = TeleBakshoPalette.Cobalt,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
                     NavigationRailItem(
                         selected = currentDestination?.hasRoute(Route.Settings::class) == true,
                         onClick = { navController.navigate(Route.Settings) { launchSingleTop = true } },
@@ -425,63 +468,89 @@ private fun MainScaffold(
             )
         }
     } else {
-        Box(
+        val showBannerNow = showMobileUpdateBanner &&
+            availableUpdate != null &&
+            onboardingComplete &&
+            currentDestination?.hasRoute(Route.Preview::class) != true
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .then(keyboardShortcutModifier)
         ) {
-            CompositionLocalProvider(
-                LocalBottomBarHeight provides BottomBarHeight
+            AnimatedVisibility(visible = showBannerNow) {
+                availableUpdate?.let { release ->
+                    UpdateAvailableBanner(
+                        release = release,
+                        onUpdateNow = onOpenUpdate
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
             ) {
-                AppNavHost(
-                    navController = navController,
-                    startDestination = startDestination,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            var navSlots by remember { mutableStateOf(emptyMap<Int, DpRect>()) }
-            val topLevelIndex = TopLevelDestination.entries.indexOfFirst { destination ->
-                currentDestination.belongsTo(destination, useRail)
-            }
-            var selectedNavIndex by remember { mutableIntStateOf(0) }
-            LaunchedEffect(topLevelIndex) {
-                if (topLevelIndex >= 0) selectedNavIndex = topLevelIndex
-            }
-            AnimatedVisibility(
-                visible = isTopLevel,
-                enter = slideInVertically(barSlideSpec()) { height -> height } +
-                        fadeIn(tween(BAR_SLIDE_MS)),
-                exit = slideOutVertically(barSlideSpec()) { height -> height } +
-                        fadeOut(tween(BAR_SLIDE_MS)),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter
+                CompositionLocalProvider(
+                    LocalBottomBarHeight provides BottomBarHeight
                 ) {
-                    Box(
+                    AppNavHost(
+                        navController = navController,
+                        startDestination = startDestination,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(96.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
-                                        MaterialTheme.colorScheme.background
-                                    )
-                                )
+                            .fillMaxSize()
+                            .then(
+                                if (showBannerNow) {
+                                    Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                                } else {
+                                    Modifier
+                                }
                             )
                     )
-                    FloatingNavigationBar(
-                        selectedIndex = selectedNavIndex,
-                        onNavigate = { navigateTopLevel(navController, it) },
-                        slots = navSlots,
-                        onSlotMeasured = { index, slot ->
-                            if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
-                        }
-                    )
+                }
+                var navSlots by remember { mutableStateOf(emptyMap<Int, DpRect>()) }
+                val topLevelIndex = TopLevelDestination.entries.indexOfFirst { destination ->
+                    currentDestination.belongsTo(destination, useRail)
+                }
+                var selectedNavIndex by remember { mutableIntStateOf(0) }
+                LaunchedEffect(topLevelIndex) {
+                    if (topLevelIndex >= 0) selectedNavIndex = topLevelIndex
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isTopLevel,
+                    enter = slideInVertically(barSlideSpec()) { height -> height } +
+                            fadeIn(tween(BAR_SLIDE_MS)),
+                    exit = slideOutVertically(barSlideSpec()) { height -> height } +
+                            fadeOut(tween(BAR_SLIDE_MS)),
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(96.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                                            MaterialTheme.colorScheme.background
+                                        )
+                                    )
+                                )
+                        )
+                        FloatingNavigationBar(
+                            selectedIndex = selectedNavIndex,
+                            onNavigate = { navigateTopLevel(navController, it) },
+                            slots = navSlots,
+                            onSlotMeasured = { index, slot ->
+                                if (navSlots[index] != slot) navSlots = navSlots + (index to slot)
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -708,6 +777,8 @@ private fun NavigationPillItem(
 @Composable
 private fun DesktopNavigationSidebar(
     currentDestination: NavDestination?,
+    availableUpdate: AppRelease?,
+    onOpenUpdate: () -> Unit,
     onNavigateTopLevel: (TopLevelDestination) -> Unit,
     onNavigateRoute: (Route) -> Unit
 ) {
@@ -823,6 +894,46 @@ private fun DesktopNavigationSidebar(
                 }
             }
 
+            if (availableUpdate != null) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = TeleBakshoPalette.Cobalt,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button, onClick = onOpenUpdate)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Update,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.about_update_title, availableUpdate.version),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(Res.string.about_update_now),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.88f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 8.dp),
@@ -890,6 +1001,65 @@ private fun SidebarNavRow(
             color = if (selected) activeFg else MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+private fun UpdateAvailableBanner(
+    release: AppRelease,
+    onUpdateNow: () -> Unit
+) {
+    Surface(
+        color = TeleBakshoPalette.Cobalt.copy(alpha = 0.12f),
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, TeleBakshoPalette.Cobalt.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onUpdateNow)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(TeleBakshoPalette.Cobalt),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Update,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+            Text(
+                text = stringResource(Res.string.about_update_title, release.version),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                shape = RoundedCornerShape(100),
+                color = TeleBakshoPalette.Cobalt
+            ) {
+                Text(
+                    text = stringResource(Res.string.about_update_now),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
     }
 }
 

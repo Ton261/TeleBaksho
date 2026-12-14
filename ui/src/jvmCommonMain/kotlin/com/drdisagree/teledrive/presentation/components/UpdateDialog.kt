@@ -18,8 +18,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +44,14 @@ import com.drdisagree.teledrive.resources.about_update_permission_hint
 import com.drdisagree.teledrive.resources.about_update_retry
 import com.drdisagree.teledrive.resources.about_update_title
 import org.jetbrains.compose.resources.stringResource
+
+@Immutable
+data class AvailableUpdateController(
+    val release: AppRelease? = null,
+    val onOpen: () -> Unit = {}
+)
+
+val LocalAvailableUpdate = staticCompositionLocalOf { AvailableUpdateController() }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

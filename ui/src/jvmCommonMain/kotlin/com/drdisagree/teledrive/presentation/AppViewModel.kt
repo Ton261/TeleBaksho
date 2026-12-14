@@ -69,6 +69,9 @@ class AppViewModel(
     private val _pendingUpdate = MutableStateFlow<AppRelease?>(null)
     val pendingUpdate: StateFlow<AppRelease?> = _pendingUpdate.asStateFlow()
 
+    private val _availableUpdate = MutableStateFlow<AppRelease?>(null)
+    val availableUpdate: StateFlow<AppRelease?> = _availableUpdate.asStateFlow()
+
     @Volatile
     private var driveReady = false
     private var following: Job? = null
@@ -190,10 +193,13 @@ class AppViewModel(
             when (val result = updateChecker.check()) {
                 UpdateCheckResult.Failed -> return@launch
                 UpdateCheckResult.UpToDate -> {
+                    _availableUpdate.value = null
+                    _pendingUpdate.value = null
                     settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
                 }
                 is UpdateCheckResult.Available -> {
                     val release = result.release
+                    _availableUpdate.value = release
                     settingsRepository.update { it.copy(lastUpdateCheckAt = System.currentTimeMillis()) }
                     if (force || release.version != prefs.skippedUpdateVersion) {
                         _pendingUpdate.value = release
@@ -221,11 +227,15 @@ class AppViewModel(
         _pendingUpdate.value = null
     }
 
+    fun showAvailableUpdate() {
+        _availableUpdate.value?.let { _pendingUpdate.value = it } ?: checkForUpdate(force = true)
+    }
+
     fun dismissDamagedUploads() = damagedUploads.dismiss()
 
     fun unlock() = appLockManager.unlock()
 
     private companion object {
-        const val UPDATE_CHECK_INTERVAL_MS = 15L * 60 * 1000
+        const val UPDATE_CHECK_INTERVAL_MS = 5L * 60 * 1000
     }
 }

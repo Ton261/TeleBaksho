@@ -35,18 +35,23 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,12 +69,24 @@ import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.collection.CollectionType
+import com.drdisagree.teledrive.presentation.common.CollectSnackbarMessages
+import com.drdisagree.teledrive.presentation.components.LocalAvailableUpdate
 import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
+import com.drdisagree.teledrive.presentation.components.UpdateDialog
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
+import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
+import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.about_check_updates
+import com.drdisagree.teledrive.resources.about_check_updates_summary
+import com.drdisagree.teledrive.resources.about_checking
+import com.drdisagree.teledrive.resources.about_section_updates
+import com.drdisagree.teledrive.resources.about_update_now
+import com.drdisagree.teledrive.resources.about_update_ready
+import com.drdisagree.teledrive.resources.about_version
 import com.drdisagree.teledrive.resources.collection_hidden_title
 import com.drdisagree.teledrive.resources.collection_offline_title
 import com.drdisagree.teledrive.resources.common_back
@@ -123,12 +140,19 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val availableUpdate = LocalAvailableUpdate.current
+    val urlOpener = LocalUrlOpener.current
+    val currentVersion = LocalAppVersion.current
+    val snackbarHostState = remember { SnackbarHostState() }
     val prefs = state.preferences
     val capabilities = LocalPlatformCapabilities.current
     val hiddenSections = buildSet {
         if (!capabilities.supportsAutoBackup) add(SettingsSectionType.BACKUP)
         if (!capabilities.requiresPermissions) add(SettingsSectionType.PERMISSIONS)
     }
+
+    CollectSnackbarMessages(viewModel.messages, snackbarHostState)
 
     val displayName = state.user?.let {
         listOf(it.firstName, it.lastName).filter(String::isNotBlank).joinToString(" ")
@@ -137,6 +161,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (onBack != null) {
                 TopAppBar(
@@ -275,6 +300,131 @@ fun SettingsScreen(
                                 ),
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 1.5 Dedicated App Updates Card (always visible with 1-tap Update Now / Check)
+            item(key = "updates-card", contentType = "card") {
+                val checking = updateState is UpdateState.Checking
+                val detectedRelease = (updateState as? UpdateState.Available)?.release
+                    ?: availableUpdate.release
+                val hasUpdate = detectedRelease != null
+                MoreCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (hasUpdate) TeleBakshoPalette.Cobalt
+                                    else MaterialTheme.colorScheme.primaryContainer
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Update,
+                                contentDescription = null,
+                                tint = if (hasUpdate) Color.White
+                                else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.about_section_updates),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(100),
+                                    color = if (hasUpdate) TeleBakshoPalette.Cobalt.copy(alpha = 0.14f)
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Text(
+                                        text = if (detectedRelease != null) "v${detectedRelease.version}"
+                                        else stringResource(Res.string.about_version, currentVersion),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (hasUpdate) TeleBakshoPalette.Cobalt
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = when {
+                                    checking -> stringResource(Res.string.about_checking)
+                                    detectedRelease != null -> stringResource(
+                                        Res.string.about_update_ready,
+                                        detectedRelease.version
+                                    )
+                                    else -> stringResource(Res.string.about_check_updates_summary)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hasUpdate) TeleBakshoPalette.Cobalt
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = if (hasUpdate) TeleBakshoPalette.Cobalt
+                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(100))
+                            .clickable(
+                                enabled = !checking,
+                                role = Role.Button,
+                                onClick = {
+                                    if (availableUpdate.release != null && updateState !is UpdateState.Available) {
+                                        availableUpdate.onOpen()
+                                    } else {
+                                        viewModel.checkForUpdates()
+                                    }
+                                }
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (checking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = if (hasUpdate) Color.White else MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Update,
+                                    contentDescription = null,
+                                    tint = if (hasUpdate) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = when {
+                                    checking -> stringResource(Res.string.about_checking)
+                                    hasUpdate -> stringResource(Res.string.about_update_now)
+                                    else -> stringResource(Res.string.about_check_updates)
+                                },
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (hasUpdate) Color.White else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -503,6 +653,15 @@ fun SettingsScreen(
             }
         }
         }
+    }
+
+    (updateState as? UpdateState.Available)?.let { available ->
+        UpdateDialog(
+            currentVersion = currentVersion,
+            onOpenUrl = urlOpener::open,
+            release = available.release,
+            onDismiss = viewModel::dismissUpdate
+        )
     }
 }
 
