@@ -132,9 +132,12 @@ import com.drdisagree.teledrive.presentation.applock.LockScreen
 import com.drdisagree.teledrive.presentation.components.AvailableUpdateController
 import com.drdisagree.teledrive.presentation.components.LocalAvailableUpdate
 import com.drdisagree.teledrive.presentation.components.LocalCompactLayout
+import com.drdisagree.teledrive.presentation.components.LocalCurrentUser
 import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.SessionBrokenDialog
 import com.drdisagree.teledrive.presentation.components.DamagedUploadsDialog
+import com.drdisagree.teledrive.presentation.components.TeleBakshoBrandLogo
+import com.drdisagree.teledrive.presentation.components.TelegramOwnerAvatar
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
 import com.drdisagree.teledrive.presentation.components.enterFromSideOnly
 import com.drdisagree.teledrive.presentation.navigation.AppNavHost
@@ -187,6 +190,7 @@ fun TeleDriveApp(
 
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
     val availableUpdate by viewModel.availableUpdate.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     val sessionBroken by viewModel.sessionBroken.collectAsStateWithLifecycle()
     val sessionRevoked by viewModel.sessionRevoked.collectAsStateWithLifecycle()
     val damagedUploadNames by viewModel.damagedUploadNames.collectAsStateWithLifecycle()
@@ -235,6 +239,7 @@ fun TeleDriveApp(
             (LocalLocaleList as ProvidableCompositionLocal<LocaleList>) provides targetLocaleList,
             LocalCompactLayout provides state.compactLayout,
             LocalFolderColors provides state.folderColors,
+            LocalCurrentUser provides currentUser,
             LocalAvailableUpdate provides AvailableUpdateController(
                 release = availableUpdate,
                 onOpen = viewModel::showAvailableUpdate
@@ -785,7 +790,6 @@ private fun DesktopNavigationSidebar(
     val isLight = MaterialTheme.colorScheme.background.red > 0.5f
     val activeBg = if (isLight) TeleBakshoPalette.JetBlack else Color(0xFFF4F1EA)
     val activeFg = if (isLight) Color.White else TeleBakshoPalette.JetBlack
-    val version = LocalAppVersion.current
 
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -798,38 +802,31 @@ private fun DesktopNavigationSidebar(
                 .fillMaxSize()
                 .padding(horizontal = 12.dp, vertical = 16.dp)
         ) {
-            // Brand header
+            // Brand header (clean logo + wordmark + owner Telegram avatar, no version clutter)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(TeleBakshoPalette.Cobalt),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
+                TeleBakshoBrandLogo(size = 36.dp)
                 Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "TeleBaksho",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "v$version · Desktop",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "TeleBaksho",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.2).sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                TelegramOwnerAvatar(
+                    size = 34.dp,
+                    showOnlineDot = true,
+                    onClick = { onNavigateRoute(Route.Settings) }
+                )
             }
 
             Spacer(Modifier.height(14.dp))

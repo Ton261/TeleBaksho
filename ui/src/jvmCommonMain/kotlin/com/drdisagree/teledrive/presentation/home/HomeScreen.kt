@@ -131,8 +131,11 @@ import com.drdisagree.teledrive.presentation.components.FileThumbnail
 import com.drdisagree.teledrive.presentation.components.GroupedList
 import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.PermissionWarningCard
+import com.drdisagree.teledrive.presentation.components.LocalCurrentUser
 import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
+import com.drdisagree.teledrive.presentation.components.TelegramOwnerAvatar
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.components.rememberWindowWidthDp
 import com.drdisagree.teledrive.presentation.components.chartColor
 import com.drdisagree.teledrive.presentation.components.contentsLabel
@@ -370,12 +373,16 @@ fun HomeScreen(
     CollectSnackbarMessages(viewModel.messages, snackbarHostState)
 
     val telegramClient = koinInject<TelegramClient>()
+    val currentUser = LocalCurrentUser.current
     val deviceStorageReader = LocalDeviceStorageReader.current
     var userFirstName by remember { mutableStateOf<String?>(null) }
     var deviceStorage by remember { mutableStateOf<DeviceStorageSummary?>(null) }
 
-    LaunchedEffect(state.isSignedIn) {
-        if (state.isSignedIn) {
+    LaunchedEffect(state.isSignedIn, currentUser) {
+        val cachedName = currentUser?.firstName?.takeIf { it.isNotBlank() }
+        if (cachedName != null) {
+            userFirstName = cachedName
+        } else if (state.isSignedIn) {
             userFirstName = runCatching {
                 telegramClient.getCurrentUser().firstName.takeIf { it.isNotBlank() }
             }.getOrNull()
@@ -418,7 +425,9 @@ fun HomeScreen(
             return@ResponsiveScreenContainer
         }
 
+        val smoothFling = rememberSmoothFlingBehavior()
         LazyColumn(
+            flingBehavior = smoothFling,
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding(),
@@ -495,37 +504,15 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Telefy-style circular Profile Avatar with green online status dot -> Settings
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(TeleBakshoPalette.JetBlack)
-                                    .clickable(role = Role.Button, onClick = onOpenSettings),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = avatarLetter,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    color = Color.White
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .size(12.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (state.offline) Color(0xFF94A3B8) else TeleBakshoPalette.Emerald
-                                        )
-                                        .border(
-                                            2.dp,
-                                            MaterialTheme.colorScheme.background,
-                                            CircleShape
-                                        )
-                                )
-                            }
+                            // Telegram-style circular Owner Profile Picture with emerald online status dot -> Settings
+                            TelegramOwnerAvatar(
+                                user = currentUser,
+                                fallbackLetter = avatarLetter,
+                                size = 44.dp,
+                                showOnlineDot = true,
+                                isOnline = !state.offline,
+                                onClick = onOpenSettings
+                            )
                         }
                     }
 

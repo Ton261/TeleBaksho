@@ -152,6 +152,7 @@ import com.drdisagree.teledrive.presentation.components.pointerSelection
 import com.drdisagree.teledrive.presentation.components.rememberDragSelect
 import com.drdisagree.teledrive.presentation.components.rememberKeyboardCollection
 import com.drdisagree.teledrive.presentation.components.rememberPointerItems
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.components.rememberToolbarLift
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
 import com.drdisagree.teledrive.presentation.components.skeleton.GridItemSkeleton
@@ -1076,8 +1077,8 @@ fun GalleryScreen(
                     ): Offset {
                         if (!mediaScrolls) return Offset.Zero
                         when {
-                            available.y < -TAB_SCROLL_THRESHOLD -> tabsVisible = false
-                            available.y > TAB_SCROLL_THRESHOLD -> tabsVisible = true
+                            available.y < -TAB_SCROLL_THRESHOLD -> if (tabsVisible) tabsVisible = false
+                            available.y > TAB_SCROLL_THRESHOLD -> if (!tabsVisible) tabsVisible = true
                         }
                         return Offset.Zero
                     }
@@ -1336,8 +1337,11 @@ fun GalleryScreen(
                         )
 
                         state.viewMode == ViewMode.LIST -> Box(Modifier.fillMaxSize()) {
+                            val shimmerBrush = rememberShimmerBrush()
+                            val smoothFling = rememberSmoothFlingBehavior()
                             LazyColumn(
                                 state = mediaListState,
+                                flingBehavior = smoothFling,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .keyboardCollection(
@@ -1368,8 +1372,7 @@ fun GalleryScreen(
                                 ) { index ->
                                     when (val item = media[index]) {
                                         is GalleryListItem.DayHeader -> DayHeaderRow(
-                                            dayStartMillis = item.dayStartMillis,
-                                            modifier = Modifier.animateItem()
+                                            dayStartMillis = item.dayStartMillis
                                         )
 
                                         is GalleryListItem.Media -> {
@@ -1393,11 +1396,10 @@ fun GalleryScreen(
                                                 modifier = Modifier
                                                     .then(pointerItem(index))
                                                     .keyboardCollectionItem(listKeyboard, index)
-                                                    .animateItem()
                                             )
                                         }
 
-                                        null -> ListItemSkeleton(rememberShimmerBrush())
+                                        null -> ListItemSkeleton(shimmerBrush)
                                     }
                                 }
                             }
@@ -1416,9 +1418,12 @@ fun GalleryScreen(
                         }
 
                         else -> Box(Modifier.fillMaxSize()) {
+                            val shimmerBrush = rememberShimmerBrush()
+                            val smoothFling = rememberSmoothFlingBehavior()
                             LazyVerticalGrid(
                                 state = mediaGridState,
                                 columns = GridCells.Fixed(state.gridSize),
+                                flingBehavior = smoothFling,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .keyboardCollection(
@@ -1458,8 +1463,7 @@ fun GalleryScreen(
                                 ) { index ->
                                     when (val item = media[index]) {
                                         is GalleryListItem.DayHeader -> DayHeaderRow(
-                                            dayStartMillis = item.dayStartMillis,
-                                            modifier = Modifier.animateItem()
+                                            dayStartMillis = item.dayStartMillis
                                         )
 
                                         is GalleryListItem.Media -> {
@@ -1481,11 +1485,10 @@ fun GalleryScreen(
                                                 modifier = Modifier
                                                     .then(pointerItem(index))
                                                     .keyboardCollectionItem(gridKeyboard, index)
-                                                    .animateItem()
                                             )
                                         }
 
-                                        null -> GridItemSkeleton(rememberShimmerBrush(), compact = true)
+                                        null -> GridItemSkeleton(shimmerBrush, compact = true)
                                     }
                                 }
                             }

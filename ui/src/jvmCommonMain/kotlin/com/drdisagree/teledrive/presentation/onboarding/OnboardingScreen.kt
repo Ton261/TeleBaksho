@@ -136,6 +136,7 @@ import com.drdisagree.teledrive.presentation.common.resolve
 import com.drdisagree.teledrive.presentation.components.ChannelAvatar
 import com.drdisagree.teledrive.presentation.components.FocusRingHost
 import com.drdisagree.teledrive.presentation.components.QrCode
+import com.drdisagree.teledrive.presentation.components.TeleBakshoBrandLogo
 import com.drdisagree.teledrive.presentation.components.dpadExit
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
@@ -554,20 +555,7 @@ private fun StepHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(TeleBakshoPalette.BrandBlue),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                TeleBakshoBrandLogo(size = 36.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(Res.string.app_name),

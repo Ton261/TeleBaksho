@@ -106,6 +106,7 @@ import com.drdisagree.teledrive.domain.repository.TransferRepository
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
 import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceFileBrowser
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
@@ -657,8 +658,10 @@ fun LocalFilesScreen(
                 }
 
                 gridView -> {
+                    val smoothFling = rememberSmoothFlingBehavior()
                     LazyVerticalGrid(
                         columns = GridCells.Adaptive(minSize = 112.dp),
+                        flingBehavior = smoothFling,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -669,7 +672,11 @@ fun LocalFilesScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(displayedEntries, key = { it.path }) { entry ->
+                        items(
+                            items = displayedEntries,
+                            key = { it.path },
+                            contentType = { if (it.isDirectory) "dir" else "file" }
+                        ) { entry ->
                             LocalEntryGridCard(
                                 entry = entry,
                                 selected = entry.path in selectedPaths,
@@ -695,7 +702,9 @@ fun LocalFilesScreen(
                 }
 
                 else -> {
+                    val smoothFling = rememberSmoothFlingBehavior()
                     LazyColumn(
+                        flingBehavior = smoothFling,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -705,7 +714,11 @@ fun LocalFilesScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(displayedEntries, key = { it.path }) { entry ->
+                        items(
+                            items = displayedEntries,
+                            key = { it.path },
+                            contentType = { if (it.isDirectory) "dir" else "file" }
+                        ) { entry ->
                             LocalEntryListRow(
                                 entry = entry,
                                 selected = entry.path in selectedPaths,
@@ -922,7 +935,6 @@ private fun LocalEntryListRow(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Row(
@@ -958,7 +970,8 @@ private fun LocalEntryListRow(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (menuOpen) {
+                DropdownMenu(expanded = true, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.local_files_open)) },
                         leadingIcon = { Icon(Icons.Filled.OpenInNew, contentDescription = null) },
@@ -1031,6 +1044,7 @@ private fun LocalEntryListRow(
                         }
                     )
                 }
+                }
             }
         }
     }
@@ -1057,7 +1071,6 @@ private fun LocalEntryGridCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Column(modifier = Modifier.padding(10.dp)) {

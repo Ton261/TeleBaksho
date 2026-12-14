@@ -379,7 +379,8 @@ class TdLibTelegramClient(
     }
 
     override suspend fun getCurrentUser(): TelegramUser {
-        val user = send(TdApi.GetMe())
+        val user = send<TdApi.User>(TdApi.GetMe())
+        val photoPath = resolveUserProfilePhoto(user.profilePhoto)
         return TelegramUser(
             id = user.id,
             firstName = user.firstName,
@@ -387,8 +388,28 @@ class TdLibTelegramClient(
             username = user.usernames?.editableUsername?.takeIf { it.isNotEmpty() }
                 ?: user.usernames?.activeUsernames?.firstOrNull(),
             phoneNumber = user.phoneNumber,
-            isPremium = user.isPremium
+            isPremium = user.isPremium,
+            profilePhotoPath = photoPath
         )
+    }
+
+    private suspend fun resolveUserProfilePhoto(profilePhoto: TdApi.ProfilePhoto?): String? {
+        if (profilePhoto == null) return null
+        profilePhoto.big?.local?.path
+            ?.takeIf { it.isNotEmpty() && File(it).exists() }
+            ?.let { return it }
+        val small = profilePhoto.small ?: profilePhoto.big ?: return null
+        small.local?.path
+            ?.takeIf { it.isNotEmpty() && File(it).exists() }
+            ?.let { return it }
+        return runCatching {
+            withTimeoutOrNull(4_000L) {
+                val downloaded = send<TdApi.File>(
+                    TdApi.DownloadFile(small.id, PHOTO_PRIORITY, 0, 0, true)
+                )
+                downloaded.local?.path?.takeIf { it.isNotEmpty() && File(it).exists() }
+            }
+        }.getOrNull()
     }
 
     private val storageChatMutex = Mutex()

@@ -64,6 +64,7 @@ import com.drdisagree.teledrive.presentation.components.liftedTopAppBarColors
 import com.drdisagree.teledrive.presentation.components.pointerBackground
 import com.drdisagree.teledrive.presentation.components.rememberKeyboardCollection
 import com.drdisagree.teledrive.presentation.components.rememberPointerItems
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.components.rememberToolbarLift
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
@@ -298,6 +299,7 @@ fun SearchScreen(
 
                     else -> LazyColumn(
                         state = listState,
+                        flingBehavior = rememberSmoothFlingBehavior(),
                         modifier = Modifier
                             .fillMaxSize()
                             .keyboardCollection(
@@ -320,31 +322,36 @@ fun SearchScreen(
                         )
                     ) {
                         if (state.folders.isNotEmpty()) {
-                            item(key = "folders_header") {
+                            item(key = "folders_header", contentType = "header") {
                                 SearchSectionHeader(
-                                    title = stringResource(Res.string.search_section_folders),
-                                    modifier = Modifier.animateItem()
+                                    title = stringResource(Res.string.search_section_folders)
                                 )
                             }
-                            itemsIndexed(state.folders, key = { _, it -> "folder_${it.id}" }) { index, folder ->
+                            itemsIndexed(
+                                items = state.folders,
+                                key = { _, it -> "folder_${it.id}" },
+                                contentType = { _, _ -> "folder" }
+                            ) { index, folder ->
                                 FolderRow(
                                     folder = folder,
                                     onClick = { onOpenFolder(folder.id, null) },
                                     modifier = Modifier
                                         .keyboardCollectionItem(keyboard, folderStart + index, index)
-                                        .animateItem()
                                 )
                             }
                             if (state.results.isNotEmpty()) {
-                                item(key = "files_header") {
+                                item(key = "files_header", contentType = "header") {
                                     SearchSectionHeader(
-                                        title = stringResource(Res.string.search_section_files),
-                                        modifier = Modifier.animateItem()
+                                        title = stringResource(Res.string.search_section_files)
                                     )
                                 }
                             }
                         }
-                        itemsIndexed(state.results, key = { _, it -> it.id }) { index, file ->
+                        itemsIndexed(
+                            items = state.results,
+                            key = { _, it -> it.id },
+                            contentType = { _, _ -> "file" }
+                        ) { index, file ->
                             FileListItem(
                                 file = file,
                                 selected = file.id in state.selection,
@@ -375,7 +382,6 @@ fun SearchScreen(
                                         fileStart + index,
                                         state.folders.size + index
                                     )
-                                    .animateItem()
                             )
                         }
                     }

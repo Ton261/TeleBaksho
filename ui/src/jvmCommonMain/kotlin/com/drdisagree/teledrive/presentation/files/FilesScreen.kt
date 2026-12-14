@@ -167,6 +167,7 @@ import com.drdisagree.teledrive.presentation.components.pointerBackground
 import com.drdisagree.teledrive.presentation.components.rememberDragSelect
 import com.drdisagree.teledrive.presentation.components.rememberKeyboardCollection
 import com.drdisagree.teledrive.presentation.components.rememberPointerItems
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.components.rememberToolbarLift
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
 import com.drdisagree.teledrive.presentation.components.skeleton.GridItemSkeleton
@@ -527,8 +528,8 @@ fun FilesScreen(
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (!listScrolls) return Offset.Zero
                 when {
-                    available.y < -FAB_SCROLL_THRESHOLD -> fabVisible = false
-                    available.y > FAB_SCROLL_THRESHOLD -> fabVisible = true
+                    available.y < -FAB_SCROLL_THRESHOLD -> if (fabVisible) fabVisible = false
+                    available.y > FAB_SCROLL_THRESHOLD -> if (!fabVisible) fabVisible = true
                 }
                 return Offset.Zero
             }
@@ -1465,10 +1466,13 @@ private fun FilesContent(
         },
         onEnd = viewModel::endRangeSelection
     )
+    val shimmerBrush = rememberShimmerBrush()
+    val smoothFling = rememberSmoothFlingBehavior()
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columns),
+            flingBehavior = smoothFling,
             modifier = Modifier
                 .fillMaxSize()
                 .keyboardCollection(
@@ -1497,6 +1501,7 @@ private fun FilesContent(
             items(
                 count = state.folders.size,
                 key = { "folder-${state.folders[it].id}" },
+                contentType = { if (state.viewMode == ViewMode.GRID) "folder-grid" else "folder-list" },
                 span = {
                     if (state.viewMode == ViewMode.GRID) GridItemSpan(1)
                     else GridItemSpan(maxLineSpan)
@@ -1520,7 +1525,6 @@ private fun FilesContent(
                         modifier = Modifier
                             .then(pointerItem(index))
                             .keyboardCollectionItem(keyboard, index)
-                            .animateItem()
                     )
                 } else {
                     FolderRow(
@@ -1538,21 +1542,21 @@ private fun FilesContent(
                         modifier = Modifier
                             .then(pointerItem(index))
                             .keyboardCollectionItem(keyboard, index)
-                            .animateItem()
                     )
                 }
             }
 
             items(
                 count = files.itemCount,
-                key = files.itemKey { "file-${it.id}" }
+                key = files.itemKey { "file-${it.id}" },
+                contentType = { if (state.viewMode == ViewMode.GRID) "file-grid" else "file-list" }
             ) { index ->
                 val file = files[index]
                 if (file == null) {
                     if (state.viewMode == ViewMode.GRID) {
-                        GridItemSkeleton(rememberShimmerBrush())
+                        GridItemSkeleton(shimmerBrush)
                     } else {
-                        ListItemSkeleton(rememberShimmerBrush())
+                        ListItemSkeleton(shimmerBrush)
                     }
                     return@items
                 }
@@ -1575,7 +1579,6 @@ private fun FilesContent(
                         modifier = Modifier
                             .then(pointerItem(state.folders.size + index))
                             .keyboardCollectionItem(keyboard, state.folders.size + index)
-                            .animateItem()
                             .focusHighlight(highlighted)
                     )
                 } else {
@@ -1595,7 +1598,6 @@ private fun FilesContent(
                         modifier = Modifier
                             .then(pointerItem(state.folders.size + index))
                             .keyboardCollectionItem(keyboard, state.folders.size + index)
-                            .animateItem()
                             .focusHighlight(highlighted)
                     )
                 }

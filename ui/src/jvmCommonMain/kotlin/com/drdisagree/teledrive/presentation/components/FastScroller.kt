@@ -30,7 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -105,7 +105,7 @@ private fun FastScroller(
     val scrollable by remember(target) {
         derivedStateOf { target.canScrollForward || target.canScrollBackward }
     }
-    val progress by remember(target) {
+    val progressState = remember(target) {
         derivedStateOf {
             when {
                 !target.canScrollBackward -> 0f
@@ -123,8 +123,7 @@ private fun FastScroller(
             shown = false
         }
     }
-    val alpha by animateFloatAsState(if (shown && scrollable) 1f else 0f, label = "scroller")
-    val active = alpha > 0f
+    val alphaState = animateFloatAsState(if (shown && scrollable) 1f else 0f, label = "scroller")
 
     val travel = (trackPx - thumbPx).coerceAtLeast(1f)
     val moveTo by rememberUpdatedState { y: Float ->
@@ -138,7 +137,6 @@ private fun FastScroller(
         Unit
     }
     val trackWidth = if (alwaysVisible) FastScrollerGutter else TOUCH_TRACK_WIDTH
-    val position = if (dragging) dragFraction else progress
     val bubble = if (dragging && label != null) {
         geometry?.let { current ->
             val pixel = dragFraction * (current.maxScroll + target.viewport - target.padding)
@@ -166,22 +164,28 @@ private fun FastScroller(
                 trackWidthPx = it.width
             }
             .then(
-                if (active) {
+                if (scrollable) {
                     Modifier
                         .pointerInput(Unit) {
-                            detectTapGestures { offset -> moveTo(offset.y) }
+                            detectTapGestures { offset ->
+                                if (alphaState.value > 0f) moveTo(offset.y)
+                            }
                         }
                         .pointerInput(Unit) {
                             detectVerticalDragGestures(
                                 onDragStart = { offset ->
-                                    dragging = true
-                                    moveTo(offset.y)
+                                    if (alphaState.value > 0f) {
+                                        dragging = true
+                                        moveTo(offset.y)
+                                    }
                                 },
                                 onDragEnd = { dragging = false },
                                 onDragCancel = { dragging = false },
                                 onVerticalDrag = { change, _ ->
-                                    change.consume()
-                                    moveTo(change.position.y)
+                                    if (dragging) {
+                                        change.consume()
+                                        moveTo(change.position.y)
+                                    }
                                 }
                             )
                         }
@@ -193,13 +197,16 @@ private fun FastScroller(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .offset { IntOffset(0, (position * travel).roundToInt()) }
+                .offset {
+                    val pos = if (dragging) dragFraction else progressState.value
+                    IntOffset(0, (pos * travel).roundToInt())
+                }
                 .padding(end = THUMB_END_PADDING)
                 .size(
                     width = if (dragging) THUMB_WIDTH_ACTIVE else THUMB_WIDTH,
                     height = THUMB_HEIGHT
                 )
-                .alpha(alpha)
+                .graphicsLayer { alpha = alphaState.value }
                 .background(
                     color = if (dragging) {
                         MaterialTheme.colorScheme.primary
@@ -217,9 +224,10 @@ private fun FastScroller(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset {
+                        val pos = if (dragging) dragFraction else progressState.value
                         IntOffset(
                             -(trackWidthPx + bubbleGapPx).roundToInt(),
-                            (position * travel).roundToInt()
+                            (pos * travel).roundToInt()
                         )
                     }
                     .wrapContentSize(align = Alignment.TopEnd, unbounded = true)

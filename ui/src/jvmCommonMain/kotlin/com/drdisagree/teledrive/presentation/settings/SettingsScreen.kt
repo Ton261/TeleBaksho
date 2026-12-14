@@ -71,9 +71,12 @@ import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.collection.CollectionType
 import com.drdisagree.teledrive.presentation.common.CollectSnackbarMessages
 import com.drdisagree.teledrive.presentation.components.LocalAvailableUpdate
+import com.drdisagree.teledrive.presentation.components.LocalCurrentUser
 import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
+import com.drdisagree.teledrive.presentation.components.TelegramOwnerAvatar
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
+import com.drdisagree.teledrive.presentation.components.rememberSmoothFlingBehavior
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
@@ -142,6 +145,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val availableUpdate = LocalAvailableUpdate.current
+    val ownerUser = state.user ?: LocalCurrentUser.current
     val urlOpener = LocalUrlOpener.current
     val currentVersion = LocalAppVersion.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -192,7 +196,9 @@ fun SettingsScreen(
         }
     ) { padding ->
         ResponsiveScreenContainer(maxWidth = 920.dp) {
+        val smoothFling = rememberSmoothFlingBehavior()
         LazyColumn(
+            flingBehavior = smoothFling,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 18.dp,
@@ -220,23 +226,17 @@ fun SettingsScreen(
                 }
             }
 
-            // 1. Account & Drives Card (matching Telefy's clean top account card)
+            // 1. Account & Drives Card (with Telegram-style Owner Profile Picture)
             item(key = "account-card", contentType = "card") {
                 MoreCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(TeleBakshoPalette.DeepNavy),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = avatarLetter.uppercase(),
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
-                            )
-                        }
+                        TelegramOwnerAvatar(
+                            user = ownerUser,
+                            fallbackLetter = avatarLetter,
+                            size = 54.dp,
+                            showOnlineDot = true,
+                            isOnline = state.connection == TelegramConnectionState.READY
+                        )
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -345,19 +345,18 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                Surface(
-                                    shape = RoundedCornerShape(100),
-                                    color = if (hasUpdate) TeleBakshoPalette.Cobalt.copy(alpha = 0.14f)
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh
-                                ) {
-                                    Text(
-                                        text = if (detectedRelease != null) "v${detectedRelease.version}"
-                                        else stringResource(Res.string.about_version, currentVersion),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = if (hasUpdate) TeleBakshoPalette.Cobalt
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                    )
+                                if (detectedRelease != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(100),
+                                        color = TeleBakshoPalette.Cobalt.copy(alpha = 0.14f)
+                                    ) {
+                                        Text(
+                                            text = "v${detectedRelease.version}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TeleBakshoPalette.Cobalt,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
                                 }
                             }
                             Text(

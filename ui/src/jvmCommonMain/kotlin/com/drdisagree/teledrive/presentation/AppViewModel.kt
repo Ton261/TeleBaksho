@@ -9,6 +9,7 @@ import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.domain.model.UserPreferences
 import java.io.File
 import com.drdisagree.teledrive.core.telegram.TelegramAuthState
+import com.drdisagree.teledrive.core.telegram.TelegramUser
 import com.drdisagree.teledrive.core.transfer.DamagedUploads
 import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.core.update.UpdateCheckResult
@@ -72,6 +73,9 @@ class AppViewModel(
     private val _availableUpdate = MutableStateFlow<AppRelease?>(null)
     val availableUpdate: StateFlow<AppRelease?> = _availableUpdate.asStateFlow()
 
+    private val _currentUser = MutableStateFlow<TelegramUser?>(null)
+    val currentUser: StateFlow<TelegramUser?> = _currentUser.asStateFlow()
+
     @Volatile
     private var driveReady = false
     private var following: Job? = null
@@ -117,6 +121,17 @@ class AppViewModel(
             .filter { it }
             .onEach { _sessionRevoked.value = true }
             .launchIn(viewModelScope)
+        telegramAuthRepository.authState
+            .map { it == TelegramAuthState.Ready }
+            .distinctUntilChanged()
+            .onEach { ready ->
+                if (ready) {
+                    refreshCurrentUser()
+                } else {
+                    _currentUser.value = null
+                }
+            }
+            .launchIn(viewModelScope)
         combine(
             telegramAuthRepository.authState.map { it == TelegramAuthState.Ready },
             uiState.map { it.onboardingComplete }
@@ -161,9 +176,23 @@ class AppViewModel(
     fun onAppStarted() {
         viewModelScope.launch { appLockManager.onAppStarted() }
         checkForUpdate()
+        if (_currentUser.value?.profilePhotoPath == null &&
+            telegramAuthRepository.authState.value == TelegramAuthState.Ready
+        ) {
+            refreshCurrentUser()
+        }
         if (driveReady) {
             viewModelScope.launch { syncRepository.catchUpWithRemote() }
             startFollowing()
+        }
+    }
+
+    private fun refreshCurrentUser() {
+        viewModelScope.launch {
+            val result = telegramAuthRepository.getCurrentUser()
+            if (result is AppResult.Success) {
+                _currentUser.value = result.value
+            }
         }
     }
 
@@ -220,6 +249,7 @@ class AppViewModel(
             }
             _sessionBroken.value = false
             _sessionRevoked.value = false
+            _currentUser.value = null
         }
     }
 
