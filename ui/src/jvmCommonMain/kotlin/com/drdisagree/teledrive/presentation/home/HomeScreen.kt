@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
@@ -43,7 +44,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -55,6 +58,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -95,6 +99,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramConnectionState
 import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.BackupHold
@@ -123,6 +128,8 @@ import com.drdisagree.teledrive.presentation.components.keyboardCollectionItem
 import com.drdisagree.teledrive.presentation.components.label
 import com.drdisagree.teledrive.presentation.components.rememberKeyboardCollection
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
+import com.drdisagree.teledrive.presentation.platform.DeviceStorageSummary
+import com.drdisagree.teledrive.presentation.platform.LocalDeviceStorageReader
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
@@ -192,10 +199,19 @@ import com.drdisagree.teledrive.resources.home_sync_now
 import com.drdisagree.teledrive.resources.home_transfer_history
 import com.drdisagree.teledrive.resources.home_transfer_history_subtitle
 import com.drdisagree.teledrive.resources.home_waiting_count
+import com.drdisagree.teledrive.resources.home_on_this_device
+import com.drdisagree.teledrive.resources.home_phone_storage
+import com.drdisagree.teledrive.resources.music_subtitle
+import com.drdisagree.teledrive.resources.music_title
 import com.drdisagree.teledrive.resources.onboarding_sign_in_telegram
+import com.drdisagree.teledrive.resources.tools_subtitle
+import com.drdisagree.teledrive.resources.tools_title
 import com.drdisagree.teledrive.resources.trash
 import com.drdisagree.teledrive.resources.vault_subtitle
 import com.drdisagree.teledrive.resources.vault_title
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -216,6 +232,8 @@ fun HomeScreen(
     onOpenChannels: () -> Unit,
     onOpenCollection: (CollectionType) -> Unit,
     onOpenVault: () -> Unit = { onOpenCollection(CollectionType.HIDDEN) },
+    onOpenTools: () -> Unit = {},
+    onOpenMusic: () -> Unit = {},
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
     onOpenSignIn: () -> Unit = {},
@@ -321,7 +339,27 @@ fun HomeScreen(
     lastConnectionStatus = status ?: lastConnectionStatus
     CollectSnackbarMessages(viewModel.messages, snackbarHostState)
 
-    val avatarLetter = state.activeChannel?.displayName?.firstOrNull()?.toString() ?: "T"
+    val telegramClient = koinInject<TelegramClient>()
+    val deviceStorageReader = LocalDeviceStorageReader.current
+    var userFirstName by remember { mutableStateOf<String?>(null) }
+    var deviceStorage by remember { mutableStateOf<DeviceStorageSummary?>(null) }
+
+    LaunchedEffect(state.isSignedIn) {
+        if (state.isSignedIn) {
+            userFirstName = runCatching {
+                telegramClient.getCurrentUser().firstName.takeIf { it.isNotBlank() }
+            }.getOrNull()
+        } else {
+            userFirstName = null
+        }
+    }
+    LaunchedEffect(Unit) {
+        deviceStorage = withContext(Dispatchers.IO) { deviceStorageReader.read() }
+    }
+
+    val avatarLetter = userFirstName?.firstOrNull()?.uppercase()
+        ?: state.activeChannel?.displayName?.firstOrNull()?.uppercase()
+        ?: "T"
     val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val greeting = when {
         hour < 12 -> stringResource(Res.string.dashboard_greeting_morning)
@@ -373,14 +411,34 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "$greeting.",
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 30.sp
-                            ),
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            if (!userFirstName.isNullOrBlank()) {
+                                Text(
+                                    text = greeting,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = userFirstName.orEmpty(),
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 30.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Text(
+                                    text = "$greeting.",
+                                    style = MaterialTheme.typography.displaySmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 30.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                            }
+                        }
                         val shown = status ?: lastConnectionStatus
                         if (shown != null) {
                             Surface(
@@ -659,6 +717,186 @@ fun HomeScreen(
                                 enabled = LocalPlatformCapabilities.current.usesRemoteControl
                             )
                         )
+                    }
+                }
+            }
+
+            // 8.5 Tools & Music Quick Cards + On This Device Phone Storage
+            item(key = "tools-music-shortcuts", contentType = "shortcuts") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(
+                                0.85.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable(role = Role.Button, onClick = onOpenMusic)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(TeleBakshoPalette.BrandBlue.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MusicNote,
+                                        contentDescription = null,
+                                        tint = TeleBakshoPalette.BrandBlue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(Res.string.music_title),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.music_subtitle),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(
+                                0.85.dp,
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable(role = Role.Button, onClick = onOpenTools)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(TeleBakshoPalette.HeroBlack.copy(alpha = 0.1f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Build,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(Res.string.tools_title),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.tools_subtitle),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    deviceStorage?.let { summary ->
+                        Column {
+                            SectionHeader(stringResource(Res.string.home_on_this_device))
+                            Spacer(Modifier.height(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                border = BorderStroke(
+                                    0.85.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .clickable(role = Role.Button, onClick = onOpenTools)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Smartphone,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(Res.string.home_phone_storage),
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                            )
+                                        }
+                                        Text(
+                                            text = "${summary.usedPercent}%",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = TeleBakshoPalette.BrandBlue
+                                        )
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { summary.usedFraction },
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(100))
+                                    )
+                                    Text(
+                                        text = "${Formatters.bytes(summary.usedBytes)} / ${Formatters.bytes(summary.totalBytes)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (summary.imageCount > 0 || summary.videoCount > 0 || summary.audioCount > 0) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            DeviceCountPill("Images", summary.imageCount, Color(0xFF16A34A))
+                                            DeviceCountPill("Videos", summary.videoCount, Color(0xFF7C3AED))
+                                            DeviceCountPill("Audio", summary.audioCount, Color(0xFFEA580C))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1706,3 +1944,30 @@ private val BAR_GAP = 3.dp
 private val LEGEND_DOT = 10.dp
 private const val MIN_SLICE = 0.02f
 private val LEGEND_ROW_GAP = 6.dp
+
+@Composable
+private fun DeviceCountPill(label: String, count: Int, dotColor: Color) {
+    Surface(
+        shape = RoundedCornerShape(100),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            Text(
+                text = "$label $count",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}

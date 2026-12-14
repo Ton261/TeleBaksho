@@ -216,7 +216,7 @@ fun MediaPlayer(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP && !backgroundAllowed) {
-                player?.pause()
+                holder.value?.pause()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

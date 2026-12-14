@@ -3,11 +3,12 @@ package com.drdisagree.teledrive.presentation.common
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import com.drdisagree.teledrive.core.files.FileNameUtils
 import java.io.File
 
 /**
  * Files only in Telegram cannot be shared, so callers filter first and tell the user what is
- * missing.
+ * missing. Files outside our least-privilege FileProvider roots are staged under cache/exports/.
  */
 fun shareLocalFiles(
     context: Context,
@@ -16,15 +17,25 @@ fun shareLocalFiles(
     chooserTitle: String
 ) {
     if (paths.isEmpty()) return
+    val authority = "${context.packageName}.fileprovider"
+    val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
     val uris = ArrayList(
-        paths.map { path ->
-            FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                File(path)
-            )
+        paths.mapNotNull { path ->
+            val source = File(path)
+            if (!source.isFile) return@mapNotNull null
+            runCatching {
+                FileProvider.getUriForFile(context, authority, source)
+            }.getOrElse {
+                val safeName = FileNameUtils.sanitize(source.name)
+                val staged = File(exportsDir, safeName)
+                runCatching {
+                    source.copyTo(staged, overwrite = true)
+                    FileProvider.getUriForFile(context, authority, staged)
+                }.getOrNull()
+            }
         }
     )
+    if (uris.isEmpty()) return
     val intent = if (uris.size == 1) {
         Intent(Intent.ACTION_SEND).apply {
             type = mimeType

@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.core.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -13,10 +14,13 @@ import com.drdisagree.teledrive.presentation.platform.UpdateInstallState
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -87,7 +91,7 @@ class AndroidAppUpdater(
         _state.value = UpdateInstallState.Idle
     }
 
-    private fun downloadApk(asset: ReleaseAsset): File {
+    private suspend fun downloadApk(asset: ReleaseAsset): File {
         val updatesDir = File(context.cacheDir, UPDATES_DIR).apply { mkdirs() }
         val safeName = asset.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val partFile = File(updatesDir, "$safeName.part")
@@ -106,9 +110,11 @@ class AndroidAppUpdater(
                 partFile.outputStream().use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
-                        if (downloadJob?.isActive == false) {
+                        try {
+                            currentCoroutineContext().ensureActive()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
                             partFile.delete()
-                            error("Canceled")
+                            throw e
                         }
                         val read = input.read(buffer)
                         if (read <= 0) break
@@ -140,6 +146,10 @@ class AndroidAppUpdater(
             partFile.copyTo(finalFile, overwrite = true)
             partFile.delete()
         }
+        if (!verifyApkIdentity(finalFile)) {
+            finalFile.delete()
+            error("Update verification failed: package signature mismatch")
+        }
         updatesDir.listFiles()?.forEach { sibling ->
             if (sibling != finalFile && (sibling.name.endsWith(".apk") || sibling.name.endsWith(".part"))) {
                 sibling.delete()
@@ -151,7 +161,11 @@ class AndroidAppUpdater(
     private fun openFollowingRedirects(startUrl: String): HttpURLConnection {
         var currentUrl = startUrl
         repeat(MAX_REDIRECTS + 1) {
-            val connection = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+            val parsed = URL(currentUrl)
+            require(isAllowedDownloadUrl(parsed)) {
+                "Blocked untrusted update URL"
+            }
+            val connection = (parsed.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 requestMethod = "GET"
                 connectTimeout = TIMEOUT_MS
@@ -164,12 +178,53 @@ class AndroidAppUpdater(
                 val location = connection.getHeaderField("Location")
                 connection.disconnect()
                 if (location.isNullOrBlank()) error("Redirect without Location")
-                currentUrl = URL(URL(currentUrl), location).toString()
+                currentUrl = URL(parsed, location).toString()
             } else {
                 return connection
             }
         }
         error("Too many redirects")
+    }
+
+    private fun isAllowedDownloadUrl(url: URL): Boolean {
+        if (!url.protocol.equals("https", ignoreCase = true)) return false
+        val host = url.host?.lowercase() ?: return false
+        return host == "github.com" ||
+            host == "api.github.com" ||
+            host == "githubusercontent.com" ||
+            host.endsWith(".githubusercontent.com")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun verifyApkIdentity(apkFile: File): Boolean = runCatching {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return false
+        if (archiveInfo.packageName != context.packageName) return false
+
+        val installedInfo = pm.getPackageInfo(context.packageName, flags)
+        val archiveDigests = certDigests(archiveInfo)
+        val installedDigests = certDigests(installedInfo)
+        archiveDigests.isNotEmpty() && archiveDigests == installedDigests
+    }.getOrDefault(false)
+
+    @Suppress("DEPRECATION")
+    private fun certDigests(info: android.content.pm.PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val signing = info.signingInfo ?: return emptySet()
+            if (signing.hasMultipleSigners()) signing.apkContentsSigners
+            else signing.signingCertificateHistory
+        } else {
+            info.signatures
+        } ?: return emptySet()
+        val digest = MessageDigest.getInstance("SHA-256")
+        return signatures.map { sig ->
+            digest.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     private fun launchInstaller(apkFile: File) {

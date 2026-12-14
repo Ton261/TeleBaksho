@@ -73,7 +73,12 @@ interface FolderDao {
     ): Flow<List<FolderWithCount>>
 
     @Query(
-        """SELECT folders.*,
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT hf_child.id FROM folders hf_child JOIN hidden_folders hf ON hf_child.parentId = hf.id
+           )
+           SELECT folders.*,
                   (SELECT COUNT(*) FROM files
                     WHERE files.folderId = folders.id AND files.trashedAt IS NULL
                       AND files.chatId IS :chatId
@@ -87,7 +92,7 @@ interface FolderDao {
              FROM folders
             WHERE chatId IS :chatId AND trashedAt IS NULL
               AND name LIKE :pattern ESCAPE '\'
-              AND (:showHidden = 1 OR isHidden = 0)
+              AND (:showHidden = 1 OR (isHidden = 0 AND id NOT IN (SELECT id FROM hidden_folders)))
               AND (:showArchived = 1 OR isArchived = 0)
             ORDER BY name COLLATE NOCASE ASC
             LIMIT :limit"""
@@ -115,15 +120,22 @@ interface FolderDao {
                UNION
                SELECT folders.id FROM folders
                JOIN covering_folders ON folders.parentId = covering_folders.id
+           ),
+           hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
            )
            SELECT folders.*,
                   (SELECT COUNT(*) FROM files
                     WHERE files.folderId = folders.id AND files.trashedAt IS NULL
                       AND files.isHidden = 0 AND files.isArchived = 0) AS fileCount,
                   (SELECT COUNT(*) FROM folders AS child
-                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL) AS folderCount
+                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL
+                      AND child.isHidden = 0) AS folderCount
              FROM folders
             WHERE trashedAt IS NULL AND isFavorite = 1 AND chatId IS :chatId
+              AND isHidden = 0 AND id NOT IN (SELECT id FROM hidden_folders)
               AND (parentId IS NULL OR parentId NOT IN (SELECT id FROM covering_folders))
             ORDER BY name COLLATE NOCASE ASC"""
     )
@@ -135,15 +147,22 @@ interface FolderDao {
                UNION
                SELECT folders.id FROM folders
                JOIN covering_folders ON folders.parentId = covering_folders.id
+           ),
+           hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
            )
            SELECT folders.*,
                   (SELECT COUNT(*) FROM files
                     WHERE files.folderId = folders.id AND files.trashedAt IS NULL
                       AND files.isHidden = 0 AND files.isArchived = 0) AS fileCount,
                   (SELECT COUNT(*) FROM folders AS child
-                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL) AS folderCount
+                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL
+                      AND child.isHidden = 0) AS folderCount
              FROM folders
             WHERE trashedAt IS NULL AND isAvailableOffline = 1 AND chatId IS :chatId
+              AND isHidden = 0 AND id NOT IN (SELECT id FROM hidden_folders)
               AND (parentId IS NULL OR parentId NOT IN (SELECT id FROM covering_folders))
             ORDER BY name COLLATE NOCASE ASC"""
     )
@@ -154,14 +173,22 @@ interface FolderDao {
                UNION
                SELECT folders.id FROM folders
                JOIN covering_folders ON folders.parentId = covering_folders.id
+           ),
+           hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
            )
            SELECT folders.*,
                   (SELECT COUNT(*) FROM files
-                    WHERE files.folderId = folders.id AND files.trashedAt IS NULL) AS fileCount,
+                    WHERE files.folderId = folders.id AND files.trashedAt IS NULL
+                      AND files.isHidden = 0) AS fileCount,
                   (SELECT COUNT(*) FROM folders AS child
-                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL) AS folderCount
+                    WHERE child.parentId = folders.id AND child.trashedAt IS NULL
+                      AND child.isHidden = 0) AS folderCount
              FROM folders
             WHERE trashedAt IS NULL AND isArchived = 1 AND chatId IS :chatId
+              AND isHidden = 0 AND id NOT IN (SELECT id FROM hidden_folders)
               AND (parentId IS NULL OR parentId NOT IN (SELECT id FROM covering_folders))
             ORDER BY name COLLATE NOCASE ASC"""
     )
@@ -240,8 +267,15 @@ interface FolderDao {
     suspend fun restoreFromTrash(id: String, changedAt: Long)
 
     @Query(
-        """SELECT * FROM folders
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM folders
            WHERE trashedAt IS NOT NULL AND chatId IS :chatId
+             AND isHidden = 0
+             AND (preTrashParentId IS NULL OR preTrashParentId NOT IN (SELECT id FROM hidden_folders))
              AND (preTrashParentId IS NULL
                   OR preTrashParentId NOT IN
                      (SELECT id FROM folders WHERE trashedAt IS NOT NULL))

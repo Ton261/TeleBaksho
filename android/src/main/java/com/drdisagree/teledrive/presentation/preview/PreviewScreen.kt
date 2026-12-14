@@ -1136,11 +1136,25 @@ private suspend fun playInAnotherApp(
     viewModel: PreviewViewModel
 ): PlayFailure? {
     val local = file.localPath?.let(::File)?.takeIf { it.isFile }
+    val authority = "${context.packageName}.fileprovider"
+    var startedStreaming = false
     val uri = if (local != null) {
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", local)
+        runCatching {
+            FileProvider.getUriForFile(context, authority, local)
+        }.getOrElse {
+            val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val safeName = com.drdisagree.teledrive.core.files.FileNameUtils.sanitize(local.name)
+            val staged = File(exportsDir, safeName)
+            runCatching {
+                local.copyTo(staged, overwrite = true)
+                FileProvider.getUriForFile(context, authority, staged)
+            }.getOrNull() ?: return PlayFailure.NO_STREAM
+        }
     } else {
         val url = viewModel.externalStreamUrl(file) ?: return PlayFailure.NO_STREAM
-        StreamingService.start(context, file.name)
+        val label = if (file.isHidden) "Private Vault item" else file.name
+        StreamingService.start(context, label)
+        startedStreaming = true
         Uri.parse(url)
     }
     val intent = Intent(Intent.ACTION_VIEW)
@@ -1150,36 +1164,29 @@ private suspend fun playInAnotherApp(
         context.startActivity(intent)
         null
     } catch (_: ActivityNotFoundException) {
+        if (startedStreaming) {
+            runCatching {
+                context.stopService(Intent(context, StreamingService::class.java))
+            }
+        }
         PlayFailure.NO_APP
     }
 }
 
 private fun shareFile(context: Context, file: DriveFile, chooserTitle: String) {
     val localPath = file.localPath ?: return
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        File(localPath)
-    )
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = file.mimeType
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(
-        Intent.createChooser(
-            intent,
-            chooserTitle
-        )
+    com.drdisagree.teledrive.presentation.common.shareLocalFiles(
+        context = context,
+        paths = listOf(localPath),
+        mimeType = file.mimeType.ifBlank { "*/*" },
+        chooserTitle = chooserTitle
     )
 }
 
 val PreviewTopBarHeight = 64.dp
 
 private fun openUrl(context: Context, url: String) {
-    runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-    }
+    com.drdisagree.teledrive.presentation.common.openLink(context, url)
 }
 
 private const val TEXT_SCALE_MIN = 0.7f

@@ -762,7 +762,7 @@
     <string name="settings_use_wallpaper_colors_available">Use wallpaper colors when available</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
-    <string name="theme_system">Follow system</string>
+    <string name="theme_system">System</string>
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">Background playback</string>
@@ -1089,7 +1089,7 @@
     <string name="vault_setup_desc">Keep confidential files, documents, and photos locked. Only the signed-in Telegram account owner can recover a forgotten password via OTP.</string>
     <string name="vault_password_label">Vault password</string>
     <string name="vault_confirm_password_label">Confirm password</string>
-    <string name="vault_password_too_short">Password must be at least 4 characters</string>
+    <string name="vault_password_too_short">Password must be at least 6 characters</string>
     <string name="vault_password_mismatch">Passwords do not match</string>
     <string name="vault_create_action">Lock &amp; Create Vault</string>
     <string name="vault_locked_title">Vault is locked</string>
@@ -1120,4 +1120,47 @@
     <string name="vault_import_failed">Could not read the selected file(s)</string>
     <string name="vault_move_to_vault">Move to Private Vault</string>
     <string name="vault_otp_telegram_message">🔐 TeleBaksho Private Vault Recovery OTP: %1$s\n\nValid for 5 minutes. Do not share this code with anyone.</string>
+    <string name="tools_title">Tools</string>
+    <string name="tools_subtitle">Free up space, scan duplicates, and manage archives &amp; apps</string>
+    <string name="tools_storage_analyzer">Storage analyzer</string>
+    <string name="tools_storage_subtitle">Device storage &amp; app cache overview</string>
+    <string name="tools_clear_cache">Clear cache</string>
+    <string name="tools_clear_cache_done">Temporary cache cleared</string>
+    <string name="tools_section_cleanup">Clean up</string>
+    <string name="tools_large_title">Large files</string>
+    <string name="tools_large_subtitle">Drive files over 50 MB, biggest first</string>
+    <string name="tools_large_empty">No Drive files over 50 MB found</string>
+    <string name="tools_duplicates_title">Duplicates</string>
+    <string name="tools_duplicates_subtitle">Find identical copies taking extra space</string>
+    <string name="tools_duplicates_empty">No duplicate files found in your Drive</string>
+    <string name="tools_duplicates_clean_all">Trash all extra copies (%1$s)</string>
+    <string name="tools_duplicates_cleaned">Moved %1$d duplicate copy(s) to Trash</string>
+    <string name="tools_section_files">Archives &amp; apps</string>
+    <string name="tools_compress_title">Compress to ZIP</string>
+    <string name="tools_compress_subtitle">Bundle selected files into a ZIP archive</string>
+    <string name="tools_compress_done">Compressed %1$d file(s) into %2$s</string>
+    <string name="tools_extract_title">Extract ZIP</string>
+    <string name="tools_extract_subtitle">Safely unpack ZIP archives into Drive</string>
+    <string name="tools_extract_done">Extracted %1$d file(s) from archive</string>
+    <string name="tools_apps_title">Installed apps</string>
+    <string name="tools_apps_subtitle">Back up installed APKs to Cloud or share</string>
+    <string name="tools_apps_search_hint">Search installed apps</string>
+    <string name="tools_apps_empty">No installed apps available on this platform</string>
+    <string name="tools_apps_backup_action">Back up</string>
+    <string name="tools_apps_backed_up">%1$s APK queued for Cloud backup</string>
+    <string name="tools_section_shortcuts">Library shortcuts</string>
+    <string name="music_title">Music</string>
+    <string name="music_subtitle">Songs, queue &amp; Pixel-inspired player</string>
+    <string name="music_search_hint">Search songs</string>
+    <string name="music_tab_songs">Songs</string>
+    <string name="music_tab_recent">Recent</string>
+    <string name="music_tab_offline">Offline</string>
+    <string name="music_play_all">Play all</string>
+    <string name="music_empty">No audio files in your Drive yet</string>
+    <string name="home_on_this_device">On this device</string>
+    <string name="home_phone_storage">Phone storage</string>
+    <string name="settings_show_file_extensions">Show file extensions</string>
+    <string name="settings_show_file_extensions_summary">Display .pdf, .jpg, .mp4 in file lists</string>
+    <string name="settings_confirm_before_deleting">Confirm before deleting</string>
+    <string name="settings_confirm_before_deleting_summary">Ask before moving files to Trash</string>
 </resources>

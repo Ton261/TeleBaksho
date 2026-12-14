@@ -19,20 +19,35 @@ class AndroidFileImporter(
     override fun import(reference: String): ImportedFile? {
         val direct = runCatching { File(reference) }.getOrNull()?.takeIf { it.isFile }
         if (direct != null) {
+            if (isForbiddenPrivateFile(direct)) {
+                SafeLog.w(TAG, "Rejected import from app-private directory")
+                return null
+            }
             return ImportedFile(direct.absolutePath, direct.name, direct.length())
         }
         return import(reference.toUri())
     }
 
     private fun import(uri: Uri): ImportedFile? {
+        val ownAuthority = "${context.packageName}.fileprovider"
+        if (uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == ownAuthority) {
+            SafeLog.w(TAG, "Rejected import from app's own FileProvider")
+            return null
+        }
         if (uri.scheme == ContentResolver.SCHEME_FILE) {
             val direct = uri.path?.let(::File)?.takeIf { it.isFile }
             if (direct != null) {
+                if (isForbiddenPrivateFile(direct)) {
+                    SafeLog.w(TAG, "Rejected file:// import from app-private directory")
+                    return null
+                }
                 return ImportedFile(direct.absolutePath, direct.name, direct.length())
             }
         }
         readablePath(uri)?.let { source ->
-            return ImportedFile(source.absolutePath, source.name, source.length())
+            if (!isForbiddenPrivateFile(source)) {
+                return ImportedFile(source.absolutePath, source.name, source.length())
+            }
         }
 
         val metadata = queryMetadata(uri) ?: run {
@@ -83,6 +98,19 @@ class AndroidFileImporter(
                 SafeLog.d(TAG, "Dropping an orphaned import of ${orphan.length()} bytes")
                 orphan.delete()
             }
+    }
+
+    private fun isForbiddenPrivateFile(file: File): Boolean {
+        val canonical = runCatching { file.canonicalPath }.getOrNull() ?: return true
+        val dataRoot = runCatching { context.filesDir.parentFile?.canonicalPath }.getOrNull()
+            ?: return false
+        if (!canonical.startsWith(dataRoot + File.separator)) return false
+        val allowedRoots = listOf(
+            File(context.filesDir, IMPORT_DIR),
+            File(context.filesDir, "notes"),
+            File(context.cacheDir, "exports")
+        ).mapNotNull { runCatching { it.canonicalPath + File.separator }.getOrNull() }
+        return allowedRoots.none { canonical.startsWith(it) }
     }
 
     private fun readablePath(uri: Uri): File? {

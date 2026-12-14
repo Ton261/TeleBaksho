@@ -8,6 +8,7 @@ import com.drdisagree.teledrive.core.files.SpaceCleanupScheduler
 import com.drdisagree.teledrive.core.logging.DebugLogRecorder
 import com.drdisagree.teledrive.core.permissions.PermissionChecker
 import com.drdisagree.teledrive.core.security.AppLockManager
+import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramUser
 import com.drdisagree.teledrive.core.transfer.MaintenanceScheduler
@@ -73,6 +74,7 @@ class SettingsViewModel(
     private val channelRepository: ChannelRepository,
     private val backupRepository: BackupRepository,
     private val appLockManager: AppLockManager,
+    private val vaultSession: VaultSession,
     private val maintenanceScheduler: MaintenanceScheduler,
     private val transferScheduler: TransferScheduler,
     val permissionChecker: PermissionChecker,
@@ -405,15 +407,10 @@ class SettingsViewModel(
             when (val result = telegramAuthRepository.logout()) {
                 is AppResult.Success -> {
                     withContext(NonCancellable) {
+                        vaultSession.lock()
                         localDataWiper.wipe()
                         settingsRepository.clearTelegramCredentials()
-                        settingsRepository.update {
-                            it.copy(
-                                onboardingComplete = false,
-                                storageChatId = null,
-                                backupFolders = emptySet()
-                            )
-                        }
+                        settingsRepository.update { UserPreferences() }
                     }
                     onLoggedOut()
                 }

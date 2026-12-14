@@ -487,8 +487,8 @@ class DesktopTelegramClient(
             knownChatId?.let { candidate ->
                 if (isStorageChat(candidate)) {
                     runCatchingCancellable {
-                        val chat = send<TdApi.Chat>(TdApi.GetChat(candidate))
-                        SafeLog.d(TAG, "Using drive '${chat.title}' #$candidate")
+                        send<TdApi.Chat>(TdApi.GetChat(candidate))
+                        SafeLog.d(TAG, "Using storage drive #$candidate")
                     }
                     return@withLock candidate
                 }

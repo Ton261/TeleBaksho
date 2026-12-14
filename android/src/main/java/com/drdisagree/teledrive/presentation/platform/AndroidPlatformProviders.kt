@@ -1,7 +1,10 @@
 package com.drdisagree.teledrive.presentation.platform
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import android.os.Environment
+import android.os.StatFs
+import android.provider.MediaStore
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -236,6 +239,64 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
     val externalStorageRoot = remember {
         Environment.getExternalStorageDirectory().absolutePath
     }
+    val deviceStorageReader = remember(context) {
+        DeviceStorageReader {
+            runCatching {
+                val stat = StatFs(Environment.getDataDirectory().path)
+                val total = stat.totalBytes
+                val free = stat.availableBytes
+                val used = (total - free).coerceAtLeast(0L)
+                fun countMedia(uri: android.net.Uri): Int = runCatching {
+                    context.contentResolver.query(
+                        uri,
+                        arrayOf(MediaStore.MediaColumns._ID),
+                        null,
+                        null,
+                        null
+                    )?.use { it.count } ?: 0
+                }.getOrDefault(0)
+                DeviceStorageSummary(
+                    totalBytes = total,
+                    usedBytes = used,
+                    freeBytes = free,
+                    imageCount = countMedia(MediaStore.Images.Media.EXTERNAL_CONTENT_URI),
+                    videoCount = countMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI),
+                    audioCount = countMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
+                )
+            }.getOrNull()
+        }
+    }
+    val installedAppsReader = remember(context) {
+        InstalledAppsReader {
+            runCatching {
+                val pm = context.packageManager
+                pm.getInstalledApplications(0)
+                    .filter { info ->
+                        val isSystem = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        val isUpdatedSystem = (info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+                        (!isSystem || isUpdatedSystem) && !info.publicSourceDir.isNullOrBlank()
+                    }
+                    .mapNotNull { info ->
+                        val apk = File(info.publicSourceDir)
+                        if (!apk.isFile || !apk.canRead()) return@mapNotNull null
+                        val label = runCatching { pm.getApplicationLabel(info).toString() }
+                            .getOrDefault(info.packageName)
+                        val version = runCatching { pm.getPackageInfo(info.packageName, 0).versionName }
+                            .getOrNull()
+                            .orEmpty()
+                            .ifBlank { "1.0" }
+                        InstalledAppInfo(
+                            packageName = info.packageName,
+                            name = label,
+                            versionName = version,
+                            apkPath = apk.absolutePath,
+                            sizeBytes = apk.length()
+                        )
+                    }
+                    .sortedBy { it.name.lowercase() }
+            }.getOrDefault(emptyList())
+        }
+    }
 
     CompositionLocalProvider(
         LocalAppIcon provides appIcon,
@@ -254,7 +315,9 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalDeviceOwnerGate provides deviceOwnerGate,
         LocalAppVersion provides BuildConfig.VERSION_NAME,
         LocalPlatformScreens provides AndroidPlatformScreens,
-        LocalPlatformCapabilities provides capabilities
+        LocalPlatformCapabilities provides capabilities,
+        LocalDeviceStorageReader provides deviceStorageReader,
+        LocalInstalledAppsReader provides installedAppsReader
     ) {
         content()
 

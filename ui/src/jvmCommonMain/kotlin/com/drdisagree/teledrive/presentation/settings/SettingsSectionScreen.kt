@@ -113,7 +113,11 @@ import com.drdisagree.teledrive.resources.settings_delete_after_upload_summary
 import com.drdisagree.teledrive.resources.settings_download_location
 import com.drdisagree.teledrive.resources.settings_download_location_default
 import com.drdisagree.teledrive.resources.settings_download_location_reset
+import com.drdisagree.teledrive.resources.settings_confirm_before_deleting
+import com.drdisagree.teledrive.resources.settings_confirm_before_deleting_summary
 import com.drdisagree.teledrive.resources.settings_dynamic_color
+import com.drdisagree.teledrive.resources.settings_show_file_extensions
+import com.drdisagree.teledrive.resources.settings_show_file_extensions_summary
 import com.drdisagree.teledrive.resources.settings_encrypt_thumbnails
 import com.drdisagree.teledrive.resources.settings_encrypt_uploads
 import com.drdisagree.teledrive.resources.settings_encryption_stays_off
@@ -850,18 +854,14 @@ private fun SecuritySection(state: SettingsUiState, viewModel: SettingsViewModel
                 subtitle = stringResource(Res.string.settings_require_fingerprint_screen_lock),
                 checked = prefs.appLockEnabled,
                 onChange = { value ->
-                    if (value) {
-                        viewModel.update { it.copy(appLockEnabled = true) }
-                    } else {
-                        deviceOwnerGate.require(
-                            title = lockPromptTitle,
-                            subtitle = lockPromptSubtitle,
-                            onDenied = { error ->
-                                error?.let { viewModel.notify(UiText.Plain(it)) }
-                            }
-                        ) {
-                            viewModel.update { it.copy(appLockEnabled = false) }
+                    deviceOwnerGate.require(
+                        title = lockPromptTitle,
+                        subtitle = lockPromptSubtitle,
+                        onDenied = { error ->
+                            error?.let { viewModel.notify(UiText.Plain(it)) }
                         }
+                    ) {
+                        viewModel.update { it.copy(appLockEnabled = value) }
                     }
                 }
             )
@@ -1171,6 +1171,26 @@ private fun AppearanceSection(state: SettingsUiState, viewModel: SettingsViewMod
                 checked = prefs.showArchivedFiles,
                 onChange = { value ->
                     viewModel.update { it.copy(showArchivedFiles = value) }
+                }
+            )
+        }
+        add {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_show_file_extensions),
+                subtitle = stringResource(Res.string.settings_show_file_extensions_summary),
+                checked = prefs.showFileExtensions,
+                onChange = { value ->
+                    viewModel.update { it.copy(showFileExtensions = value) }
+                }
+            )
+        }
+        add {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_confirm_before_deleting),
+                subtitle = stringResource(Res.string.settings_confirm_before_deleting_summary),
+                checked = prefs.confirmBeforeDeleting,
+                onChange = { value ->
+                    viewModel.update { it.copy(confirmBeforeDeleting = value) }
                 }
             )
         }

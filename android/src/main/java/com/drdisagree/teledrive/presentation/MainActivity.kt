@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.presentation
 
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -23,10 +24,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.drdisagree.teledrive.core.common.AppNotifications
 import com.drdisagree.teledrive.core.files.PendingShare
 import com.drdisagree.teledrive.core.media.PipController
+import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.presentation.platform.ProvidePlatformActions
 import com.drdisagree.teledrive.presentation.platform.ProvideTvFocus
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -37,6 +40,7 @@ class MainActivity : FragmentActivity() {
 
     private val settingsRepository: SettingsRepository by inject()
     private val pipController: PipController by inject()
+    private val vaultSession: VaultSession by inject()
 
 
     /**
@@ -54,8 +58,10 @@ class MainActivity : FragmentActivity() {
     private fun observeScreenshotProtection() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                settingsRepository.preferences
-                    .map { it.appLockEnabled || it.blockScreenCapture }
+                combine(
+                    settingsRepository.preferences.map { it.appLockEnabled || it.blockScreenCapture },
+                    vaultSession.secureScreenActive
+                ) { prefSecure, vaultSecure -> prefSecure || vaultSecure }
                     .distinctUntilChanged()
                     .collect { locked ->
                         if (locked) {
@@ -108,24 +114,30 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun sharedUris(intent: Intent?): List<Uri> = when (intent?.action) {
-        Intent.ACTION_SEND ->
-            listOfNotNull(
-                IntentCompat.getParcelableExtra(
+    private fun sharedUris(intent: Intent?): List<Uri> {
+        val raw = when (intent?.action) {
+            Intent.ACTION_SEND ->
+                listOfNotNull(
+                    IntentCompat.getParcelableExtra(
+                        intent,
+                        Intent.EXTRA_STREAM,
+                        Uri::class.java
+                    )
+                )
+
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(
                     intent,
                     Intent.EXTRA_STREAM,
                     Uri::class.java
-                )
-            )
+                ).orEmpty()
 
-        Intent.ACTION_SEND_MULTIPLE ->
-            IntentCompat.getParcelableArrayListExtra(
-                intent,
-                Intent.EXTRA_STREAM,
-                Uri::class.java
-            ).orEmpty()
-
-        else -> emptyList()
+            else -> emptyList()
+        }
+        val ownAuthority = "$packageName.fileprovider"
+        return raw.filter { uri ->
+            uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority != ownAuthority
+        }
     }
 
     private fun destinationOf(intent: Intent?): String? = intent

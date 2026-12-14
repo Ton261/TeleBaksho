@@ -28,6 +28,8 @@ data class UserPreferences(
     val vaultPasswordHash: String = "",
     val vaultPasswordSalt: String = "",
     val vaultBiometricEnabled: Boolean = false,
+    val vaultFailedAttempts: Int = 0,
+    val vaultLockoutUntilMs: Long = 0L,
 
     val theme: AppTheme = AppTheme.SYSTEM,
     val appStyle: AppStyle = AppStyle.PAPER,
@@ -44,6 +46,8 @@ data class UserPreferences(
     val showHiddenFiles: Boolean = true,
     val showArchivedFiles: Boolean = true,
     val showRecentFiles: Boolean = true,
+    val showFileExtensions: Boolean = true,
+    val confirmBeforeDeleting: Boolean = true,
     val linkPreviews: Boolean = true,
     val textPreviewScale: Float = 1f,
 

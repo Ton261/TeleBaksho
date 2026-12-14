@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.DriveFolder
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
@@ -18,24 +19,28 @@ import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.domain.usecase.MakeAvailableOfflineUseCase
 import com.drdisagree.teledrive.presentation.navigation.Route
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CollectionViewModel(
     savedStateHandle: SavedStateHandle,
     private val fileRepository: FileRepository,
     private val trashRepository: TrashRepository,
     private val transferRepository: TransferRepository,
-    private val makeAvailableOffline: MakeAvailableOfflineUseCase
+    private val makeAvailableOffline: MakeAvailableOfflineUseCase,
+    private val vaultSession: VaultSession
 ) : ViewModel() {
 
     val type: CollectionType = runCatching {
@@ -52,7 +57,9 @@ class CollectionViewModel(
         CollectionType.FAVORITES -> fileRepository.observeFavoriteFolders()
         CollectionType.AVAILABLE_OFFLINE -> fileRepository.observeAvailableOfflineFolders()
         CollectionType.ARCHIVED -> fileRepository.observeArchivedFolders()
-        CollectionType.HIDDEN -> fileRepository.observeHiddenFolders()
+        CollectionType.HIDDEN -> vaultSession.unlocked.flatMapLatest { unlocked ->
+            if (unlocked) fileRepository.observeHiddenFolders() else flowOf(emptyList())
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _allSelected = MutableStateFlow(false)
@@ -80,8 +87,13 @@ class CollectionViewModel(
         sortDirection = SortDirection.DESCENDING
     )
 
-    val files: Flow<PagingData<DriveFile>> = fileRepository.pagedFiles(spec)
-        .cachedIn(viewModelScope)
+    val files: Flow<PagingData<DriveFile>> = if (type == CollectionType.HIDDEN) {
+        vaultSession.unlocked.flatMapLatest { unlocked ->
+            if (unlocked) fileRepository.pagedFiles(spec) else flowOf(PagingData.empty())
+        }
+    } else {
+        fileRepository.pagedFiles(spec)
+    }.cachedIn(viewModelScope)
 
     /** Files on their way down, keyed by id; a null progress means not started yet. */
     val downloads: StateFlow<Map<String, Float?>> =

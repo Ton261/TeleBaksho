@@ -8,6 +8,7 @@ import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.files.DeleteConsentRequest
 import com.drdisagree.teledrive.core.media.LocalStreamServer
 import com.drdisagree.teledrive.core.media.MediaSourceFactory
+import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.domain.model.DriveFile
 import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
@@ -63,8 +64,11 @@ class PreviewViewModel(
     private val settingsRepository: SettingsRepository,
     private val contentResolver: PreviewContentResolver,
     private val mediaSourceFactory: MediaSourceFactory,
-    private val localStreamServer: LocalStreamServer
+    private val localStreamServer: LocalStreamServer,
+    private val vaultSession: VaultSession
 ) : ViewModel() {
+
+    private var enteredVaultSecureScreen = false
 
     private val route: Route.Preview = savedStateHandle.toRoute()
 
@@ -85,6 +89,18 @@ class PreviewViewModel(
             if (target == null) {
                 _uiState.update { it.copy(closed = true) }
                 return@launch
+            }
+            val hiddenContext = target.isHidden || route.hiddenOnly ||
+                (target.folderId != null && fileRepository.getFolder(target.folderId!!)?.isHidden == true)
+            if (hiddenContext) {
+                if (!vaultSession.unlocked.value) {
+                    _uiState.update { it.copy(closed = true) }
+                    return@launch
+                }
+                if (!enteredVaultSecureScreen) {
+                    enteredVaultSecureScreen = true
+                    vaultSession.enterSecureScreen()
+                }
             }
             val prefs = settingsRepository.preferences.first()
             val categories = route.categories
@@ -358,4 +374,12 @@ class PreviewViewModel(
     }
 
     fun dismissInfo() = _infoTarget.update { null }
+
+    override fun onCleared() {
+        if (enteredVaultSecureScreen) {
+            enteredVaultSecureScreen = false
+            vaultSession.exitSecureScreen()
+        }
+        super.onCleared()
+    }
 }

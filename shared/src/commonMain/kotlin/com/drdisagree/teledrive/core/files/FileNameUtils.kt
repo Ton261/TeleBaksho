@@ -4,8 +4,25 @@ object FileNameUtils {
 
     private val invalidChars = Regex("[\\\\/:*?\"<>|\\x00-\\x1F]")
 
-    fun sanitize(name: String): String =
-        invalidChars.replace(name.trim(), "_").take(255).ifEmpty { "unnamed" }
+    fun sanitize(name: String): String {
+        val cleaned = invalidChars.replace(name.trim(), "_")
+            .trimEnd('.', ' ')
+            .take(255)
+        return when {
+            cleaned.isEmpty() -> "unnamed"
+            cleaned == "." || cleaned == ".." || cleaned.all { it == '.' } -> "_"
+            else -> cleaned
+        }
+    }
+
+    /** Splits a relative folder path and removes any empty, ".", or ".." traversal segments. */
+    fun sanitizePathSegments(folderPath: String?): List<String> =
+        folderPath
+            ?.split('/', '\\')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() && !it.all { ch -> ch == '.' } }
+            ?.map(::sanitize)
+            .orEmpty()
 
     fun extensionOf(name: String): String = name.substringAfterLast('.', "")
 

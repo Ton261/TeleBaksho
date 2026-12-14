@@ -36,10 +36,16 @@ interface FileDao {
     suspend fun liveMatchesBySize(sizeBytes: Long, chatId: Long?): List<FileEntity>
 
     @Query(
-        """SELECT category, COUNT(*) AS fileCount, SUM(sizeBytes) AS totalBytes
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT category, COUNT(*) AS fileCount, SUM(sizeBytes) AS totalBytes
              FROM files
             WHERE chatId IS :chatId AND trashedAt IS NULL
               AND isHidden = 0 AND isArchived = 0
+              AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
             GROUP BY category
             ORDER BY totalBytes DESC"""
     )
@@ -114,18 +120,97 @@ interface FileDao {
     suspend fun idList(query: RoomRawQuery): List<String>
 
     @Query(
-        """SELECT * FROM files
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
            WHERE trashedAt IS NULL AND chatId IS :chatId AND isHidden = 0 AND isArchived = 0
+             AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
            ORDER BY addedAt DESC LIMIT :limit"""
     )
     fun observeRecent(limit: Int, chatId: Long?): Flow<List<FileEntity>>
 
     @Query(
-        """SELECT * FROM files
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
            WHERE trashedAt IS NULL AND isFavorite = 1 AND chatId IS :chatId
+             AND isHidden = 0
+             AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
            ORDER BY name COLLATE NOCASE ASC"""
     )
     fun observeFavorites(chatId: Long?): Flow<List<FileEntity>>
+
+    @Query(
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT id FROM files
+           WHERE isHidden = 1
+              OR folderId IN (SELECT id FROM hidden_folders)
+              OR preTrashFolderId IN (SELECT id FROM hidden_folders)"""
+    )
+    fun observeHiddenFileIds(): Flow<List<String>>
+
+    @Query(
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
+           WHERE trashedAt IS NULL AND chatId IS :chatId
+             AND isHidden = 0 AND isArchived = 0
+             AND sizeBytes >= :minBytes
+             AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
+           ORDER BY sizeBytes DESC"""
+    )
+    fun observeLargeFiles(minBytes: Long, chatId: Long?): Flow<List<FileEntity>>
+
+    @Query(
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
+           WHERE trashedAt IS NULL AND chatId IS :chatId
+             AND isHidden = 0 AND isArchived = 0
+             AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
+             AND contentHash IS NOT NULL AND contentHash != ''
+             AND contentHash IN (
+                 SELECT contentHash FROM files
+                 WHERE trashedAt IS NULL AND chatId IS :chatId
+                   AND isHidden = 0 AND isArchived = 0
+                   AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
+                   AND contentHash IS NOT NULL AND contentHash != ''
+                 GROUP BY contentHash HAVING COUNT(*) > 1
+             )
+           ORDER BY sizeBytes DESC, contentHash ASC, addedAt DESC"""
+    )
+    fun observeDuplicateFiles(chatId: Long?): Flow<List<FileEntity>>
+
+    @Query(
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
+           WHERE trashedAt IS NULL AND chatId IS :chatId
+             AND isHidden = 0 AND isArchived = 0
+             AND category = 'AUDIO'
+             AND (folderId IS NULL OR folderId NOT IN (SELECT id FROM hidden_folders))
+           ORDER BY addedAt DESC"""
+    )
+    fun observeAudioFiles(chatId: Long?): Flow<List<FileEntity>>
 
     @Query("UPDATE files SET chatId = :chatId WHERE chatId IS NULL")
     suspend fun claimUnownedRows(chatId: Long)
@@ -372,8 +457,15 @@ interface FileDao {
     suspend fun restoreFromTrash(ids: List<String>)
 
     @Query(
-        """SELECT * FROM files
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT f.id FROM folders f JOIN hidden_folders hf ON f.parentId = hf.id
+           )
+           SELECT * FROM files
            WHERE trashedAt IS NOT NULL AND chatId IS :chatId
+             AND isHidden = 0
+             AND (preTrashFolderId IS NULL OR preTrashFolderId NOT IN (SELECT id FROM hidden_folders))
              AND (preTrashFolderId IS NULL
                   OR preTrashFolderId NOT IN
                      (SELECT id FROM folders WHERE trashedAt IS NOT NULL))
@@ -507,7 +599,12 @@ interface FileDao {
     suspend fun queuedWithoutTransferFileIds(chatId: Long?): List<String>
 
     @Query(
-        """SELECT f.folderId AS folderId,
+        """WITH RECURSIVE hidden_folders(id) AS (
+               SELECT id FROM folders WHERE isHidden = 1
+               UNION
+               SELECT fo2.id FROM folders fo2 JOIN hidden_folders hf ON fo2.parentId = hf.id
+           )
+           SELECT f.folderId AS folderId,
                   fo.name AS name,
                   COUNT(*) AS itemCount,
                   MAX(f.modifiedAt) AS latestAt,
@@ -522,7 +619,7 @@ interface FileDao {
            LEFT JOIN folders fo ON fo.id = f.folderId
            WHERE f.trashedAt IS NULL AND f.chatId IS :chatId
              AND f.category IN ('IMAGE', 'VIDEO')
-             AND (:showHidden = 1 OR f.isHidden = 0)
+             AND (:showHidden = 1 OR (f.isHidden = 0 AND (f.folderId IS NULL OR f.folderId NOT IN (SELECT id FROM hidden_folders))))
              AND (:showArchived = 1 OR f.isArchived = 0)
            GROUP BY f.folderId
            ORDER BY latestAt DESC"""

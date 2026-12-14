@@ -58,6 +58,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -79,10 +81,14 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.security.VaultSession
 import com.drdisagree.teledrive.core.files.FileImporter
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.domain.model.FileQuerySpec
@@ -176,11 +182,15 @@ fun PrivateVaultScreen(
     val transferRepository = koinInject<TransferRepository>()
     val trashRepository = koinInject<TrashRepository>()
     val fileImporter = koinInject<FileImporter>()
+    val vaultSession = koinInject<VaultSession>()
 
-    val prefs by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = UserPreferences())
-    val hasVaultPassword = prefs.vaultPasswordHash.isNotEmpty() && prefs.vaultPasswordSalt.isNotEmpty()
+    val prefsState by settingsRepository.preferences.collectAsStateWithLifecycle(initialValue = null)
+    val prefs = prefsState
+    val hasVaultPassword = prefs != null &&
+        prefs.vaultPasswordHash.isNotEmpty() &&
+        prefs.vaultPasswordSalt.isNotEmpty()
 
-    var unlocked by remember { mutableStateOf(false) }
+    val unlocked by vaultSession.unlocked.collectAsStateWithLifecycle()
     var importing by remember { mutableStateOf(false) }
     var selectedFileIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectionMode by remember { mutableStateOf(false) }
@@ -189,6 +199,22 @@ fun PrivateVaultScreen(
     var expectedOtp by remember { mutableStateOf<String?>(null) }
     var otpExpiresAtMs by remember { mutableLongStateOf(0L) }
     var otpAttempts by remember { mutableIntStateOf(0) }
+    var lastOtpSentAtMs by remember { mutableLongStateOf(0L) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(vaultSession) {
+        vaultSession.enterSecureScreen()
+        onDispose { vaultSession.exitSecureScreen() }
+    }
+    DisposableEffect(lifecycleOwner, vaultSession) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                vaultSession.lock()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -259,7 +285,7 @@ fun PrivateVaultScreen(
                             )
                         }
                         IconButton(onClick = {
-                            unlocked = false
+                            vaultSession.lock()
                             recoveryStage = VaultRecoveryStage.NONE
                         }) {
                             Icon(
@@ -273,22 +299,45 @@ fun PrivateVaultScreen(
         }
     ) { padding ->
         when {
+            prefs == null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(top = padding.calculateTopPadding()),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
             recoveryStage != VaultRecoveryStage.NONE -> {
                 VaultRecoveryContent(
                     stage = recoveryStage,
                     expectedOtp = expectedOtp,
                     otpExpiresAtMs = otpExpiresAtMs,
                     otpAttempts = otpAttempts,
-                    onSendOtp = { onError ->
+                    lastOtpSentAtMs = lastOtpSentAtMs,
+                    onSendOtp = { onDone, onError ->
                         scope.launch {
+                            val now = System.currentTimeMillis()
+                            if (now - lastOtpSentAtMs < OTP_RESEND_COOLDOWN_MS) {
+                                val waitSec = ((OTP_RESEND_COOLDOWN_MS - (now - lastOtpSentAtMs)) / 1000L).coerceAtLeast(1L)
+                                onDone()
+                                snackbarHostState.showSnackbar("Please wait ${waitSec}s before requesting another code")
+                                return@launch
+                            }
                             val code = VaultCrypto.generateOtp()
                             val msg = getString(Res.string.vault_otp_telegram_message, code)
                             val sent = telegramClient.sendSavedMessageText(msg)
                             if (sent) {
                                 expectedOtp = code
-                                otpExpiresAtMs = System.currentTimeMillis() + OTP_TTL_MS
-                                otpAttempts = 0
+                                otpExpiresAtMs = now + OTP_TTL_MS
+                                lastOtpSentAtMs = now
+                                if (recoveryStage == VaultRecoveryStage.SEND_OTP) {
+                                    otpAttempts = 0
+                                }
                                 recoveryStage = VaultRecoveryStage.VERIFY_OTP
+                                onDone()
                             } else {
                                 onError()
                             }
@@ -313,16 +362,20 @@ fun PrivateVaultScreen(
                     },
                     onSaveNewPassword = { newPassword ->
                         scope.launch {
-                            val salt = VaultCrypto.generateSalt()
-                            val hash = VaultCrypto.hashPassword(newPassword, salt)
+                            val (salt, hash) = withContext(Dispatchers.Default) {
+                                val generatedSalt = VaultCrypto.generateSalt()
+                                generatedSalt to VaultCrypto.hashPassword(newPassword, generatedSalt)
+                            }
                             settingsRepository.update {
                                 it.copy(
                                     vaultPasswordHash = hash,
-                                    vaultPasswordSalt = salt
+                                    vaultPasswordSalt = salt,
+                                    vaultFailedAttempts = 0,
+                                    vaultLockoutUntilMs = 0L
                                 )
                             }
                             recoveryStage = VaultRecoveryStage.NONE
-                            unlocked = true
+                            vaultSession.unlock()
                         }
                     },
                     onBackToLock = { recoveryStage = VaultRecoveryStage.NONE },
@@ -335,16 +388,20 @@ fun PrivateVaultScreen(
                     supportsBiometric = supportsBiometric,
                     onCreate = { password, allowBiometric ->
                         scope.launch {
-                            val salt = VaultCrypto.generateSalt()
-                            val hash = VaultCrypto.hashPassword(password, salt)
+                            val (salt, hash) = withContext(Dispatchers.Default) {
+                                val generatedSalt = VaultCrypto.generateSalt()
+                                generatedSalt to VaultCrypto.hashPassword(password, generatedSalt)
+                            }
                             settingsRepository.update {
                                 it.copy(
                                     vaultPasswordHash = hash,
                                     vaultPasswordSalt = salt,
-                                    vaultBiometricEnabled = allowBiometric
+                                    vaultBiometricEnabled = allowBiometric,
+                                    vaultFailedAttempts = 0,
+                                    vaultLockoutUntilMs = 0L
                                 )
                             }
-                            unlocked = true
+                            vaultSession.unlock()
                         }
                     },
                     modifier = Modifier.padding(top = padding.calculateTopPadding())
@@ -354,14 +411,47 @@ fun PrivateVaultScreen(
             !unlocked -> {
                 VaultUnlockContent(
                     canUseBiometric = supportsBiometric && prefs.vaultBiometricEnabled,
+                    lockoutUntilMs = prefs.vaultLockoutUntilMs,
                     onVerifyPassword = { entered ->
-                        val ok = VaultCrypto.verifyPassword(
-                            password = entered,
-                            salt = prefs.vaultPasswordSalt,
-                            expectedHash = prefs.vaultPasswordHash
-                        )
-                        if (ok) unlocked = true
-                        ok
+                        val now = System.currentTimeMillis()
+                        if (now < prefs.vaultLockoutUntilMs) {
+                            false
+                        } else {
+                            val ok = withContext(Dispatchers.Default) {
+                                VaultCrypto.verifyPassword(
+                                    password = entered,
+                                    salt = prefs.vaultPasswordSalt,
+                                    expectedHash = prefs.vaultPasswordHash
+                                )
+                            }
+                            if (ok) {
+                                val upgradedHash = if (VaultCrypto.needsUpgrade(prefs.vaultPasswordHash)) {
+                                    withContext(Dispatchers.Default) {
+                                        VaultCrypto.hashPassword(entered, prefs.vaultPasswordSalt)
+                                    }
+                                } else {
+                                    prefs.vaultPasswordHash
+                                }
+                                settingsRepository.update {
+                                    it.copy(
+                                        vaultPasswordHash = upgradedHash,
+                                        vaultFailedAttempts = 0,
+                                        vaultLockoutUntilMs = 0L
+                                    )
+                                }
+                                vaultSession.unlock()
+                            } else {
+                                val nextAttempts = prefs.vaultFailedAttempts + 1
+                                val lockoutMs = vaultLockoutDurationMs(nextAttempts)
+                                settingsRepository.update {
+                                    it.copy(
+                                        vaultFailedAttempts = nextAttempts,
+                                        vaultLockoutUntilMs = if (lockoutMs > 0L) now + lockoutMs else 0L
+                                    )
+                                }
+                            }
+                            ok
+                        }
                     },
                     onRequestBiometric = {
                         deviceOwnerGate.require(
@@ -372,7 +462,7 @@ fun PrivateVaultScreen(
                                     scope.launch { snackbarHostState.showSnackbar(msg) }
                                 }
                             },
-                            onConfirmed = { unlocked = true }
+                            onConfirmed = { vaultSession.unlock() }
                         )
                     },
                     onForgotPassword = {
@@ -447,6 +537,9 @@ fun PrivateVaultScreen(
                                         val existing = fileRepository.findDuplicate(staged.path)
                                         if (existing != null) {
                                             fileRepository.setFilesHidden(listOf(existing.id), true)
+                                            if (!existing.isEncrypted && existing.localPath != null) {
+                                                transferRepository.enqueueUpload(existing.id)
+                                            }
                                             fileImporter.discard(staged)
                                             addedCount++
                                             continue
@@ -454,6 +547,9 @@ fun PrivateVaultScreen(
                                         val revived = fileRepository.reviveTrashedCopy(staged.path) { null }
                                         if (revived != null) {
                                             fileRepository.setFilesHidden(listOf(revived.id), true)
+                                            if (!revived.isEncrypted && revived.localPath != null) {
+                                                transferRepository.enqueueUpload(revived.id)
+                                            }
                                             fileImporter.discard(staged)
                                             addedCount++
                                             continue
@@ -713,13 +809,19 @@ private fun VaultSetupContent(
 @Composable
 private fun VaultUnlockContent(
     canUseBiometric: Boolean,
-    onVerifyPassword: (String) -> Boolean,
+    lockoutUntilMs: Long,
+    onVerifyPassword: suspend (String) -> Boolean,
     onRequestBiometric: () -> Unit,
     onForgotPassword: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var password by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var verifying by remember { mutableStateOf(false) }
+    val unlockScope = rememberCoroutineScope()
+    val nowMs = System.currentTimeMillis()
+    val remainingLockSec = ((lockoutUntilMs - nowMs) / 1000L).coerceAtLeast(0L)
+    val lockedOut = remainingLockSec > 0L
 
     Column(
         modifier = modifier
@@ -753,7 +855,13 @@ private fun VaultUnlockContent(
                     },
                     label = stringResource(Res.string.vault_password_label)
                 )
-                if (wrong) {
+                if (lockedOut) {
+                    Text(
+                        text = "Too many failed attempts. Try again in ${remainingLockSec}s.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (wrong) {
                     Text(
                         text = stringResource(Res.string.vault_wrong_password),
                         style = MaterialTheme.typography.bodySmall,
@@ -762,13 +870,28 @@ private fun VaultUnlockContent(
                 }
                 Button(
                     onClick = {
-                        if (!onVerifyPassword(password)) wrong = true
+                        if (verifying || lockedOut) return@Button
+                        verifying = true
+                        wrong = false
+                        unlockScope.launch {
+                            val ok = onVerifyPassword(password)
+                            verifying = false
+                            if (!ok) wrong = true
+                        }
                     },
-                    enabled = password.isNotEmpty(),
+                    enabled = password.isNotEmpty() && !verifying && !lockedOut,
                     shape = RoundedCornerShape(100),
                     contentPadding = PaddingValues(vertical = 14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    if (verifying) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(
                         text = stringResource(Res.string.vault_unlock_action),
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
@@ -817,7 +940,8 @@ private fun VaultRecoveryContent(
     expectedOtp: String?,
     otpExpiresAtMs: Long,
     otpAttempts: Int,
-    onSendOtp: (onError: () -> Unit) -> Unit,
+    lastOtpSentAtMs: Long,
+    onSendOtp: (onDone: () -> Unit, onError: () -> Unit) -> Unit,
     onAttemptOtp: (String) -> RecoveryOtpResult,
     onSaveNewPassword: (String) -> Unit,
     onBackToLock: () -> Unit,
@@ -828,6 +952,10 @@ private fun VaultRecoveryContent(
     var otpInput by remember { mutableStateOf("") }
     var otpErrorRes by remember { mutableStateOf<org.jetbrains.compose.resources.StringResource?>(null) }
     var lastAutoSubmitted by remember { mutableStateOf("") }
+
+    LaunchedEffect(stage) {
+        sending = false
+    }
 
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -896,10 +1024,13 @@ private fun VaultRecoveryContent(
                                 otpInput = ""
                                 otpErrorRes = null
                                 lastAutoSubmitted = ""
-                                onSendOtp {
-                                    sending = false
-                                    sendFailed = true
-                                }
+                                onSendOtp(
+                                    { sending = false },
+                                    {
+                                        sending = false
+                                        sendFailed = true
+                                    }
+                                )
                             },
                             enabled = !sending,
                             shape = RoundedCornerShape(100),
@@ -933,7 +1064,6 @@ private fun VaultRecoveryContent(
                     }
 
                     VaultRecoveryStage.VERIFY_OTP -> {
-                        sending = false
                         val length = 6
                         BasicTextField(
                             value = otpInput,
@@ -1014,16 +1144,22 @@ private fun VaultRecoveryContent(
                         }
                         TextButton(
                             onClick = {
+                                if (sending) return@TextButton
                                 sending = true
                                 sendFailed = false
                                 otpInput = ""
                                 otpErrorRes = null
                                 lastAutoSubmitted = ""
-                                onSendOtp {
-                                    sending = false
-                                    sendFailed = true
-                                }
+                                onSendOtp(
+                                    { sending = false },
+                                    {
+                                        sending = false
+                                        sendFailed = true
+                                    }
+                                )
                             },
+                            enabled = !sending && otpAttempts < MAX_OTP_ATTEMPTS &&
+                                (System.currentTimeMillis() - lastOtpSentAtMs >= OTP_RESEND_COOLDOWN_MS),
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) { Text(stringResource(Res.string.onboarding_resend_code)) }
                     }
@@ -1378,6 +1514,15 @@ private fun VaultUnlockedContent(
     }
 }
 
-private const val MIN_PASSWORD_LEN = 4
+private const val MIN_PASSWORD_LEN = 6
 private const val OTP_TTL_MS = 5 * 60_000L
+private const val OTP_RESEND_COOLDOWN_MS = 60_000L
 private const val MAX_OTP_ATTEMPTS = 5
+
+private fun vaultLockoutDurationMs(failedAttempts: Int): Long = when {
+    failedAttempts < 5 -> 0L
+    failedAttempts == 5 -> 30_000L
+    failedAttempts == 6 -> 2 * 60_000L
+    failedAttempts == 7 -> 5 * 60_000L
+    else -> 15 * 60_000L
+}

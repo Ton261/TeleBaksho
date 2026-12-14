@@ -133,7 +133,7 @@ class TransferExecutor(
                 }
             }
 
-        val encrypt = prefs.encryptFiles && prefs.keyBackupCreated
+        val encrypt = entity.isHidden || (prefs.encryptFiles && prefs.keyBackupCreated)
         val uploadSize = sourceFile.length()
         val sizeChanged = entity.sizeBytes != uploadSize
         val hashUpFront = uploadSize <= EAGER_HASH_LIMIT ||
@@ -150,9 +150,9 @@ class TransferExecutor(
             ?.takeIf { transfer.type != TransferType.BACKUP }
             ?.takeIf { entity.chatId == chatId && filePartDao.countOf(entity.id) == 0 }
 
-        val rawIconPath = thumbnailStore.uploadThumbnailFile(entity.id)?.absolutePath
         val iconFileId = apkIconUploader.uploadIconIfApk(entity, chatId, encrypt)
-        val previewPath = if (encrypt) null else rawIconPath
+        val previewFile = if (encrypt) null else thumbnailStore.uploadThumbnailFile(entity.id)
+        val previewPath = previewFile?.absolutePath
 
         val manifest = RemoteFileManifest(
             fileId = entity.id,
@@ -177,18 +177,22 @@ class TransferExecutor(
         fileDao.setBackupState(entity.id, BackupState.UPLOADING)
 
         if (splitsIntoParts(entity, sourceFile, encrypt)) {
-            return uploadInParts(
-                transfer = transfer,
-                entity = entity,
-                sourceFile = sourceFile,
-                localPath = localPath,
-                chatId = chatId,
-                manifest = manifest,
-                encrypt = encrypt,
-                contentHash = contentHash,
-                supersededMessageId = supersededMessageId,
-                previewPath = previewPath
-            )
+            return try {
+                uploadInParts(
+                    transfer = transfer,
+                    entity = entity,
+                    sourceFile = sourceFile,
+                    localPath = localPath,
+                    chatId = chatId,
+                    manifest = manifest,
+                    encrypt = encrypt,
+                    contentHash = contentHash,
+                    supersededMessageId = supersededMessageId,
+                    previewPath = previewPath
+                )
+            } finally {
+                previewFile?.delete()
+            }
         }
 
         var stagingFile: File? = null
@@ -302,6 +306,7 @@ class TransferExecutor(
             TransferOutcome.Failed(e.message, e.retryAfterSeconds)
         } finally {
             stagingFile?.delete()
+            previewFile?.delete()
         }
     }
 

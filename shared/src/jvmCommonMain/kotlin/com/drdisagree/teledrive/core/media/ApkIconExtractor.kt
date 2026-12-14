@@ -37,15 +37,32 @@ object ApkIconExtractor {
                     name.contains("res/mipmap") || name.contains("res/drawable") -> 10
                     else -> 1
                 }
-                val score = priority * 1_000_000L + entry.size
+                if (entry.size > MAX_ICON_BYTES) continue
+                val score = priority * 1_000_000L + entry.size.coerceAtLeast(0L)
                 if (score > maxScore) {
                     maxScore = score
                     bestEntry = entry
                 }
             }
             bestEntry?.let { entry ->
-                zip.getInputStream(entry).use { stream -> stream.readBytes() }
+                zip.getInputStream(entry).use { stream -> readBounded(stream, MAX_ICON_BYTES) }
             }
         }
     }.getOrNull()
+
+    private fun readBounded(stream: java.io.InputStream, maxBytes: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val n = stream.read(buf)
+            if (n <= 0) break
+            total += n
+            if (total > maxBytes) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
+    private const val MAX_ICON_BYTES = 2 * 1024 * 1024
 }

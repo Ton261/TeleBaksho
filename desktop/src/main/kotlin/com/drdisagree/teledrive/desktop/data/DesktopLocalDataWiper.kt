@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.desktop.data
 import androidx.room.execSQL
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
 import com.drdisagree.teledrive.data.repository.LocalDataWiper
@@ -12,10 +13,12 @@ import kotlinx.coroutines.withContext
 
 class DesktopLocalDataWiper(
     private val database: TeleDriveDatabase,
-    private val storagePaths: AppStoragePaths
+    private val storagePaths: AppStoragePaths,
+    private val wrappedKeyRepository: WrappedKeyRepository
 ) : LocalDataWiper {
 
     override suspend fun wipe() = withContext(Dispatchers.IO) {
+        runCatching { wrappedKeyRepository.clear() }
         runCatching { clearTables() }
         val files = storagePaths.filesDir
         for (name in WIPED_DIRS) {
@@ -41,6 +44,6 @@ class DesktopLocalDataWiper(
     }
 
     private companion object {
-        val WIPED_DIRS = listOf("tdlib", "keys", "datastore", "notes", "import")
+        val WIPED_DIRS = listOf("tdlib", "keys", "notes", "imports", "logs")
     }
 }

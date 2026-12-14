@@ -3,7 +3,11 @@ package com.drdisagree.teledrive.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.drdisagree.teledrive.core.common.AppResult
+import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.security.AppLockManager
+import com.drdisagree.teledrive.core.security.VaultSession
+import com.drdisagree.teledrive.domain.model.UserPreferences
+import java.io.File
 import com.drdisagree.teledrive.core.telegram.TelegramAuthState
 import com.drdisagree.teledrive.core.transfer.DamagedUploads
 import com.drdisagree.teledrive.core.update.AppRelease
@@ -44,6 +48,8 @@ class AppViewModel(
     private val backupRepository: BackupRepository,
     private val channelRepository: ChannelRepository,
     private val appLockManager: AppLockManager,
+    private val vaultSession: VaultSession,
+    private val storagePaths: AppStoragePaths,
     private val localDataWiper: LocalDataWiper,
     private val updateChecker: UpdateChecker,
     private val damagedUploads: DamagedUploads
@@ -70,8 +76,9 @@ class AppViewModel(
 
     val uiState: StateFlow<AppUiState> = combine(
         settingsRepository.preferences,
-        appLockManager.locked
-    ) { prefs, locked ->
+        appLockManager.locked,
+        appLockManager.unlockedThisSession
+    ) { prefs, locked, unlockedThisSession ->
         AppUiState(
             loading = false,
             onboardingComplete = prefs.onboardingComplete,
@@ -80,7 +87,7 @@ class AppViewModel(
             language = prefs.language,
             dynamicColor = prefs.dynamicColor,
             compactLayout = prefs.layoutDensity == LayoutDensity.COMPACT,
-            locked = locked,
+            locked = prefs.appLockEnabled && (locked || !unlockedThisSession),
             folderColors = runCatching {
                 Json.decodeFromString<Map<String, Int>>(prefs.folderColorsJson)
             }.getOrDefault(emptyMap())
@@ -88,6 +95,9 @@ class AppViewModel(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
 
     init {
+        vaultSession.setOnLockListener {
+            runCatching { File(storagePaths.cacheDir, "previews").deleteRecursively() }
+        }
         viewModelScope.launch {
             appLockManager.onAppStarted()
             backupRepository.refreshActiveSession()
@@ -141,6 +151,7 @@ class AppViewModel(
 
     fun onAppStopped() {
         appLockManager.onAppStopped()
+        vaultSession.lock()
         stopFollowing()
     }
 
@@ -195,16 +206,11 @@ class AppViewModel(
     fun resetSession() {
         viewModelScope.launch {
             withContext(NonCancellable) {
+                vaultSession.lock()
                 telegramAuthRepository.logout()
                 localDataWiper.wipe()
                 settingsRepository.clearTelegramCredentials()
-                settingsRepository.update {
-                    it.copy(
-                        onboardingComplete = false,
-                        storageChatId = null,
-                        backupFolders = emptySet()
-                    )
-                }
+                settingsRepository.update { UserPreferences() }
             }
             _sessionBroken.value = false
             _sessionRevoked.value = false

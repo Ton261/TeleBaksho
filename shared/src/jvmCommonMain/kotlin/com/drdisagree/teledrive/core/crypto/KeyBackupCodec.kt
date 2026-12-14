@@ -33,6 +33,7 @@ class KeyBackupCodec(
     fun readInfo(blob: ByteArray): KeyBackupInfo? = runCatching {
         val buffer = header(blob)
         val hintLength = buffer.short.toInt()
+        require(hintLength in 0..MAX_HINT_LENGTH * 4) { "Invalid hint length" }
         val hintBytes = ByteArray(hintLength).also(buffer::get)
         KeyBackupInfo(
             hint = String(hintBytes, StandardCharsets.UTF_8).takeIf { it.isNotEmpty() }

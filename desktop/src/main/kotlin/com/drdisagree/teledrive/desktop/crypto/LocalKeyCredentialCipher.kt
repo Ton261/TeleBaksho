@@ -4,6 +4,8 @@ import com.drdisagree.teledrive.core.crypto.CredentialCipher
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import java.io.File
 import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -31,8 +33,16 @@ class LocalKeyCredentialCipher(
         val stored = if (keyFile.exists()) keyFile.readBytes() else null
         if (stored != null && stored.size == KEY_SIZE) return stored
         val fresh = ByteArray(KEY_SIZE).also(random::nextBytes)
-        keyFile.parentFile?.mkdirs()
+        keyFile.parentFile?.let { dir ->
+            dir.mkdirs()
+            runCatching {
+                Files.setPosixFilePermissions(dir.toPath(), PosixFilePermissions.fromString("rwx------"))
+            }
+        }
         keyFile.writeBytes(fresh)
+        runCatching {
+            Files.setPosixFilePermissions(keyFile.toPath(), PosixFilePermissions.fromString("rw-------"))
+        }
         return fresh
     }
 
@@ -49,6 +59,7 @@ class LocalKeyCredentialCipher(
     }
 
     override fun decrypt(ciphertext: ByteArray): ByteArray {
+        require(ciphertext.size >= NONCE_SIZE + TAG_BYTES) { "Ciphertext too short" }
         val nonce = ciphertext.copyOfRange(0, NONCE_SIZE)
         val sealed = ciphertext.copyOfRange(NONCE_SIZE, ciphertext.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -66,5 +77,6 @@ class LocalKeyCredentialCipher(
         const val KEY_SIZE = 32
         const val NONCE_SIZE = 12
         const val TAG_BITS = 128
+        const val TAG_BYTES = TAG_BITS / 8
     }
 }

@@ -6,7 +6,7 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
-/** Falls through without a secure lock, or there would be no way to recover. */
+/** Fails closed when biometric or device credential authentication is unavailable or errors. */
 fun requireDeviceOwner(
     activity: FragmentActivity?,
     title: String,
@@ -15,7 +15,7 @@ fun requireDeviceOwner(
     onConfirmed: () -> Unit
 ) {
     val host = activity ?: run {
-        onConfirmed()
+        onDenied("Authentication host unavailable")
         return
     }
     val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -30,7 +30,7 @@ fun requireDeviceOwner(
             BiometricManager.BIOMETRIC_SUCCESS
     }.getOrDefault(false)
     if (!canAuth) {
-        onConfirmed()
+        onDenied("Device lock or biometrics not configured")
         return
     }
 
@@ -59,6 +59,6 @@ fun requireDeviceOwner(
                 .build()
         )
     }.onFailure {
-        onConfirmed()
+        onDenied("Biometric authentication unavailable")
     }
 }

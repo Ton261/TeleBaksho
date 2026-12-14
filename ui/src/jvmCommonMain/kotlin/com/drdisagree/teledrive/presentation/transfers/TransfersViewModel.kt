@@ -2,6 +2,8 @@ package com.drdisagree.teledrive.presentation.transfers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.drdisagree.teledrive.core.security.VaultSession
+import com.drdisagree.teledrive.data.local.dao.FileDao
 import com.drdisagree.teledrive.domain.model.TransferSection
 import com.drdisagree.teledrive.domain.model.TransferTask
 import com.drdisagree.teledrive.domain.repository.TransferRepository
@@ -12,8 +14,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TransfersViewModel(
-    private val transferRepository: TransferRepository
+    private val transferRepository: TransferRepository,
+    private val fileDao: FileDao,
+    private val vaultSession: VaultSession
 ) : ViewModel() {
+
+    private val redactedIds = combine(
+        fileDao.observeHiddenFileIds(),
+        vaultSession.unlocked
+    ) { hiddenIds, unlocked ->
+        if (unlocked) emptySet() else hiddenIds.toSet()
+    }
 
     private val rows = combine(
         transferRepository.observeSection(TransferSection.ACTIVE, SECTION_LIMIT),
@@ -40,12 +51,19 @@ class TransfersViewModel(
         transferRepository.observeSectionCount(TransferSection.COMPLETED)
     ) { counts -> counts.toList() }
 
-    val uiState: StateFlow<TransfersUiState> = combine(rows, totals) { sections, counts ->
+    val uiState: StateFlow<TransfersUiState> = combine(rows, totals, redactedIds) { sections, counts, hiddenIds ->
+        fun List<TransferTask>.redact(): List<TransferTask> = map { task ->
+            if (task.fileId != null && task.fileId in hiddenIds) {
+                task.copy(fileId = null, displayName = "Private Vault item")
+            } else {
+                task
+            }
+        }
         TransfersUiState(
-            active = sections[0],
-            paused = sections[1],
-            failed = sections[2],
-            completed = sections[3],
+            active = sections[0].redact(),
+            paused = sections[1].redact(),
+            failed = sections[2].redact(),
+            completed = sections[3].redact(),
             activeTotal = counts[0],
             pausedTotal = counts[1],
             failedTotal = counts[2],

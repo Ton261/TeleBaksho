@@ -8,6 +8,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Mutex
 
 internal class ActiveStream(
+    val token: String,
     val source: MediaByteSource,
     val mimeType: String
 ) {

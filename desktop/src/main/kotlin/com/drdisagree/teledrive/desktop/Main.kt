@@ -80,7 +80,7 @@ import org.koin.core.context.startKoin
 import org.koin.java.KoinJavaComponent.getKoin
 
 fun main(args: Array<String>) {
-    SafeLog.verbose = true
+    SafeLog.verbose = false
     startKoin {
         modules(desktopModule)
     }
@@ -102,7 +102,7 @@ fun main(args: Array<String>) {
         settingsRepository.preferences.first().let { it.onboardingComplete && it.autoBackupEnabled }
     }
     val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    getKoin().get<DebugLogController>().start(backgroundScope, alwaysVerbose = true)
+    getKoin().get<DebugLogController>().start(backgroundScope, alwaysVerbose = false)
     backgroundScope.launch {
         runCatching { getKoin().get<TransferRepository>().recoverOrphanedTransfers() }
         runCatching { getKoin().get<FileRepository>().sweepImportOrphans() }

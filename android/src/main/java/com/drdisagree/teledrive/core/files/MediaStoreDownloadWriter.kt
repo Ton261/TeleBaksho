@@ -110,11 +110,19 @@ class MediaStoreDownloadWriter(
         folderPath: String?,
         body: (OutputStream) -> Unit
     ): String? {
+        val root = rootDirectory()
         val directory = directoryFor(folderPath)
         if (!directory.exists() && !directory.mkdirs()) return null
 
+        val safeName = FileNameUtils.sanitize(fileName)
         val existingNames = directory.list()?.toSet().orEmpty()
-        val target = File(directory, FileNameUtils.uniqueName(fileName) { it in existingNames })
+        val target = File(directory, FileNameUtils.uniqueName(safeName) { it in existingNames })
+        val rootCanonical = runCatching { root.canonicalPath }.getOrNull() ?: return null
+        val targetCanonical = runCatching { target.canonicalPath }.getOrNull() ?: return null
+        if (targetCanonical != rootCanonical && !targetCanonical.startsWith(rootCanonical + File.separator)) {
+            SafeLog.w(TAG, "Rejected download outside TeleBaksho downloads folder")
+            return null
+        }
         return runCatching {
             target.outputStream().buffered().use(body)
             target.absolutePath
@@ -125,17 +133,29 @@ class MediaStoreDownloadWriter(
         }
     }
 
+    private fun rootDirectory(): File = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+        FOLDER_NAME
+    )
+
     private fun directoryFor(folderPath: String?): File {
-        val root = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            FOLDER_NAME
-        )
-        return folderPath?.takeIf { it.isNotBlank() }?.let { File(root, it) } ?: root
+        val root = rootDirectory()
+        val segments = FileNameUtils.sanitizePathSegments(folderPath)
+        if (segments.isEmpty()) return root
+        val resolved = segments.fold(root) { parent, segment -> File(parent, segment) }
+        val rootCanonical = runCatching { root.canonicalPath }.getOrNull() ?: return root
+        val resolvedCanonical = runCatching { resolved.canonicalPath }.getOrNull() ?: return root
+        return if (resolvedCanonical == rootCanonical || resolvedCanonical.startsWith(rootCanonical + File.separator)) {
+            resolved
+        } else {
+            root
+        }
     }
 
     private fun relativePath(folderPath: String?): String {
-        val suffix = folderPath?.trim('/')?.takeIf { it.isNotBlank() } ?: return RELATIVE_PATH
-        return "$RELATIVE_PATH/$suffix"
+        val segments = FileNameUtils.sanitizePathSegments(folderPath)
+        if (segments.isEmpty()) return RELATIVE_PATH
+        return "$RELATIVE_PATH/${segments.joinToString("/")}"
     }
 
     private companion object {

@@ -15,21 +15,26 @@ import com.drdisagree.teledrive.desktop.files.DesktopStandardFolderPaths
 import com.drdisagree.teledrive.presentation.platform.AppUpdater
 import com.drdisagree.teledrive.presentation.platform.DeleteConsentLauncher
 import com.drdisagree.teledrive.presentation.platform.DeviceOwnerGate
+import com.drdisagree.teledrive.presentation.platform.DeviceStorageReader
+import com.drdisagree.teledrive.presentation.platform.DeviceStorageSummary
 import com.drdisagree.teledrive.presentation.platform.FilePicker
 import com.drdisagree.teledrive.presentation.platform.FileSharer
 import com.drdisagree.teledrive.presentation.platform.FolderPicker
 import com.drdisagree.teledrive.presentation.platform.ImagePicker
+import com.drdisagree.teledrive.presentation.platform.InstalledAppsReader
 import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
 import com.drdisagree.teledrive.presentation.platform.LocalAppUpdater
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalDeleteConsentLauncher
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
+import com.drdisagree.teledrive.presentation.platform.LocalDeviceStorageReader
 import com.drdisagree.teledrive.presentation.platform.LocalDownloadLocationConfigurable
 import com.drdisagree.teledrive.presentation.platform.LocalFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalFileRevealer
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
 import com.drdisagree.teledrive.presentation.platform.LocalImagePicker
+import com.drdisagree.teledrive.presentation.platform.LocalInstalledAppsReader
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
@@ -80,7 +85,13 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
     }
     val urlOpener = remember {
         UrlOpener { url ->
-            runCatching { Desktop.getDesktop().browse(URI(url)) }
+            runCatching {
+                val uri = URI(url.trim())
+                val scheme = uri.scheme?.lowercase()
+                if (scheme == "https" || scheme == "http") {
+                    Desktop.getDesktop().browse(uri)
+                }
+            }
         }
     }
     val appUpdater = remember(urlOpener) {
@@ -199,6 +210,23 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         )
     }
 
+    val deviceStorageReader = remember {
+        DeviceStorageReader {
+            runCatching {
+                val root = File(System.getProperty("user.home"))
+                val total = root.totalSpace
+                val free = root.usableSpace
+                if (total <= 0L) null
+                else DeviceStorageSummary(
+                    totalBytes = total,
+                    usedBytes = (total - free).coerceAtLeast(0L),
+                    freeBytes = free
+                )
+            }.getOrNull()
+        }
+    }
+    val installedAppsReader = remember { InstalledAppsReader { emptyList() } }
+
     CompositionLocalProvider(
         LocalAppIcon provides appIcon,
         LocalStandardFolders provides standardFolders,
@@ -218,6 +246,8 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalDownloadLocationConfigurable provides true,
         LocalPlatformScreens provides DesktopPlatformScreens,
         LocalFileRevealer provides fileRevealer,
+        LocalDeviceStorageReader provides deviceStorageReader,
+        LocalInstalledAppsReader provides installedAppsReader,
         LocalPlatformCapabilities provides capabilities,
         content = content
     )

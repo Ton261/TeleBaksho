@@ -91,6 +91,9 @@ import com.drdisagree.teledrive.resources.tg_chats_no_files
 import com.drdisagree.teledrive.resources.tg_chats_save_to_drive
 import com.drdisagree.teledrive.resources.tg_chats_saved_to_drive
 import com.drdisagree.teledrive.resources.tg_chats_search_hint
+import com.drdisagree.teledrive.domain.repository.ChannelRepository
+import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -102,6 +105,8 @@ fun TelegramChatsScreen(
     onBack: () -> Unit
 ) {
     val telegramClient = koinInject<TelegramClient>()
+    val channelRepository = koinInject<ChannelRepository>()
+    val settingsRepository = koinInject<SettingsRepository>()
     var chats by remember { mutableStateOf<List<TelegramChatSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var filter by remember { mutableStateOf<TelegramChatKind?>(null) }
@@ -111,7 +116,15 @@ fun TelegramChatsScreen(
     fun load() {
         scope.launch {
             loading = true
-            chats = runCatching { telegramClient.listAllTelegramChats(80) }.getOrDefault(emptyList())
+            val storageIds = buildSet {
+                settingsRepository.preferences.first().storageChatId?.let(::add)
+                runCatching { channelRepository.observeChannels().first() }
+                    .getOrDefault(emptyList())
+                    .forEach { add(it.chatId) }
+            }
+            val rawChats = runCatching { telegramClient.listAllTelegramChats(80) }
+                .getOrDefault(emptyList())
+            chats = rawChats.filterNot { it.chatId in storageIds }
             loading = false
         }
     }

@@ -7,6 +7,8 @@ import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.Executors
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -20,24 +22,25 @@ class MediaStreamServer {
 
     private var server: HttpServer? = null
     private var active: ActiveStream? = null
+    private val secureRandom = SecureRandom()
 
     @Synchronized
     fun serve(fileName: String, fileMimeType: String, factory: () -> MediaByteSource): String {
         val running = server ?: HttpServer.create(InetSocketAddress(LOOPBACK, 0), 0).also {
             it.createContext(CONTEXT) { exchange -> handle(exchange) }
-            it.executor = Executors.newCachedThreadPool { task ->
+            it.executor = Executors.newFixedThreadPool(STREAM_THREADS) { task ->
                 Thread(task, "media-stream").apply { isDaemon = true }
             }
             it.start()
             server = it
         }
         active?.shutdown()
-        active = ActiveStream(factory(), fileMimeType.ifBlank { FALLBACK_MIME })
+        val token = ByteArray(16).also(secureRandom::nextBytes)
+            .joinToString("") { b -> "%02x".format(b) }
+        active = ActiveStream(token, factory(), fileMimeType.ifBlank { FALLBACK_MIME })
         val encodedName = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
             .replace("+", "%20")
-        val url = "http://$LOOPBACK:${running.address.port}$CONTEXT/$encodedName"
-        SafeLog.d(TAG, "serving $fileName as $url")
-        return url
+        return "http://$LOOPBACK:${running.address.port}$CONTEXT/$token/$encodedName"
     }
 
     @Synchronized
@@ -55,9 +58,18 @@ class MediaStreamServer {
             exchange.close()
             return
         }
+        val path = exchange.requestURI?.rawPath.orEmpty().removePrefix("$CONTEXT/")
+        val providedToken = path.substringBefore('/')
+        if (providedToken.isEmpty() ||
+            !MessageDigest.isEqual(providedToken.toByteArray(), stream.token.toByteArray())
+        ) {
+            exchange.sendResponseHeaders(403, -1)
+            exchange.close()
+            return
+        }
         runCatching { respond(exchange, stream) }
             .onFailure {
-                SafeLog.d(TAG, "stream connection ended: ${it::class.simpleName} ${it.message}")
+                SafeLog.d(TAG, "stream connection ended: ${it::class.simpleName}")
             }
         exchange.close()
     }
@@ -109,12 +121,12 @@ class MediaStreamServer {
         val endText = spec.substring(dash + 1)
         return when {
             startText.isEmpty() -> {
-                val suffix = endText.toLongOrNull() ?: return null
+                val suffix = endText.toLongOrNull()?.takeIf { it > 0L } ?: return null
                 (size - suffix).coerceAtLeast(0) to size - 1
             }
 
             else -> {
-                val start = startText.toLongOrNull() ?: return null
+                val start = startText.toLongOrNull()?.takeIf { it >= 0L } ?: return null
                 val end = endText.toLongOrNull()?.coerceAtMost(size - 1) ?: (size - 1)
                 if (start > end) return null
                 start to end
@@ -127,6 +139,7 @@ class MediaStreamServer {
         const val CONTEXT = "/stream"
         const val PREFIX = "bytes="
         const val CHUNK = 256 * 1024
+        const val STREAM_THREADS = 8
         const val FALLBACK_MIME = "application/octet-stream"
         const val TAG = "MediaStreamServer"
     }

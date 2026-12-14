@@ -37,6 +37,8 @@ object PreferenceKeys {
     val VAULT_PASSWORD_HASH = stringPreferencesKey("vault_password_hash")
     val VAULT_PASSWORD_SALT = stringPreferencesKey("vault_password_salt")
     val VAULT_BIOMETRIC_ENABLED = booleanPreferencesKey("vault_biometric_enabled")
+    val VAULT_FAILED_ATTEMPTS = intPreferencesKey("vault_failed_attempts")
+    val VAULT_LOCKOUT_UNTIL_MS = longPreferencesKey("vault_lockout_until_ms")
 
     val THEME = stringPreferencesKey("theme")
     val APP_STYLE = stringPreferencesKey("app_style")
@@ -53,6 +55,8 @@ object PreferenceKeys {
     val SHOW_HIDDEN_FILES = booleanPreferencesKey("show_hidden_files")
     val SHOW_ARCHIVED_FILES = booleanPreferencesKey("show_archived_files")
     val SHOW_RECENT_FILES = booleanPreferencesKey("show_recent_files")
+    val SHOW_FILE_EXTENSIONS = booleanPreferencesKey("show_file_extensions")
+    val CONFIRM_BEFORE_DELETING = booleanPreferencesKey("confirm_before_deleting")
     val LINK_PREVIEWS = booleanPreferencesKey("link_previews")
     val UPDATE_CHECK_ENABLED = booleanPreferencesKey("update_check_enabled")
     val LAST_UPDATE_CHECK_AT = longPreferencesKey("last_update_check_at")

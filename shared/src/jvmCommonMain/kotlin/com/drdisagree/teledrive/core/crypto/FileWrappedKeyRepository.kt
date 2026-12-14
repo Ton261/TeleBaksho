@@ -81,6 +81,14 @@ class FileWrappedKeyRepository(
         cache[name] = key
     }
 
+    @Synchronized
+    override fun clear() {
+        cache.values.forEach { it.fill(0) }
+        cache.clear()
+        recreated.clear()
+        runCatching { File(storagePaths.filesDir, "keys").deleteRecursively() }
+    }
+
     private fun keyFile(name: String): File =
         File(File(storagePaths.filesDir, "keys"), "$name.bin")
 

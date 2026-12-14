@@ -762,7 +762,7 @@
     <string name="settings_use_wallpaper_colors_available">উপলব্ধ থাকলে ওয়ালপেপারের রঙ ব্যবহার করুন</string>
     <string name="theme_dark">ডার্ক</string>
     <string name="theme_light">লাইট</string>
-    <string name="theme_system">সিস্টেম অনুযায়ী</string>
+    <string name="theme_system">সিস্টেম</string>
 
     <!-- Settings: playback -->
     <string name="settings_background_playback">ব্যাকগ্রাউন্ড প্লেব্যাক</string>
@@ -1090,7 +1090,7 @@
     <string name="vault_setup_desc">ব্যক্তিগত ফাইল, ডকুমেন্ট ও ছবি পাসওয়ার্ড দিয়ে লক রাখুন। পাসওয়ার্ড ভুলে গেলে একমাত্র আপনার নিজের টেলিগ্রাম অ্যাকাউন্টের OTP দিয়েই রিকভার করা যাবে।</string>
     <string name="vault_password_label">ভল্ট পাসওয়ার্ড</string>
     <string name="vault_confirm_password_label">পাসওয়ার্ড নিশ্চিত করুন</string>
-    <string name="vault_password_too_short">পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে</string>
+    <string name="vault_password_too_short">পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে</string>
     <string name="vault_password_mismatch">দুটি পাসওয়ার্ড মিলছে না</string>
     <string name="vault_create_action">ভল্ট তৈরি ও লক করুন</string>
     <string name="vault_locked_title">ভল্ট লক করা আছে</string>
@@ -1121,4 +1121,47 @@
     <string name="vault_import_failed">নির্বাচিত ফাইল পড়া সম্ভব হয়নি</string>
     <string name="vault_move_to_vault">প্রাইভেট ভল্টে রাখুন</string>
     <string name="vault_otp_telegram_message">🔐 TeleBaksho প্রাইভেট ভল্ট রিকভারি OTP: %1$s\n\nমেয়াদ ৫ মিনিট। এই কোড কারো সাথে শেয়ার করবেন না।</string>
+    <string name="tools_title">টুলস</string>
+    <string name="tools_subtitle">স্টোরেজ অ্যানালাইজার, ডুপ্লিকেট ক্লিনার, ZIP ও অ্যাপ ব্যাকআপ</string>
+    <string name="tools_storage_analyzer">স্টোরেজ অ্যানালাইজার</string>
+    <string name="tools_storage_subtitle">ফোন স্টোরেজ ও অ্যাপ ক্যাশের হিসাব</string>
+    <string name="tools_clear_cache">ক্যাশ পরিষ্কার</string>
+    <string name="tools_clear_cache_done">অস্থায়ী ক্যাশ পরিষ্কার হয়েছে</string>
+    <string name="tools_section_cleanup">ক্লিনআপ</string>
+    <string name="tools_large_title">বড় ফাইল</string>
+    <string name="tools_large_subtitle">৫০ MB-এর বড় ড্রাইভ ফাইলগুলো</string>
+    <string name="tools_large_empty">৫০ MB-এর বেশি কোনো ফাইল নেই</string>
+    <string name="tools_duplicates_title">ডুপ্লিকেট ফাইল</string>
+    <string name="tools_duplicates_subtitle">একই ফাইলের বাড়তি কপি খুঁজে মুছুন</string>
+    <string name="tools_duplicates_empty">ড্রাইভে কোনো ডুপ্লিকেট ফাইল নেই</string>
+    <string name="tools_duplicates_clean_all">সব বাড়তি কপি ট্র্যাশে পাঠান (%1$s)</string>
+    <string name="tools_duplicates_cleaned">%1$dটি ডুপ্লিকেট কপি ট্র্যাশে পাঠানো হয়েছে</string>
+    <string name="tools_section_files">আর্কাইভ ও অ্যাপ</string>
+    <string name="tools_compress_title">ZIP তৈরি করুন</string>
+    <string name="tools_compress_subtitle">একাধিক ফাইল একসাথে ZIP আর্কাইভ করুন</string>
+    <string name="tools_compress_done">%1$dটি ফাইল %2$s হিসেবে ZIP হয়েছে</string>
+    <string name="tools_extract_title">ZIP আনজিপ করুন</string>
+    <string name="tools_extract_subtitle">নিরাপদভাবে ZIP ফাইল এক্সট্র্যাক্ট করে ড্রাইভে রাখুন</string>
+    <string name="tools_extract_done">আর্কাইভ থেকে %1$dটি ফাইল এক্সট্র্যাক্ট হয়েছে</string>
+    <string name="tools_apps_title">ইনস্টল করা অ্যাপ</string>
+    <string name="tools_apps_subtitle">অ্যাপের APK ক্লাউডে ব্যাকআপ বা শেয়ার করুন</string>
+    <string name="tools_apps_search_hint">অ্যাপ খুঁজুন</string>
+    <string name="tools_apps_empty">এই ডিভাইসে অ্যাপ তালিকা পাওয়া যায়নি</string>
+    <string name="tools_apps_backup_action">ব্যাকআপ</string>
+    <string name="tools_apps_backed_up">%1$s APK ক্লাউড ব্যাকআপে যুক্ত হয়েছে</string>
+    <string name="tools_section_shortcuts">লাইব্রেরি শর্টকাট</string>
+    <string name="music_title">মিউজিক</string>
+    <string name="music_subtitle">গান, কিউ ও পিক্সেল-স্টাইল প্লেয়ার</string>
+    <string name="music_search_hint">গান খুঁজুন</string>
+    <string name="music_tab_songs">সব গান</string>
+    <string name="music_tab_recent">সাম্প্রতিক</string>
+    <string name="music_tab_offline">অফলাইন</string>
+    <string name="music_play_all">সব চালান</string>
+    <string name="music_empty">ড্রাইভে এখনো কোনো অডিও ফাইল নেই</string>
+    <string name="home_on_this_device">এই ডিভাইসে</string>
+    <string name="home_phone_storage">ফোন স্টোরেজ</string>
+    <string name="settings_show_file_extensions">ফাইল এক্সটেনশন দেখান</string>
+    <string name="settings_show_file_extensions_summary">ফাইলের নামের শেষে .pdf, .jpg, .mp4 দেখাবে</string>
+    <string name="settings_confirm_before_deleting">ডিলিটের আগে কনফার্মেশন</string>
+    <string name="settings_confirm_before_deleting_summary">ট্র্যাশে পাঠানোর আগে নিশ্চিতকরণ চাইবে</string>
 </resources>

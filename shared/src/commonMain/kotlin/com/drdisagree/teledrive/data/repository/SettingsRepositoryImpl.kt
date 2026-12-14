@@ -104,12 +104,16 @@ class SettingsRepositoryImpl(
                 ?: defaults.folderOwnershipRepaired,
             keyBackupCreated = this[PreferenceKeys.KEY_BACKUP_CREATED]
                 ?: defaults.keyBackupCreated,
-            vaultPasswordHash = this[PreferenceKeys.VAULT_PASSWORD_HASH]
+            vaultPasswordHash = unsealVaultSecret(this[PreferenceKeys.VAULT_PASSWORD_HASH])
                 ?: defaults.vaultPasswordHash,
-            vaultPasswordSalt = this[PreferenceKeys.VAULT_PASSWORD_SALT]
+            vaultPasswordSalt = unsealVaultSecret(this[PreferenceKeys.VAULT_PASSWORD_SALT])
                 ?: defaults.vaultPasswordSalt,
             vaultBiometricEnabled = this[PreferenceKeys.VAULT_BIOMETRIC_ENABLED]
                 ?: defaults.vaultBiometricEnabled,
+            vaultFailedAttempts = this[PreferenceKeys.VAULT_FAILED_ATTEMPTS]
+                ?: defaults.vaultFailedAttempts,
+            vaultLockoutUntilMs = this[PreferenceKeys.VAULT_LOCKOUT_UNTIL_MS]
+                ?: defaults.vaultLockoutUntilMs,
             theme = enumOrDefault(this[PreferenceKeys.THEME], defaults.theme),
             appStyle = enumOrDefault(this[PreferenceKeys.APP_STYLE], defaults.appStyle),
             language = this[PreferenceKeys.LANGUAGE]?.let(AppLanguage::fromCode)
@@ -135,6 +139,10 @@ class SettingsRepositoryImpl(
             showArchivedFiles = this[PreferenceKeys.SHOW_ARCHIVED_FILES]
                 ?: defaults.showArchivedFiles,
             showRecentFiles = this[PreferenceKeys.SHOW_RECENT_FILES] ?: defaults.showRecentFiles,
+            showFileExtensions = this[PreferenceKeys.SHOW_FILE_EXTENSIONS]
+                ?: defaults.showFileExtensions,
+            confirmBeforeDeleting = this[PreferenceKeys.CONFIRM_BEFORE_DELETING]
+                ?: defaults.confirmBeforeDeleting,
             linkPreviews = this[PreferenceKeys.LINK_PREVIEWS] ?: defaults.linkPreviews,
             updateCheckEnabled = this[PreferenceKeys.UPDATE_CHECK_ENABLED]
                 ?: defaults.updateCheckEnabled,
@@ -207,9 +215,11 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.ENCRYPT_THUMBNAILS] = prefs.encryptThumbnails
         this[PreferenceKeys.KEY_BACKUP_CREATED] = prefs.keyBackupCreated
         this[PreferenceKeys.FOLDER_OWNERSHIP_REPAIRED] = prefs.folderOwnershipRepaired
-        this[PreferenceKeys.VAULT_PASSWORD_HASH] = prefs.vaultPasswordHash
-        this[PreferenceKeys.VAULT_PASSWORD_SALT] = prefs.vaultPasswordSalt
+        this[PreferenceKeys.VAULT_PASSWORD_HASH] = sealVaultSecret(prefs.vaultPasswordHash)
+        this[PreferenceKeys.VAULT_PASSWORD_SALT] = sealVaultSecret(prefs.vaultPasswordSalt)
         this[PreferenceKeys.VAULT_BIOMETRIC_ENABLED] = prefs.vaultBiometricEnabled
+        this[PreferenceKeys.VAULT_FAILED_ATTEMPTS] = prefs.vaultFailedAttempts
+        this[PreferenceKeys.VAULT_LOCKOUT_UNTIL_MS] = prefs.vaultLockoutUntilMs
         this[PreferenceKeys.THEME] = prefs.theme.name
         this[PreferenceKeys.APP_STYLE] = prefs.appStyle.name
         this[PreferenceKeys.LANGUAGE] = prefs.language.code
@@ -225,6 +235,8 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.SHOW_HIDDEN_FILES] = prefs.showHiddenFiles
         this[PreferenceKeys.SHOW_ARCHIVED_FILES] = prefs.showArchivedFiles
         this[PreferenceKeys.SHOW_RECENT_FILES] = prefs.showRecentFiles
+        this[PreferenceKeys.SHOW_FILE_EXTENSIONS] = prefs.showFileExtensions
+        this[PreferenceKeys.CONFIRM_BEFORE_DELETING] = prefs.confirmBeforeDeleting
         this[PreferenceKeys.LINK_PREVIEWS] = prefs.linkPreviews
         this[PreferenceKeys.UPDATE_CHECK_ENABLED] = prefs.updateCheckEnabled
         this[PreferenceKeys.LAST_UPDATE_CHECK_AT] = prefs.lastUpdateCheckAt
@@ -249,6 +261,26 @@ class SettingsRepositoryImpl(
         this[PreferenceKeys.DEBUG_LOGGING] = prefs.debugLogging
     }
 
+    private fun sealVaultSecret(value: String): String {
+        if (value.isEmpty()) return ""
+        return runCatching {
+            VAULT_ENC_PREFIX + Base64.encode(credentialCipher.encrypt(value.encodeToByteArray()))
+        }.getOrElse { value }
+    }
+
+    private fun unsealVaultSecret(stored: String?): String? {
+        if (stored == null) return null
+        if (!stored.startsWith(VAULT_ENC_PREFIX)) return stored
+        return runCatching {
+            credentialCipher.decrypt(Base64.decode(stored.removePrefix(VAULT_ENC_PREFIX)))
+                .decodeToString()
+        }.getOrNull()
+    }
+
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =
         name?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: default
+
+    private companion object {
+        const val VAULT_ENC_PREFIX = "enc:"
+    }
 }

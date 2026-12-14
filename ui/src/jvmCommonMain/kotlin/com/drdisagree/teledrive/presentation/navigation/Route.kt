@@ -23,6 +23,12 @@ sealed interface Route {
     data object PrivateVault : Route
 
     @Serializable
+    data object Tools : Route
+
+    @Serializable
+    data object Music : Route
+
+    @Serializable
     data class Files(
         val folderId: String? = null,
         val focusFileId: String? = null

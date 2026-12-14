@@ -22,6 +22,7 @@ import com.drdisagree.teledrive.presentation.home.HomeScreen
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
 import com.drdisagree.teledrive.presentation.navigation.NavigationTransitions.isPeerSwitch
 import com.drdisagree.teledrive.presentation.navigation.NavigationTransitions.movesForward
+import com.drdisagree.teledrive.presentation.music.MusicLibraryScreen
 import com.drdisagree.teledrive.presentation.note.NoteEditorScreen
 import com.drdisagree.teledrive.presentation.onboarding.OnboardingScreen
 import com.drdisagree.teledrive.presentation.search.SearchScreen
@@ -30,6 +31,7 @@ import com.drdisagree.teledrive.presentation.settings.ExclusionsScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsSectionScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsSectionType
+import com.drdisagree.teledrive.presentation.tools.ToolsScreen
 import com.drdisagree.teledrive.presentation.transfers.TransfersScreen
 import com.drdisagree.teledrive.presentation.trash.TrashScreen
 import com.drdisagree.teledrive.presentation.vault.PrivateVaultScreen
@@ -93,6 +95,8 @@ fun AppNavHost(
                         }
                     },
                     onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
+                    onOpenTools = { navController.navigateOnce(Route.Tools) },
+                    onOpenMusic = { navController.navigateOnce(Route.Music) },
                     onOpenBackupSettings = {
                         navController.navigateOnce(
                             Route.SettingsSection(SettingsSectionType.BACKUP.name)
@@ -141,6 +145,26 @@ fun AppNavHost(
                     navController.navigateOnce(sequence.routeFor(id))
                 },
                 onOpenFolder = { navController.navigateOnce(Route.Files(it)) },
+                onBack = { navController.popBackStackOnce() }
+            )
+        }
+        composable<Route.Tools> {
+            ToolsScreen(
+                onOpenFile = { id, sequence ->
+                    navController.navigateOnce(sequence.routeFor(id))
+                },
+                onOpenTrash = { navController.navigateOnce(Route.Trash) },
+                onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
+                onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
+                onOpenMusic = { navController.navigateOnce(Route.Music) },
+                onBack = { navController.popBackStackOnce() }
+            )
+        }
+        composable<Route.Music> {
+            MusicLibraryScreen(
+                onOpenFile = { id, sequence ->
+                    navController.navigateOnce(sequence.routeFor(id))
+                },
                 onBack = { navController.popBackStackOnce() }
             )
         }
@@ -266,7 +290,9 @@ fun AppNavHost(
                         }
                     },
                     onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
-                    onOpenTrash = { navController.navigateOnce(Route.Trash) }
+                    onOpenTrash = { navController.navigateOnce(Route.Trash) },
+                    onOpenTools = { navController.navigateOnce(Route.Tools) },
+                    onOpenMusic = { navController.navigateOnce(Route.Music) }
                 )
             }
         }

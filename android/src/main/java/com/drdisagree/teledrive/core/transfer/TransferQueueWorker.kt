@@ -141,6 +141,7 @@ class TransferQueueWorker(
     private fun baseNotification(): NotificationCompat.Builder =
         NotificationCompat.Builder(applicationContext, AppNotifications.CHANNEL_TRANSFERS)
             .setSmallIcon(R.drawable.ic_notification)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(

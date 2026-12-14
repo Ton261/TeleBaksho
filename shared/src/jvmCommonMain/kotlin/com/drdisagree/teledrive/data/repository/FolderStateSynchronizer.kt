@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.data.repository
 
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
 import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.files.AppStoragePaths
@@ -58,12 +59,20 @@ class FolderStateSynchronizer(
         val chatId = storageChatId()
         val existing = findStateDocuments(chatId)
         var remote: RemoteFolderState? = null
+        var sawUnreadable = false
         for (document in existing) {
             when (val read = read(document)) {
                 is RemoteFolderRead.Ok -> remote = combined(remote, read.state)
-                RemoteFolderRead.Unreadable -> SafeLog.w(TAG, "Folder state unreadable, replacing it")
+                RemoteFolderRead.Unreadable -> {
+                    sawUnreadable = true
+                    SafeLog.w(TAG, "Folder state unreadable")
+                }
                 RemoteFolderRead.Unavailable -> error("Folder state download failed")
             }
+        }
+        val prefs = settingsRepository.preferences.first()
+        if (sawUnreadable && prefs.encryptFiles && !wrappedKeyRepository.exists(CryptoKeys.CONTENT)) {
+            throw KeyUnavailableException(CryptoKeys.CONTENT)
         }
         val state = merged(chatId, remote).copy(
             indexMessageId = pointIndexAt ?: remote?.indexMessageId,
@@ -73,7 +82,6 @@ class FolderStateSynchronizer(
 
         val staging = File(storagePaths.cacheDir, RemoteFolderState.FILE_NAME)
         val payload = FolderStateCodec.encode(state).toByteArray(Charsets.UTF_8)
-        val prefs = settingsRepository.preferences.first()
         staging.writeBytes(
             if (prefs.encryptFiles && prefs.keyBackupCreated) seal(payload) else payload
         )
@@ -102,7 +110,8 @@ class FolderStateSynchronizer(
      * the magic header.
      */
     private fun seal(payload: ByteArray): ByteArray {
-        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return payload
+        val key = wrappedKeyRepository.get(CryptoKeys.CONTENT)
+            ?: throw KeyUnavailableException(CryptoKeys.CONTENT)
         return MAGIC + streamCrypto.encryptBytes(key, payload)
     }
 

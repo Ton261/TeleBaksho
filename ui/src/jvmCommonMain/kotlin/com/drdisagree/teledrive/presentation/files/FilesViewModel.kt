@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import com.drdisagree.teledrive.core.security.VaultSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -100,7 +101,8 @@ class FilesViewModel(
     private val fileImporter: FileImporter,
     private val pendingShare: PendingShare,
     private val makeAvailableOffline: MakeAvailableOfflineUseCase,
-    private val clipboard: FileClipboard
+    private val clipboard: FileClipboard,
+    private val vaultSession: VaultSession
 ) : ViewModel() {
 
     private val folderId: String? = savedStateHandle.toRoute<Route.Files>().folderId
@@ -181,13 +183,15 @@ class FilesViewModel(
         combine(
             settingsRepository.preferences,
             currentFolder,
-            _selectedCategory
-        ) { prefs, folder, category ->
+            _selectedCategory,
+            vaultSession.unlocked
+        ) { prefs, folder, category, vaultUnlocked ->
+            val hiddenAllowed = folder?.isHidden == true && vaultUnlocked
             FileQuerySpec(
                 folderId = if (folderId == null && category != null) null else folderId,
                 filterByFolder = !(folderId == null && category != null),
                 categories = listOfNotNull(category),
-                showHidden = folder?.isHidden == true,
+                showHidden = hiddenAllowed,
                 showArchived = folder?.isArchived == true,
                 sortField = prefs.sortField,
                 sortDirection = prefs.sortDirection
@@ -222,15 +226,26 @@ class FilesViewModel(
         selectionCapabilities,
         combine(folderSelection, manualSelectionMode) { fSel, manual -> fSel to manual },
         currentFolder,
-        combine(settingsRepository.preferences, currentFolder, _selectedCategory) { prefs, folder, category ->
-            Triple(prefs, folder, category)
-        }.flatMapLatest { (prefs, folder, category) ->
+        combine(
+            settingsRepository.preferences,
+            currentFolder,
+            _selectedCategory,
+            vaultSession.unlocked
+        ) { prefs, folder, category, vaultUnlocked ->
+            listOf(prefs, folder, category, vaultUnlocked)
+        }.flatMapLatest { values ->
+            val prefs = values[0] as UserPreferences
+            val folder = values[1] as DriveFolder?
+            val category = values[2] as FileCategory?
+            val vaultUnlocked = values[3] as Boolean
             if (folderId == null && category != null) {
+                flowOf(emptyList())
+            } else if (folder?.isHidden == true && !vaultUnlocked) {
                 flowOf(emptyList())
             } else {
                 fileRepository.observeFolders(
                     parentId = folderId,
-                    showHidden = folder?.isHidden == true,
+                    showHidden = folder?.isHidden == true && vaultUnlocked,
                     showArchived = folder?.isArchived == true,
                     sortField = prefs.sortField,
                     sortDirection = prefs.sortDirection
@@ -603,7 +618,7 @@ class FilesViewModel(
     }
 
     suspend fun childFolders(parentId: String?): List<DriveFolder> =
-        fileRepository.observeFolders(parentId, showHidden = true, showArchived = true).first()
+        fileRepository.observeFolders(parentId, showHidden = false, showArchived = true).first()
 
     suspend fun folderName(id: String): String =
         fileRepository.getFolder(id)?.name.orEmpty()

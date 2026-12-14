@@ -26,6 +26,10 @@ class DesktopDownloadWriter(
             File(target, candidate).exists()
         }
         val destination = File(target, unique)
+        val rootCanonical = rootDirectory().canonicalFile.toPath()
+        require(destination.canonicalFile.toPath().startsWith(rootCanonical)) {
+            "Rejected download outside downloads root"
+        }
         destination.outputStream().use(body)
         destination.absolutePath
     }.getOrNull()
@@ -45,19 +49,22 @@ class DesktopDownloadWriter(
         target.usableSpace.takeIf { it > 0 }
     }.getOrNull()
 
-    private fun directoryFor(folderPath: String?): File {
+    private fun rootDirectory(): File {
         val configured = runBlocking { settingsRepository.preferences.first() }.downloadDirectory
         val base = configured?.let(::File)
             ?: File(System.getProperty("user.home"), "Downloads")
-        val root = File(base, ROOT_DIR)
-        return folderPath
-            ?.split('/')
-            ?.filter { it.isNotBlank() }
-            ?.fold(root) { parent, segment -> File(parent, FileNameUtils.sanitize(segment)) }
-            ?: root
+        return File(base, ROOT_DIR)
+    }
+
+    private fun directoryFor(folderPath: String?): File {
+        val root = rootDirectory()
+        val resolved = FileNameUtils.sanitizePathSegments(folderPath)
+            .fold(root) { parent, segment -> File(parent, segment) }
+        val rootPath = root.canonicalFile.toPath()
+        return if (resolved.canonicalFile.toPath().startsWith(rootPath)) resolved else root
     }
 
     private companion object {
-        const val ROOT_DIR = "TeleDrive"
+        const val ROOT_DIR = "TeleBaksho"
     }
 }

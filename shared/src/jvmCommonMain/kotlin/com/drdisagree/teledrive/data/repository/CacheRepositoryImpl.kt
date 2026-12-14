@@ -39,6 +39,7 @@ class CacheRepositoryImpl(
 
     override suspend fun clearThumbnails() {
         thumbnailDir().deleteRecursively()
+        uploadThumbsDir().deleteRecursively()
         thumbnailDao.deleteAll()
         thumbnailMemoryCache.clear()
         refreshStats()
@@ -57,12 +58,18 @@ class CacheRepositoryImpl(
         clearType(CacheEntryType.TEMP)
         stagingDir().deleteRecursively()
         assemblyDir().deleteRecursively()
+        partsDir().deleteRecursively()
+        uploadThumbsDir().deleteRecursively()
+        File(storagePaths.cacheDir, "picked-images").deleteRecursively()
+        File(storagePaths.cacheDir, "updates").deleteRecursively()
+        File(storagePaths.cacheDir, "exports").deleteRecursively()
         refreshStats()
     }
 
     override suspend fun clearAll() {
         clearThumbnails()
         clearType(CacheEntryType.PREVIEW)
+        File(storagePaths.cacheDir, "previews").deleteRecursively()
         clearType(CacheEntryType.STREAM)
         clearTemp()
         runCatching { telegramClient.clearDownloadedFiles() }
@@ -107,6 +114,8 @@ class CacheRepositoryImpl(
     }
 
     private fun thumbnailDir(): File = File(storagePaths.cacheDir, "thumbnails")
+
+    private fun uploadThumbsDir(): File = File(storagePaths.cacheDir, "upload-thumbs")
 
     private fun stagingDir(): File = File(storagePaths.cacheDir, "staging")
 

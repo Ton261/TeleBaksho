@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DarkMode
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,6 +73,7 @@ import com.drdisagree.teledrive.resources.more_library_title
 import com.drdisagree.teledrive.resources.more_paper_desc
 import com.drdisagree.teledrive.resources.more_settings_subtitle
 import com.drdisagree.teledrive.resources.more_silver_desc
+import com.drdisagree.teledrive.resources.music_title
 import com.drdisagree.teledrive.resources.onboarding_sign
 import com.drdisagree.teledrive.resources.settings
 import com.drdisagree.teledrive.resources.settings_language
@@ -85,6 +88,7 @@ import com.drdisagree.teledrive.resources.style_silver_glass
 import com.drdisagree.teledrive.resources.theme_dark
 import com.drdisagree.teledrive.resources.theme_light
 import com.drdisagree.teledrive.resources.theme_system
+import com.drdisagree.teledrive.resources.tools_title
 import com.drdisagree.teledrive.resources.trash
 import com.drdisagree.teledrive.resources.vault_title
 import org.jetbrains.compose.resources.stringResource
@@ -100,6 +104,8 @@ fun SettingsScreen(
     onOpenCollection: (CollectionType) -> Unit = {},
     onOpenTransfers: () -> Unit = {},
     onOpenTrash: () -> Unit = {},
+    onOpenTools: () -> Unit = {},
+    onOpenMusic: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -361,6 +367,24 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 8.dp)
+                    )
+                    LibraryRow(
+                        icon = Icons.Filled.Build,
+                        title = stringResource(Res.string.tools_title),
+                        onClick = onOpenTools
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    LibraryRow(
+                        icon = Icons.Filled.MusicNote,
+                        title = stringResource(Res.string.music_title),
+                        onClick = onOpenMusic
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                     LibraryRow(
                         icon = Icons.Filled.Forum,

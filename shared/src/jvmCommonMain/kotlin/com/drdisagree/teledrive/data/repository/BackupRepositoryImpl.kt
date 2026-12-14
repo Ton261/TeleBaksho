@@ -102,7 +102,7 @@ class BackupRepositoryImpl(
             if (!root.exists()) continue
             if (root.listFiles() == null) {
                 unreadable++
-                SafeLog.w(TAG, "Backup folder cannot be read: $folderPath")
+                SafeLog.w(TAG, "A configured backup folder cannot be read")
                 continue
             }
             root.walkTopDown()

@@ -23,7 +23,7 @@ class LocalStreamServer {
     private var server: ServerSocket? = null
     private val streams = ConcurrentHashMap<String, LocalStream>()
     private val order = ArrayDeque<String>()
-    private val pool = Executors.newCachedThreadPool { task ->
+    private val pool = Executors.newFixedThreadPool(MAX_THREADS) { task ->
         Thread(task, "local-stream").apply { isDaemon = true }
     }
     private val openConnections = AtomicInteger(0)
@@ -162,7 +162,7 @@ class LocalStreamServer {
         }
     }
 
-    private fun parseRange(header: String?, size: Long): LongRange? {
+    internal fun parseRange(header: String?, size: Long): LongRange? {
         val spec = header?.trim()?.takeIf { it.startsWith(RANGE_PREFIX) }
             ?.removePrefix(RANGE_PREFIX)
             ?.substringBefore(',')
@@ -173,10 +173,10 @@ class LocalStreamServer {
         val startText = spec.take(dash)
         val endText = spec.substring(dash + 1)
         if (startText.isEmpty()) {
-            val suffix = endText.toLongOrNull() ?: return null
+            val suffix = endText.toLongOrNull()?.takeIf { it > 0L } ?: return null
             return (size - suffix).coerceAtLeast(0)..(size - 1)
         }
-        val start = startText.toLongOrNull() ?: return null
+        val start = startText.toLongOrNull()?.takeIf { it >= 0L } ?: return null
         val end = endText.toLongOrNull()?.coerceAtMost(size - 1) ?: (size - 1)
         return if (start > end) null else start..end
     }
@@ -189,6 +189,7 @@ class LocalStreamServer {
         const val BACKLOG = 16
         const val CHUNK = 256 * 1024
         const val MAX_STREAMS = 3
+        const val MAX_THREADS = 8
         const val MAX_LINE = 8 * 1024
         const val READ_TIMEOUT_MS = 60_000
         const val RANGE_PREFIX = "bytes="
