@@ -16,11 +16,18 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -30,6 +37,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,10 +95,12 @@ import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.core.media.ThumbnailModel
 import com.drdisagree.teledrive.presentation.platform.rememberIsTv
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.common_download
 import com.drdisagree.teledrive.resources.common_retry
 import com.drdisagree.teledrive.resources.player_codec_unsupported
 import com.drdisagree.teledrive.resources.player_playback_failed
 import com.drdisagree.teledrive.resources.player_unlock_controls
+import com.drdisagree.teledrive.resources.preview_play_in_another_app
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -101,6 +111,7 @@ import org.koin.compose.koinInject
  * PlayerView renders only the video; controls are Compose so they follow the theme and window
  * insets.
  */
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @OptIn(UnstableApi::class)
 @Composable
 fun MediaPlayer(
@@ -113,6 +124,7 @@ fun MediaPlayer(
     isFavorite: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
+    onOpenExternally: (() -> Unit)? = null,
     hasPrevious: Boolean = false,
     hasNext: Boolean = false,
     onPreviousTrack: (() -> Unit)? = null,
@@ -184,7 +196,11 @@ fun MediaPlayer(
                             encrypted = content.encrypted
                         )
                     } else {
-                        dataSourceFactory.create(content.remoteFileId)
+                        dataSourceFactory.create(
+                            remoteFileId = content.remoteFileId,
+                            chatId = content.chatId,
+                            messageId = content.messageId
+                        )
                     }
                     val streamItem = MediaItem.Builder()
                         .setUri("telegram://stream/${Uri.encode(title)}")
@@ -443,36 +459,7 @@ fun MediaPlayer(
             )
         }
         if (!audioOnly && !sized) {
-            if (audioOnly) {
-        PixelAudioPlayer(
-            player = player,
-            fallbackTitle = title,
-            mimeType = mimeType,
-            isActivePage = isActivePage,
-            decoderFailed = decoderFailed,
-            playbackFailed = playbackFailed,
-            onRetryPlayback = {
-                playbackFailed = false
-                player?.prepare()
-                player?.play()
-            },
-            isFavorite = isFavorite,
-            onToggleFavorite = onToggleFavorite,
-            onDownload = onDownload,
-            hasPrevious = hasPrevious,
-            hasNext = hasNext,
-            onPreviousTrack = onPreviousTrack,
-            onNextTrack = onNextTrack,
-            queueTitles = queueTitles,
-            currentQueueIndex = currentQueueIndex,
-            onSelectQueueIndex = onSelectQueueIndex,
-            session = session,
-            modifier = modifier
-        )
-        return
-    }
-
-    Box(
+            Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(stageColor)
@@ -489,7 +476,7 @@ fun MediaPlayer(
             Column(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))
                     .padding(horizontal = 32.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -513,17 +500,50 @@ fun MediaPlayer(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (playbackFailed && player != null) {
-                    Button(
-                        onClick = {
-                            playbackFailed = false
-                            player.prepare()
-                            player.play()
-                        },
-                        modifier = Modifier.padding(top = 20.dp),
-                        shapes = ButtonDefaults.shapes()
-                    ) {
-                        Text(stringResource(Res.string.common_retry))
+                FlowRow(
+                    modifier = Modifier.padding(top = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (playbackFailed && player != null) {
+                        Button(
+                            onClick = {
+                                playbackFailed = false
+                                player.prepare()
+                                player.play()
+                            },
+                            shapes = ButtonDefaults.shapes()
+                        ) {
+                            Text(stringResource(Res.string.common_retry))
+                        }
+                    }
+                    if (onOpenExternally != null) {
+                        OutlinedButton(
+                            onClick = onOpenExternally,
+                            shapes = ButtonDefaults.shapes()
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.preview_play_in_another_app))
+                        }
+                    }
+                    if (onDownload != null) {
+                        OutlinedButton(
+                            onClick = onDownload,
+                            shapes = ButtonDefaults.shapes()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Download,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(Res.string.common_download))
+                        }
                     }
                 }
             }

@@ -133,20 +133,28 @@ class PartedMediaByteSource(
         val info = telegramClient.getFileInfo(fileId)
         if (covers(info, readPosition, count)) return
 
-        val downloading = info.hasLocalCopy || info.isDownloadingActive
-        if (!downloading ||
-            readPosition < info.downloadOffset ||
-            readPosition > info.downloadOffset + info.downloadedPrefixSize
-        ) {
+        if (needsRangeRequest(info, readPosition)) {
             telegramClient.requestFileRange(fileId, readPosition, 0)
         }
         withTimeout(BUFFER_TIMEOUT_MS.milliseconds) {
-            while (!covers(telegramClient.getFileInfo(fileId), readPosition, count)) {
+            while (true) {
+                val latest = telegramClient.getFileInfo(fileId)
+                if (covers(latest, readPosition, count)) break
+                if (needsRangeRequest(latest, readPosition)) {
+                    telegramClient.requestFileRange(fileId, readPosition, 0)
+                }
                 withTimeoutOrNull(RECHECK_INTERVAL_MS.milliseconds) {
                     telegramClient.fileUpdates(fileId).first { covers(it, readPosition, count) }
                 }
             }
         }
+    }
+
+    private fun needsRangeRequest(info: TelegramFileInfo, readPosition: Long): Boolean {
+        if (info.hasLocalCopy) return false
+        if (!info.isDownloadingActive) return true
+        return readPosition < info.downloadOffset ||
+            readPosition >= info.downloadOffset + info.downloadedPrefixSize
     }
 
     private fun covers(info: TelegramFileInfo, readPosition: Long, count: Long): Boolean {

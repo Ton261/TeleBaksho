@@ -44,6 +44,15 @@ class MediaStreamServer {
     }
 
     @Synchronized
+    fun stopStream(url: String) {
+        val current = active ?: return
+        if ("/${current.token}/" in url) {
+            current.shutdown()
+            active = null
+        }
+    }
+
+    @Synchronized
     fun stop() {
         active?.shutdown()
         active = null
@@ -75,7 +84,15 @@ class MediaStreamServer {
     }
 
     private fun respond(exchange: HttpExchange, stream: ActiveStream) {
-        val size = lockedRead(stream) { stream.source.size() }
+        val size = runCatching { lockedRead(stream) { stream.source.size() } }.getOrElse { error ->
+            SafeLog.w(TAG, "Failed to resolve stream size", error)
+            exchange.sendResponseHeaders(503, -1)
+            return
+        }
+        if (size <= 0L) {
+            exchange.sendResponseHeaders(404, -1)
+            return
+        }
         val range = parseRange(exchange.requestHeaders.getFirst("Range"), size)
         val start = range?.first ?: 0L
         val end = range?.second ?: (size - 1)

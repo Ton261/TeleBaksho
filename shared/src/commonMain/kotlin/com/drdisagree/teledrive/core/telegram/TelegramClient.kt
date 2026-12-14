@@ -126,6 +126,12 @@ interface TelegramClient {
 
     suspend fun resolveFile(remoteFileId: String): TelegramFileInfo
 
+    suspend fun refreshRemoteFile(
+        chatId: Long,
+        messageId: Long,
+        fallbackRemoteFileId: String
+    ): TelegramFileInfo = resolveFile(fallbackRemoteFileId)
+
     suspend fun getFileInfo(fileId: Int): TelegramFileInfo
 
     /** Non-blocking; re-targets a download already in progress. */

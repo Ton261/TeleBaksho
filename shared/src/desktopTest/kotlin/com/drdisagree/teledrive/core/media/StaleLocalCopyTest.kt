@@ -67,4 +67,51 @@ class StaleLocalCopyTest {
             assertTrue(requested)
             assertArrayEquals(bytes.copyOfRange(512, 1536), read)
         }
+
+    @Test
+    fun `partial interrupted download whose range extends past prefix re-requests download instead of stalling`() =
+        runBlocking {
+            var active = false
+            var prefix = 512L
+            var retriedFrom = -1L
+            val partialTelegram = object : TelegramClient by unused() {
+                private fun info() = TelegramFileInfo(
+                    fileId = 9,
+                    sizeBytes = bytes.size.toLong(),
+                    localPath = "/cache/partial-video.bin",
+                    isDownloadingCompleted = false,
+                    isDownloadingActive = active,
+                    downloadOffset = 0L,
+                    downloadedPrefixSize = prefix
+                )
+
+                override suspend fun resolveFile(remoteFileId: String) = info()
+                override suspend fun getFileInfo(fileId: Int) = info()
+                override suspend fun requestFileRange(fileId: Int, offset: Long, limit: Long) {
+                    retriedFrom = offset
+                    active = true
+                    prefix = bytes.size.toLong()
+                }
+                override suspend fun readFilePart(fileId: Int, offset: Long, count: Long): ByteArray =
+                    if (offset + count <= prefix) {
+                        bytes.copyOfRange(offset.toInt(), (offset + count).toInt())
+                    } else {
+                        ByteArray(0)
+                    }
+                override fun fileUpdates(fileId: Int): Flow<TelegramFileInfo> = emptyFlow()
+                override suspend fun cancelFileDownload(fileId: Int) = Unit
+            }
+
+            val source = TelegramMediaByteSource(partialTelegram, "remote-vid")
+            // First resolve starts active download, then download stalls mid-stream at prefix=512.
+            source.size()
+            active = false
+            prefix = 512L
+            retriedFrom = -1L
+
+            val read = source.read(400, 624)
+
+            assertTrue(retriedFrom == 400L)
+            assertArrayEquals(bytes.copyOfRange(400, 1024), read)
+        }
 }

@@ -68,10 +68,7 @@ fun UpdateDialog(
         title = { Text(stringResource(Res.string.about_update_title, release.version)) },
         text = {
             FocusRingHost {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     val versionSummary = stringResource(
                         Res.string.about_update_from,
                         currentVersion,
@@ -87,11 +84,16 @@ fun UpdateDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (release.notes.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        MarkdownText(
-                            text = release.notes,
-                            onOpenUrl = onOpenUrl
-                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            MarkdownText(
+                                text = release.notes,
+                                onOpenUrl = onOpenUrl
+                            )
+                        }
                     }
 
                     when (val state = installState) {

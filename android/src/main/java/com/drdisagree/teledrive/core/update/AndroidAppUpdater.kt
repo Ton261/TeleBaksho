@@ -146,12 +146,15 @@ class AndroidAppUpdater(
             partFile.copyTo(finalFile, overwrite = true)
             partFile.delete()
         }
+        val isOfficialRelease = verifyOfficialReleaseApk(finalFile)
         if (!verifyApkIdentity(finalFile)) {
-            finalFile.delete()
-            val isDebugInstalled = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-            if (isDebugInstalled) {
-                error("Debug build cannot install Release update directly. Uninstall the debug build once to switch to official Release (Telegram Cloud files stay safe).")
+            if (isOfficialRelease) {
+                val exported = saveApkToDownloads(finalFile)
+                finalFile.delete()
+                val where = if (exported != null) "Downloads/$exported" else "GitHub Releases"
+                error("This build uses an older signing key. Uninstall this app once, then install the saved $where APK (your Telegram Cloud files stay safe).")
             } else {
+                finalFile.delete()
                 error("Update verification failed: package signature mismatch")
             }
         }
@@ -218,6 +221,47 @@ class AndroidAppUpdater(
     }.getOrDefault(false)
 
     @Suppress("DEPRECATION")
+    private fun verifyOfficialReleaseApk(apkFile: File): Boolean = runCatching {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return false
+        if (archiveInfo.packageName != context.packageName) return false
+        OFFICIAL_RELEASE_CERT_SHA256 in certDigests(archiveInfo)
+    }.getOrDefault(false)
+
+    private fun saveApkToDownloads(apkFile: File): String? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, apkFile.name)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+                put(
+                    android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                    "${android.os.Environment.DIRECTORY_DOWNLOADS}/TeleBaksho"
+                )
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return@runCatching null
+            resolver.openOutputStream(uri)?.use { out ->
+                apkFile.inputStream().use { input -> input.copyTo(out) }
+            } ?: return@runCatching null
+            "TeleBaksho/${apkFile.name}"
+        } else {
+            val downloads = android.os.Environment.getExternalStoragePublicDirectory(
+                android.os.Environment.DIRECTORY_DOWNLOADS
+            )
+            val dir = File(downloads, "TeleBaksho").apply { mkdirs() }
+            val dst = File(dir, apkFile.name)
+            apkFile.copyTo(dst, overwrite = true)
+            "TeleBaksho/${apkFile.name}"
+        }
+    }.getOrNull()
+
+    @Suppress("DEPRECATION")
     private fun certDigests(info: android.content.pm.PackageInfo): Set<String> {
         val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val signing = info.signingInfo ?: return emptySet()
@@ -280,6 +324,8 @@ class AndroidAppUpdater(
 
     private companion object {
         const val TAG = "AndroidAppUpdater"
+        const val OFFICIAL_RELEASE_CERT_SHA256 =
+            "d05b843cd110f9237911d3bd9221305a8a24d306605adcb4fa88c10ac47388af"
         const val UPDATES_DIR = "updates"
         const val USER_AGENT = "TeleBaksho"
         const val TIMEOUT_MS = 30_000

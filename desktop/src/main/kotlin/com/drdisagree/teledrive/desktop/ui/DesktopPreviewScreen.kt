@@ -53,6 +53,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -92,6 +93,9 @@ import com.drdisagree.teledrive.desktop.media.player.DesktopMediaPlayer
 import com.drdisagree.teledrive.desktop.media.player.LocalPlayerKeys
 import com.drdisagree.teledrive.desktop.media.player.PlayerKeys
 import com.drdisagree.teledrive.desktop.media.player.VlcPlayback
+import com.drdisagree.teledrive.desktop.media.player.VlcStatus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.drdisagree.teledrive.desktop.resources.Res as DesktopRes
 import com.drdisagree.teledrive.desktop.resources.preview_open_externally
 import com.drdisagree.teledrive.desktop.resources.preview_open_failed
@@ -318,7 +322,8 @@ fun DesktopPreviewScreen(
                             file = pageFile,
                             snackbarHostState = snackbarHostState,
                             onPlayerControlsVisibilityChange = { playerChromeVisible = it },
-                            onImageClick = { playerChromeVisible = !playerChromeVisible }
+                            onImageClick = { playerChromeVisible = !playerChromeVisible },
+                            onOpenExternally = { playInAnotherApp(pageFile) }
                         )
                     }
                 }
@@ -521,9 +526,16 @@ private fun PreviewPane(
     file: DriveFile,
     snackbarHostState: SnackbarHostState,
     onPlayerControlsVisibilityChange: (Boolean) -> Unit,
-    onImageClick: () -> Unit
+    onImageClick: () -> Unit,
+    onOpenExternally: () -> Unit
 ) {
     val content by viewModel.contentFor(file).collectAsState()
+    val vlcStatus by VlcPlayback.status.collectAsState()
+    LaunchedEffect(Unit) {
+        if (vlcStatus == VlcStatus.LOADING) {
+            withContext(Dispatchers.IO) { VlcPlayback.warmUp() }
+        }
+    }
     val urlOpener = LocalUrlOpener.current
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsState()
     val preferredSubtitleLanguage by viewModel.preferredSubtitleLanguage.collectAsState()
@@ -621,18 +633,19 @@ private fun PreviewPane(
                 }
             }
 
-            is PreviewContent.LocalMedia -> if (VlcPlayback.available) {
-                DesktopMediaPlayer(
+            is PreviewContent.LocalMedia -> when (vlcStatus) {
+                VlcStatus.LOADING -> LoadingState()
+                VlcStatus.AVAILABLE -> DesktopMediaPlayer(
                     mrl = current.path,
                     isAudio = current.isAudio,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredSubtitleLanguage = preferredSubtitleLanguage,
                     onPreferredAudioLanguage = viewModel::setPreferredAudioLanguage,
                     onPreferredSubtitleLanguage = viewModel::setPreferredSubtitleLanguage,
-                    onControlsVisibilityChange = onPlayerControlsVisibilityChange
+                    onControlsVisibilityChange = onPlayerControlsVisibilityChange,
+                    onOpenExternally = onOpenExternally
                 )
-            } else {
-                OpenExternallyState(
+                VlcStatus.UNAVAILABLE -> OpenExternallyState(
                     icon = if (current.isAudio) Icons.Filled.Audiotrack else Icons.Filled.Movie,
                     file = file,
                     path = current.path,
@@ -647,18 +660,22 @@ private fun PreviewPane(
                 snackbarHostState = snackbarHostState
             )
 
-            is PreviewContent.StreamedMedia -> if (VlcPlayback.available) {
-                InlineStreamPlayer(
+            is PreviewContent.StreamedMedia -> when (vlcStatus) {
+                VlcStatus.LOADING -> LoadingState()
+                VlcStatus.AVAILABLE -> InlineStreamPlayer(
                     file = file,
                     content = current,
                     preferredAudioLanguage = preferredAudioLanguage,
                     preferredSubtitleLanguage = preferredSubtitleLanguage,
                     onPreferredAudioLanguage = viewModel::setPreferredAudioLanguage,
                     onPreferredSubtitleLanguage = viewModel::setPreferredSubtitleLanguage,
-                    onControlsVisibilityChange = onPlayerControlsVisibilityChange
+                    onControlsVisibilityChange = onPlayerControlsVisibilityChange,
+                    onOpenExternally = onOpenExternally,
+                    onDownload = if (file.hasRemoteCopy && !file.hasLocalCopy) {
+                        { viewModel.download(file) }
+                    } else null
                 )
-            } else {
-                StreamState(
+                VlcStatus.UNAVAILABLE -> StreamState(
                     file = file,
                     content = current,
                     onDownload = { viewModel.download(file) },
@@ -799,16 +816,23 @@ private fun InlineStreamPlayer(
     preferredSubtitleLanguage: String,
     onPreferredAudioLanguage: (String) -> Unit,
     onPreferredSubtitleLanguage: (String) -> Unit,
-    onControlsVisibilityChange: (Boolean) -> Unit
+    onControlsVisibilityChange: (Boolean) -> Unit,
+    onOpenExternally: () -> Unit,
+    onDownload: (() -> Unit)?
 ) {
     val streamServer = koinInject<MediaStreamServer>()
     val telegramClient = koinInject<TelegramClient>()
     val streamCrypto = koinInject<StreamCrypto>()
     val wrappedKeyRepository = koinInject<WrappedKeyRepository>()
-    val url = remember(file.id) {
+    val url = remember(file.id, content) {
         streamServer.serve(file.name, file.mimeType) {
             if (content.parts.isEmpty()) {
-                TelegramMediaByteSource(telegramClient, content.remoteFileId)
+                TelegramMediaByteSource(
+                    telegramClient = telegramClient,
+                    remoteFileId = content.remoteFileId,
+                    chatId = content.chatId,
+                    messageId = content.messageId
+                )
             } else {
                 PartedMediaByteSource(
                     telegramClient = telegramClient,
@@ -824,6 +848,9 @@ private fun InlineStreamPlayer(
             }
         }
     }
+    DisposableEffect(url) {
+        onDispose { streamServer.stopStream(url) }
+    }
     DesktopMediaPlayer(
         mrl = url,
         isAudio = content.isAudio,
@@ -831,7 +858,9 @@ private fun InlineStreamPlayer(
         preferredSubtitleLanguage = preferredSubtitleLanguage,
         onPreferredAudioLanguage = onPreferredAudioLanguage,
         onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
-        onControlsVisibilityChange = onControlsVisibilityChange
+        onControlsVisibilityChange = onControlsVisibilityChange,
+        onOpenExternally = onOpenExternally,
+        onDownload = onDownload
     )
 }
 
@@ -875,7 +904,12 @@ private fun StreamState(
         Button(onClick = {
             val url = streamServer.serve(file.name, file.mimeType) {
                 if (content.parts.isEmpty()) {
-                    TelegramMediaByteSource(telegramClient, content.remoteFileId)
+                    TelegramMediaByteSource(
+                        telegramClient = telegramClient,
+                        remoteFileId = content.remoteFileId,
+                        chatId = content.chatId,
+                        messageId = content.messageId
+                    )
                 } else {
                     PartedMediaByteSource(
                         telegramClient = telegramClient,

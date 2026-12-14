@@ -1,11 +1,13 @@
 package com.drdisagree.teledrive.presentation.gallery
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,12 +17,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -32,13 +37,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.OfflinePin
 import androidx.compose.material.icons.filled.SelectAll
@@ -48,7 +56,9 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.ButtonGroupDefaults
@@ -78,6 +88,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -95,6 +107,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.FileSortField
 import com.drdisagree.teledrive.domain.model.MediaAlbum
 import com.drdisagree.teledrive.domain.model.ViewMode
@@ -114,6 +127,7 @@ import com.drdisagree.teledrive.presentation.components.FastScroller
 import com.drdisagree.teledrive.presentation.components.FastScrollerGutter
 import com.drdisagree.teledrive.presentation.components.FileGridItem
 import com.drdisagree.teledrive.presentation.components.FileListItem
+import com.drdisagree.teledrive.presentation.components.FileThumbnail
 import com.drdisagree.teledrive.presentation.components.FolderInfoSheet
 import com.drdisagree.teledrive.presentation.components.GALLERY_SORT_FIELDS
 import com.drdisagree.teledrive.presentation.components.LazyIndexLocator
@@ -125,8 +139,10 @@ import com.drdisagree.teledrive.presentation.components.QuickSheetAction
 import com.drdisagree.teledrive.presentation.components.RefreshAction
 import com.drdisagree.teledrive.presentation.components.RefreshableContent
 import com.drdisagree.teledrive.presentation.components.RenameDialog
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.SortMenu
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
+import com.drdisagree.teledrive.presentation.components.rememberWindowWidthDp
 import com.drdisagree.teledrive.presentation.components.keyboardCollection
 import com.drdisagree.teledrive.presentation.components.keyboardCollectionItem
 import com.drdisagree.teledrive.presentation.components.liftedTopAppBarColors
@@ -175,10 +191,15 @@ import com.drdisagree.teledrive.resources.files_move_to
 import com.drdisagree.teledrive.resources.files_rename_folder
 import com.drdisagree.teledrive.resources.files_sort
 import com.drdisagree.teledrive.resources.gallery_albums_appear_organise_media
+import com.drdisagree.teledrive.resources.gallery_highlights_title
+import com.drdisagree.teledrive.resources.gallery_highlights_videos
+import com.drdisagree.teledrive.resources.gallery_list_view
 import com.drdisagree.teledrive.resources.gallery_no_albums
 import com.drdisagree.teledrive.resources.gallery_no_media
 import com.drdisagree.teledrive.resources.gallery_photos_videos_appear_here
+import com.drdisagree.teledrive.resources.gallery_stats_summary
 import com.drdisagree.teledrive.resources.gallery_title
+import com.drdisagree.teledrive.resources.gallery_view_density
 import com.drdisagree.teledrive.resources.info_details
 import com.drdisagree.teledrive.resources.nav_gallery
 import com.drdisagree.teledrive.resources.preview_remove_favorites
@@ -211,18 +232,26 @@ private fun GalleryTabSelector(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         GalleryTab.entries.forEach { tab ->
             val active = tab == selected
+            val bgColor by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest
+            )
+            val fgColor by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+            )
+            val icon = when (tab) {
+                GalleryTab.ALL -> Icons.Outlined.PhotoLibrary
+                GalleryTab.PHOTOS -> Icons.Outlined.Photo
+                GalleryTab.VIDEOS -> Icons.Outlined.Movie
+                GalleryTab.ALBUMS -> Icons.Outlined.Folder
+            }
             Surface(
                 shape = RoundedCornerShape(100),
-                color = if (active) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerLowest
-                },
+                color = bgColor,
                 border = if (active) null else BorderStroke(
                     0.85.dp,
                     MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
@@ -232,23 +261,212 @@ private fun GalleryTabSelector(
                     .clip(RoundedCornerShape(100))
                     .clickable(role = Role.Tab) { onSelect(tab) }
             ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = fgColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(5.dp))
                     Text(
                         text = stringResource(tab.labelRes),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
                         ),
-                        color = if (active) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                        color = fgColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalleryOverviewStrip(
+    counts: GalleryCounts,
+    viewMode: ViewMode,
+    gridSize: Int,
+    onSelectDensity: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val totalMedia = counts.photoCount + counts.videoCount
+    if (totalMedia == 0) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = RoundedCornerShape(100),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(
+                        Res.string.gallery_stats_summary,
+                        counts.photoCount,
+                        counts.videoCount,
+                        Formatters.bytes(counts.totalBytes)
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        Surface(
+            shape = RoundedCornerShape(100),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                val options = listOf(1, 2, 3, 4)
+                options.forEach { cols ->
+                    val active = if (cols == 1) {
+                        viewMode == ViewMode.LIST
+                    } else {
+                        viewMode == ViewMode.GRID && gridSize == cols
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(100))
+                            .clickable { onSelectDensity(cols) }
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (cols == 1) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ViewList,
+                                    contentDescription = stringResource(Res.string.gallery_list_view),
+                                    modifier = Modifier.size(15.dp),
+                                    tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                Text(
+                                    text = "${cols}×",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GalleryHighlightsRow(
+    tab: GalleryTab,
+    highlights: List<DriveFile>,
+    onOpen: (DriveFile) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (highlights.isEmpty()) return
+    val heading = if (tab == GalleryTab.VIDEOS) {
+        stringResource(Res.string.gallery_highlights_videos)
+    } else {
+        stringResource(Res.string.gallery_highlights_title)
+    }
+    Column(modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = if (tab == GalleryTab.VIDEOS) Icons.Outlined.Movie else Icons.Filled.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = heading,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(highlights, key = { "hl_${it.id}" }) { file ->
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(
+                        0.8.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    ),
+                    modifier = Modifier
+                        .width(156.dp)
+                        .height(108.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable { onOpen(file) }
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        FileThumbnail(
+                            file = file,
+                            contentDescription = file.name,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .align(Alignment.BottomCenter)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))
+                                    )
+                                )
+                        )
+                        Text(
+                            text = file.name,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 10.dp, end = 48.dp, bottom = 7.dp)
+                        )
+                    }
                 }
             }
         }
@@ -793,7 +1011,9 @@ fun GalleryScreen(
                         }
                     )
                 } else if (!state.isAlbumView && onBack == null) {
-                    TeleBakshoTopBar(onAvatarClick = onOpenChannels)
+                    if (rememberWindowWidthDp() < 600.dp) {
+                        TeleBakshoTopBar(onAvatarClick = onOpenChannels)
+                    }
                 } else {
                     TopAppBar(
                         colors = liftedTopAppBarColors(lifted),
@@ -864,6 +1084,7 @@ fun GalleryScreen(
                 }
             }
 
+            ResponsiveScreenContainer(maxWidth = 1180.dp) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -874,7 +1095,7 @@ fun GalleryScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 18.dp, end = 8.dp, top = 2.dp),
+                            .padding(start = 18.dp, end = 8.dp, top = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -925,10 +1146,30 @@ fun GalleryScreen(
                         enter = expandVertically() + fadeIn(),
                         exit = shrinkVertically() + fadeOut()
                     ) {
-                        GalleryTabSelector(
-                            selected = state.tab,
-                            onSelect = viewModel::setTab
-                        )
+                        Column {
+                            if (!state.selectionMode && state.tab != GalleryTab.ALBUMS) {
+                                GalleryOverviewStrip(
+                                    counts = state.counts,
+                                    viewMode = state.viewMode,
+                                    gridSize = state.gridSize,
+                                    onSelectDensity = viewModel::setGridDensity
+                                )
+                            }
+                            GalleryTabSelector(
+                                selected = state.tab,
+                                onSelect = viewModel::setTab
+                            )
+                            if (!state.selectionMode &&
+                                state.tab != GalleryTab.ALBUMS &&
+                                state.highlights.isNotEmpty()
+                            ) {
+                                GalleryHighlightsRow(
+                                    tab = state.tab,
+                                    highlights = state.highlights,
+                                    onOpen = { file -> onOpenFile(file.id, previewSequence) }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -992,6 +1233,7 @@ fun GalleryScreen(
                     selectionActive = state.selectionMode,
                     itemCount = media.itemCount,
                     clickSelection = clickSelection,
+                    singleClickOpens = true,
                     isSelected = { index -> mediaIdAt(index) in state.selection },
                     selectOnly = { index, byClick ->
                         mediaIdAt(index)?.let { viewModel.selectOnly(it, byClick) }
@@ -1262,6 +1504,7 @@ fun GalleryScreen(
                         }
                     }
                 }
+            }
             }
         }
     }

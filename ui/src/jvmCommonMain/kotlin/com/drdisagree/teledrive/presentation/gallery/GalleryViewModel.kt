@@ -163,8 +163,43 @@ class GalleryViewModel(
             }
         }
 
+    private val highlights: Flow<List<DriveFile>> = spec
+        .flatMapLatest { current ->
+            if (isAlbumView) flowOf(emptyList())
+            else fileRepository.observeFiles(
+                current.copy(
+                    sortField = FileSortField.DATE_TAKEN,
+                    sortDirection = SortDirection.DESCENDING
+                )
+            ).map { list -> list.take(MAX_HIGHLIGHTS) }
+        }
+
+    private val mediaCounts: Flow<GalleryCounts> = fileRepository.observeStorageByCategory()
+        .map { slices ->
+            var photos = 0
+            var videos = 0
+            var bytes = 0L
+            for (slice in slices) {
+                when (slice.category) {
+                    FileCategory.IMAGE -> {
+                        photos += slice.fileCount
+                        bytes += slice.totalBytes
+                    }
+                    FileCategory.VIDEO -> {
+                        videos += slice.fileCount
+                        bytes += slice.totalBytes
+                    }
+                    else -> Unit
+                }
+            }
+            GalleryCounts(photoCount = photos, videoCount = videos, totalBytes = bytes)
+        }
+        .distinctUntilChanged()
+
     private data class UiCombineExtras(
         val albums: List<MediaAlbum>,
+        val highlights: List<DriveFile>,
+        val counts: GalleryCounts,
         val mode: ViewMode,
         val manualSelect: Boolean
     )
@@ -178,15 +213,21 @@ class GalleryViewModel(
             .distinctUntilChanged(),
         combine(
             albums,
+            highlights,
+            mediaCounts,
             settingsRepository.preferences.map { it.galleryViewMode }.distinctUntilChanged(),
             manualSelectionMode
-        ) { albumList, mode, manualSelect -> UiCombineExtras(albumList, mode, manualSelect) }
+        ) { albumList, spotlight, counts, mode, manualSelect ->
+            UiCombineExtras(albumList, spotlight, counts, mode, manualSelect)
+        }
     ) { currentTab, (field, direction), selectionState, sizes, extras ->
         val (selected, capabilities) = selectionState
         val (gridSize, albumGridSize) = sizes
         GalleryUiState(
             tab = currentTab,
             albums = extras.albums,
+            highlights = if (currentTab == GalleryTab.ALBUMS) emptyList() else extras.highlights,
+            counts = extras.counts,
             albumTitle = route?.title,
             viewMode = extras.mode,
             isAlbumView = isAlbumView,
@@ -265,6 +306,21 @@ class GalleryViewModel(
     fun zoomAlbumsIn() = stepAlbumColumns(-1)
 
     fun zoomAlbumsOut() = stepAlbumColumns(1)
+
+    fun setGridDensity(columns: Int) {
+        viewModelScope.launch {
+            settingsRepository.update { prefs ->
+                if (columns <= 1) {
+                    prefs.copy(galleryViewMode = ViewMode.LIST)
+                } else {
+                    prefs.copy(
+                        galleryViewMode = ViewMode.GRID,
+                        galleryGridSize = columns.coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS)
+                    )
+                }
+            }
+        }
+    }
 
     private fun stepAlbumColumns(step: Int) {
         viewModelScope.launch {
@@ -520,5 +576,6 @@ class GalleryViewModel(
 
     companion object {
         private const val MIN_REFRESH_VISIBLE_MS = 700L
+        private const val MAX_HIGHLIGHTS = 12
     }
 }

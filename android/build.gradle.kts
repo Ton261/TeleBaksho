@@ -83,7 +83,7 @@ android {
     }
     buildTypes {
         debug {
-            if (ciKeystore != null) {
+            if (releaseStoreFile != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

@@ -6,18 +6,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
@@ -31,6 +37,9 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.SubtitlesOff
 import androidx.compose.material.icons.filled.ZoomOutMap
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -38,8 +47,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,16 +79,20 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.drdisagree.teledrive.desktop.ui.LocalFullscreenController
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.common_download
+import com.drdisagree.teledrive.resources.common_retry
 import com.drdisagree.teledrive.resources.player_audio_track
 import com.drdisagree.teledrive.resources.player_exit_full_screen
 import com.drdisagree.teledrive.resources.player_full_screen
 import com.drdisagree.teledrive.resources.player_hide_subtitles
 import com.drdisagree.teledrive.resources.player_mute
 import com.drdisagree.teledrive.resources.player_pause
+import com.drdisagree.teledrive.resources.player_playback_failed
 import com.drdisagree.teledrive.resources.player_play
 import com.drdisagree.teledrive.resources.player_repeat_off
 import com.drdisagree.teledrive.resources.player_repeat_one
@@ -89,6 +104,7 @@ import com.drdisagree.teledrive.resources.player_skip_forward
 import com.drdisagree.teledrive.resources.player_subtitles_off
 import com.drdisagree.teledrive.resources.player_track
 import com.drdisagree.teledrive.resources.player_unmute
+import com.drdisagree.teledrive.resources.preview_play_in_another_app
 import java.awt.Point
 import java.awt.Toolkit
 import java.awt.image.BufferedImage
@@ -109,31 +125,47 @@ fun DesktopMediaPlayer(
     preferredSubtitleLanguage: String = "",
     onPreferredAudioLanguage: (String) -> Unit = {},
     onPreferredSubtitleLanguage: (String) -> Unit = {},
-    onControlsVisibilityChange: (Boolean) -> Unit = {}
+    onControlsVisibilityChange: (Boolean) -> Unit = {},
+    onOpenExternally: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null
 ) {
-    val factory = VlcPlayback.factory ?: return
-    var frame by remember { mutableStateOf<ImageBitmap?>(null) }
-    var playing by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf(false) }
-    var buffering by remember { mutableStateOf(true) }
-    var timeMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
+    val factory = VlcPlayback.factory
+    if (factory == null) {
+        PlaybackErrorOverlay(
+            onRetry = null,
+            onOpenExternally = onOpenExternally,
+            onDownload = onDownload,
+            modifier = modifier.fillMaxSize().background(Color.Black)
+        )
+        return
+    }
+    var frame by remember(mrl) { mutableStateOf<ImageBitmap?>(null) }
+    var playing by remember(mrl) { mutableStateOf(false) }
+    var finished by remember(mrl) { mutableStateOf(false) }
+    var playbackFailed by remember(mrl) { mutableStateOf(false) }
+    var buffering by remember(mrl) { mutableStateOf(true) }
+    var slowBufferingHint by remember(mrl) { mutableStateOf(false) }
+    var timeMs by remember(mrl) { mutableLongStateOf(0L) }
+    var durationMs by remember(mrl) { mutableLongStateOf(0L) }
     var muted by remember { mutableStateOf(false) }
     var rate by remember { mutableStateOf(1.0f) }
     var repeatOne by remember { mutableStateOf(false) }
-    var trackTick by remember { mutableIntStateOf(0) }
+    var trackTick by remember(mrl) { mutableIntStateOf(0) }
+    var retryTick by remember(mrl) { mutableIntStateOf(0) }
     var scaling by remember { mutableStateOf(VideoScaling.FIT) }
     var controlsVisible by remember { mutableStateOf(true) }
     var interactionTick by remember { mutableIntStateOf(0) }
 
-    val player = remember {
+    val player = remember(mrl) {
         factory.mediaPlayers().newEmbeddedMediaPlayer().apply {
             if (!isAudio) videoSurface().set(composeVideoSurface { frame = it })
             events().addMediaPlayerEventListener(object : MediaPlayerEventAdapter() {
                 override fun playing(mediaPlayer: MediaPlayer) {
                     playing = true
                     finished = false
+                    playbackFailed = false
                     buffering = false
+                    slowBufferingHint = false
                     trackTick++
                 }
 
@@ -152,6 +184,7 @@ fun DesktopMediaPlayer(
                 override fun finished(mediaPlayer: MediaPlayer) {
                     playing = false
                     finished = true
+                    buffering = false
                 }
 
                 override fun buffering(mediaPlayer: MediaPlayer, newCache: Float) {
@@ -160,6 +193,7 @@ fun DesktopMediaPlayer(
 
                 override fun timeChanged(mediaPlayer: MediaPlayer, newTime: Long) {
                     timeMs = newTime
+                    if (newTime > 0L) buffering = false
                 }
 
                 override fun lengthChanged(mediaPlayer: MediaPlayer, newLength: Long) {
@@ -168,8 +202,9 @@ fun DesktopMediaPlayer(
 
                 override fun error(mediaPlayer: MediaPlayer) {
                     playing = false
-                    finished = true
+                    playbackFailed = true
                     buffering = false
+                    slowBufferingHint = false
                 }
             })
         }
@@ -181,16 +216,32 @@ fun DesktopMediaPlayer(
     }
 
     val fullscreenController = LocalFullscreenController.current
-    DisposableEffect(mrl) {
+    DisposableEffect(mrl, retryTick) {
+        playbackFailed = false
+        finished = false
+        buffering = true
+        slowBufferingHint = false
         player.media().play(mrl)
         onDispose {
-            runCatching {
-                player.controls().stop()
-                player.release()
-            }
+            runCatching { player.controls().stop() }
             fullscreenController?.let { controller ->
                 if (controller.isFullscreen()) controller.toggle()
             }
+        }
+    }
+    DisposableEffect(player) {
+        onDispose {
+            runCatching { player.release() }
+        }
+    }
+    LaunchedEffect(mrl, buffering, frame, playbackFailed, finished) {
+        if (buffering && frame == null && !playbackFailed && !finished && !isAudio) {
+            delay(12_000L)
+            if (buffering && frame == null && !playbackFailed && !finished) {
+                slowBufferingHint = true
+            }
+        } else {
+            slowBufferingHint = false
         }
     }
 
@@ -359,13 +410,48 @@ fun DesktopMediaPlayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .pointerInput(fullscreenController) {
-                        detectTapGestures(onDoubleTap = { fullscreenController?.toggle?.invoke() })
+                        detectTapGestures(
+                            onTap = {
+                                if (playing) {
+                                    controlsVisible = !controlsVisible
+                                    onControlsVisibilityChange(controlsVisible)
+                                    if (controlsVisible) interactionTick++
+                                } else {
+                                    interactionTick++
+                                }
+                            },
+                            onDoubleTap = { fullscreenController?.toggle?.invoke() }
+                        )
                     }
             )
         }
 
-        if (buffering && !finished) {
-            CircularWavyProgressIndicator(modifier = Modifier.size(56.dp))
+        if (playbackFailed) {
+            PlaybackErrorOverlay(
+                onRetry = { retryTick++ },
+                onOpenExternally = onOpenExternally,
+                onDownload = onDownload,
+                modifier = Modifier.matchParentSize()
+            )
+        } else if (buffering && !finished) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularWavyProgressIndicator(modifier = Modifier.size(56.dp))
+                if (slowBufferingHint && onOpenExternally != null) {
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(
+                        onClick = onOpenExternally,
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.preview_play_in_another_app), color = Color.White)
+                    }
+                }
+            }
         }
 
         AnimatedVisibility(
@@ -715,6 +801,70 @@ private fun TrackMenuItem(label: String, selected: Boolean, onClick: () -> Unit)
         leadingIcon = { RadioButton(selected = selected, onClick = null) },
         onClick = onClick
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlaybackErrorOverlay(
+    onRetry: (() -> Unit)?,
+    onOpenExternally: (() -> Unit)?,
+    onDownload: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        color = Color.Black.copy(alpha = 0.78f),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(48.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(Res.string.player_playback_failed),
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (onRetry != null) {
+                    Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.common_retry))
+                    }
+                }
+                if (onOpenExternally != null) {
+                    OutlinedButton(onClick = onOpenExternally, shapes = ButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.preview_play_in_another_app), color = Color.White)
+                    }
+                }
+                if (onDownload != null) {
+                    OutlinedButton(onClick = onDownload, shapes = ButtonDefaults.shapes()) {
+                        Icon(
+                            imageVector = Icons.Filled.Download,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.common_download), color = Color.White)
+                    }
+                }
+            }
+        }
+    }
 }
 
 private const val VOLUME_STEP = 10

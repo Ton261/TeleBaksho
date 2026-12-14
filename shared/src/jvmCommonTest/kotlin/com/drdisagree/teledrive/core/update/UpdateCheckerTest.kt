@@ -125,4 +125,34 @@ class UpdateCheckerTest {
         assertNotNull(msi)
         assertEquals("TeleBaksho-1.8.0.msi", msi!!.name)
     }
+
+    @Test
+    fun `parseExpandedAssetsHtml extracts GitHub release APK and MSI assets with sizes`() {
+        val html = """
+            <ul>
+              <li class="Box-row">
+                <a href="/Ton261/TeleBaksho/releases/download/v2.0.1/TeleBaksho-2.0.1-arm64-v8a-release.apk">
+                  <span>TeleBaksho-2.0.1-arm64-v8a-release.apk</span>
+                </a>
+                <span>22.4 MB</span>
+              </li>
+              <li class="Box-row">
+                <a href="/Ton261/TeleBaksho/releases/download/v2.0.1/TeleBaksho-2.0.1.msi">
+                  <span>TeleBaksho-2.0.1.msi</span>
+                </a>
+                <span>185 MB</span>
+              </li>
+            </ul>
+        """.trimIndent()
+        val parsed = UpdateChecker("2.0.0").parseExpandedAssetsHtml(html)
+        assertEquals(2, parsed.size)
+        assertEquals("TeleBaksho-2.0.1-arm64-v8a-release.apk", parsed[0].name)
+        assertEquals(
+            "https://github.com/Ton261/TeleBaksho/releases/download/v2.0.1/TeleBaksho-2.0.1-arm64-v8a-release.apk",
+            parsed[0].downloadUrl
+        )
+        assertTrue(parsed[0].sizeBytes > 20_000_000L)
+        assertEquals("TeleBaksho-2.0.1.msi", parsed[1].name)
+        assertTrue(parsed[1].sizeBytes > 180_000_000L)
+    }
 }

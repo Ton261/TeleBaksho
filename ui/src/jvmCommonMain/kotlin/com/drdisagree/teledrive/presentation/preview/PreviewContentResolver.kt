@@ -86,7 +86,9 @@ class PreviewContentResolver(
                         remoteFileId = remoteFileId,
                         isAudio = isAudio,
                         parts = mediaParts,
-                        encrypted = file.isEncrypted
+                        encrypted = file.isEncrypted,
+                        chatId = file.chatId,
+                        messageId = file.messageId
                     )
                 )
                 return@flow
@@ -98,7 +100,9 @@ class PreviewContentResolver(
                 emit(
                     PreviewContent.StreamedMedia(
                         remoteFileId = remoteFileId,
-                        isAudio = isAudio
+                        isAudio = isAudio,
+                        chatId = file.chatId,
+                        messageId = file.messageId
                     )
                 )
                 return@flow
@@ -112,7 +116,9 @@ class PreviewContentResolver(
                         remoteFileId = remoteFileId,
                         isAudio = isAudio,
                         parts = single,
-                        encrypted = true
+                        encrypted = true,
+                        chatId = file.chatId,
+                        messageId = file.messageId
                     )
                 )
                 return@flow

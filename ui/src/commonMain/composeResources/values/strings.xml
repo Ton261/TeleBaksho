@@ -440,6 +440,11 @@
     <string name="gallery_tab_photos">Photos</string>
     <string name="gallery_tab_videos">Videos</string>
     <string name="gallery_title">Gallery</string>
+    <string name="gallery_highlights_title">Recent highlights</string>
+    <string name="gallery_highlights_videos">Video spotlight</string>
+    <string name="gallery_stats_summary">%1$d photos · %2$d videos · %3$s</string>
+    <string name="gallery_view_density">Grid layout</string>
+    <string name="gallery_list_view">List</string>
 
     <!-- Preview -->
     <string name="preview_add_favorites">Add to favorites</string>

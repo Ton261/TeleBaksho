@@ -16,6 +16,7 @@ fun rememberPointerItems(
     selectionActive: Boolean,
     itemCount: Int,
     clickSelection: Boolean,
+    singleClickOpens: Boolean = false,
     isSelected: (Int) -> Boolean,
     selectOnly: (Int, Boolean) -> Unit,
     toggle: (Int) -> Unit,
@@ -32,12 +33,18 @@ fun rememberPointerItems(
         selectOnly(index, true)
         anchor = index
     }
-    return PointerItems(clickSelection = enabled && clickSelection) { index ->
+    return PointerItems(clickSelection = enabled && clickSelection && !singleClickOpens) { index ->
         Modifier.pointerSelection(
             enabled = enabled,
+            singleClickOpens = singleClickOpens && !selectionActive,
             onClick = { click ->
                 when (click) {
-                    PointerClick.SINGLE -> pick(index)
+                    PointerClick.SINGLE -> if (singleClickOpens && selectionActive) {
+                        toggle(index)
+                        anchor = index
+                    } else {
+                        pick(index)
+                    }
                     PointerClick.TOGGLE -> {
                         if (clickSelection && isSelected(index)) {
                             selectOnly(index, false)

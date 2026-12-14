@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 
 fun Modifier.pointerSelection(
     enabled: Boolean,
+    singleClickOpens: Boolean = false,
     onClick: (PointerClick) -> Unit,
     onOpen: () -> Unit,
     onDrag: (Offset) -> Unit,
@@ -30,11 +31,13 @@ fun Modifier.pointerSelection(
     val open by rememberUpdatedState(onOpen)
     val drag by rememberUpdatedState(onDrag)
     val contextMenu by rememberUpdatedState(onContextMenu)
+    val opensOnSingleClick by rememberUpdatedState(singleClickOpens)
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     this
         .onGloballyPositioned { coordinates[0] = it }
         .pointerInput(Unit) {
             val doubleClickMs = viewConfiguration.doubleTapTimeoutMillis
+            val touchSlop = viewConfiguration.touchSlop
             awaitPointerEventScope {
                 var lastClickAt = 0L
                 while (true) {
@@ -64,17 +67,36 @@ fun Modifier.pointerSelection(
                         }
 
                         event.buttons.isPrimaryPressed -> {
-                            change.consume()
-                            val now = change.uptimeMillis
-                            val second = now - lastClickAt <= doubleClickMs
-                            lastClickAt = if (second) 0L else now
-                            if (second) {
-                                consumeUntilReleased()
-                                open()
+                            if (opensOnSingleClick) {
+                                val start = change.position
+                                var moved = false
+                                while (true) {
+                                    val next = awaitPointerEvent(PointerEventPass.Main)
+                                    val cur = next.changes.firstOrNull() ?: break
+                                    if (!cur.pressed) {
+                                        if (!moved && !cur.isConsumed) {
+                                            cur.consume()
+                                            open()
+                                        }
+                                        break
+                                    }
+                                    if ((cur.position - start).getDistance() > touchSlop) {
+                                        moved = true
+                                    }
+                                }
                             } else {
-                                click(PointerClick.SINGLE)
-                                followUntilReleased { position ->
-                                    drag(coordinates[0]?.localToRoot(position) ?: position)
+                                change.consume()
+                                val now = change.uptimeMillis
+                                val second = now - lastClickAt <= doubleClickMs
+                                lastClickAt = if (second) 0L else now
+                                if (second) {
+                                    consumeUntilReleased()
+                                    open()
+                                } else {
+                                    click(PointerClick.SINGLE)
+                                    followUntilReleased { position ->
+                                        drag(coordinates[0]?.localToRoot(position) ?: position)
+                                    }
                                 }
                             }
                         }

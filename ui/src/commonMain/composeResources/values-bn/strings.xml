@@ -440,6 +440,11 @@
     <string name="gallery_tab_photos">ছবি</string>
     <string name="gallery_tab_videos">ভিডিও</string>
     <string name="gallery_title">গ্যালারি</string>
+    <string name="gallery_highlights_title">সাম্প্রতিক হাইলাইটস</string>
+    <string name="gallery_highlights_videos">ভিডিও স্পটলাইট</string>
+    <string name="gallery_stats_summary">%1$dটি ছবি · %2$dটি ভিডিও · %3$s</string>
+    <string name="gallery_view_density">গ্রিড লেআউট</string>
+    <string name="gallery_list_view">তালিকা</string>
 
     <!-- Preview -->
     <string name="preview_add_favorites">ফেভারিটে যোগ করুন</string>

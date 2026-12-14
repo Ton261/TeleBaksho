@@ -1,6 +1,8 @@
 package com.drdisagree.teledrive.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -79,7 +81,8 @@ fun FileThumbnail(
             Box(
                 modifier = Modifier
                     .size(PLAY_BADGE_SIZE)
-                    .background(color = SCRIM, shape = CircleShape),
+                    .background(color = PLAY_SCRIM, shape = CircleShape)
+                    .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.65f)), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -96,15 +99,16 @@ fun FileThumbnail(
                     color = Color.White,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .background(color = SCRIM, shape = RoundedCornerShape(4.dp))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                        .padding(6.dp)
+                        .background(color = DURATION_SCRIM, shape = RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
             }
         }
     }
 }
 
-private val SCRIM = Color.Black.copy(alpha = 0.45f)
-private val PLAY_BADGE_SIZE = 28.dp
-private val PLAY_ICON_SIZE = 18.dp
+private val PLAY_SCRIM = Color.Black.copy(alpha = 0.52f)
+private val DURATION_SCRIM = Color.Black.copy(alpha = 0.68f)
+private val PLAY_BADGE_SIZE = 32.dp
+private val PLAY_ICON_SIZE = 20.dp

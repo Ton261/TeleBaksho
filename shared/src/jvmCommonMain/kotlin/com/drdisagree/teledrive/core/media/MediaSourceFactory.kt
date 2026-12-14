@@ -22,19 +22,27 @@ class MediaSourceFactory(
         }
         if (parts.size != stored.size) return null
         return when {
-            parts.isNotEmpty() -> sourceFor(remoteFileId, parts, file.isEncrypted)
+            parts.isNotEmpty() -> sourceFor(remoteFileId, parts, file.isEncrypted, file.chatId, file.messageId)
             file.isEncrypted -> sourceFor(
                 remoteFileId,
                 listOf(MediaPart(remoteFileId, 0, file.sizeBytes)),
-                encrypted = true
+                encrypted = true,
+                chatId = file.chatId,
+                messageId = file.messageId
             )
 
-            else -> sourceFor(remoteFileId, emptyList(), encrypted = false)
+            else -> sourceFor(remoteFileId, emptyList(), encrypted = false, chatId = file.chatId, messageId = file.messageId)
         }
     }
 
-    fun sourceFor(remoteFileId: String, parts: List<MediaPart>, encrypted: Boolean): MediaByteSource? {
-        if (parts.isEmpty()) return TelegramMediaByteSource(telegramClient, remoteFileId)
+    fun sourceFor(
+        remoteFileId: String,
+        parts: List<MediaPart>,
+        encrypted: Boolean,
+        chatId: Long? = null,
+        messageId: Long? = null
+    ): MediaByteSource? {
+        if (parts.isEmpty()) return TelegramMediaByteSource(telegramClient, remoteFileId, chatId, messageId)
         val key = if (encrypted) wrappedKeyRepository.get(CryptoKeys.CONTENT) ?: return null else null
         return PartedMediaByteSource(
             telegramClient = telegramClient,

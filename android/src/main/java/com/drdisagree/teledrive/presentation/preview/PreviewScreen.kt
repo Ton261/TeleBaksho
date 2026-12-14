@@ -360,6 +360,16 @@ fun PreviewScreen(
                     isActivePage = pagerState.currentPage == page,
                     dataSourceFactory = dataSourceFactory,
                     onDownload = { viewModel.download(file) },
+                    onOpenExternally = {
+                        playScope.launch {
+                            val failure = playInAnotherApp(context, file, viewModel)
+                            if (failure != null) {
+                                snackbarHostState.showSnackbar(
+                                    if (failure == PlayFailure.NO_APP) noPlayerMessage else streamFailedMessage
+                                )
+                            }
+                        }
+                    },
                     onToggleFavorite = { viewModel.setFavorite(file, !file.isFavorite) },
                     hasPrevious = page > 0,
                     hasNext = page < state.files.lastIndex,
@@ -638,6 +648,7 @@ private fun PreviewPage(
     isActivePage: Boolean,
     dataSourceFactory: TelegramDataSourceFactory,
     onDownload: () -> Unit,
+    onOpenExternally: () -> Unit,
     onToggleFavorite: () -> Unit,
     hasPrevious: Boolean,
     hasNext: Boolean,
@@ -745,6 +756,7 @@ private fun PreviewPage(
                 isFavorite = file.isFavorite,
                 onToggleFavorite = onToggleFavorite,
                 onDownload = if (file.hasRemoteCopy && !file.hasLocalCopy) onDownload else null,
+                onOpenExternally = onOpenExternally,
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
                 onPreviousTrack = onPreviousTrack,

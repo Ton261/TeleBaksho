@@ -1218,18 +1218,36 @@ class DesktopTelegramClient(
         return document.minithumbnail?.data
     }
 
-    private suspend fun remoteFile(remoteFileId: String): TdApi.File = try {
-        send(TdApi.GetRemoteFile(remoteFileId, TdApi.FileTypeDocument()))
-    } catch (documentFailure: TelegramException) {
-        try {
-            send(TdApi.GetRemoteFile(remoteFileId, TdApi.FileTypePhoto()))
-        } catch (_: TelegramException) {
-            throw documentFailure
+    private suspend fun remoteFile(remoteFileId: String): TdApi.File {
+        val types = arrayOf(
+            TdApi.FileTypeDocument(),
+            TdApi.FileTypeVideo(),
+            TdApi.FileTypeAnimation(),
+            TdApi.FileTypeAudio(),
+            TdApi.FileTypePhoto()
+        )
+        var firstFailure: TelegramException? = null
+        for (type in types) {
+            try {
+                return send(TdApi.GetRemoteFile(remoteFileId, type))
+            } catch (e: TelegramException) {
+                if (firstFailure == null) firstFailure = e
+            }
         }
+        throw firstFailure!!
     }
 
     override suspend fun resolveFile(remoteFileId: String): TelegramFileInfo =
         remoteFile(remoteFileId).toInfo()
+
+    override suspend fun refreshRemoteFile(
+        chatId: Long,
+        messageId: Long,
+        fallbackRemoteFileId: String
+    ): TelegramFileInfo {
+        val freshId = getDocument(chatId, messageId)?.remoteFileId ?: fallbackRemoteFileId
+        return resolveFile(freshId)
+    }
 
     override suspend fun getFileInfo(fileId: Int): TelegramFileInfo =
         send(TdApi.GetFile(fileId)).toInfo()

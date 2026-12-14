@@ -5,10 +5,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.FileNameUtils
 import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.desktop.BuildInfo
+import com.drdisagree.teledrive.desktop.update.DesktopAppUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -103,26 +105,9 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
             }
         }
     }
-    val appUpdater = remember(urlOpener) {
-        object : AppUpdater {
-            private val _state = MutableStateFlow<UpdateInstallState>(UpdateInstallState.Idle)
-            override val state: StateFlow<UpdateInstallState> = _state
-            override val supportsInAppInstall: Boolean = false
-            override fun startUpdate(release: AppRelease) {
-                val url = UpdateChecker.selectBestDesktopAsset(
-                    release,
-                    System.getProperty("os.name").orEmpty()
-                )?.downloadUrl ?: release.pageUrl
-                urlOpener.open(url)
-            }
-            override fun retryInstall() = Unit
-            override fun reset() = Unit
-            override fun preferredAssetSizeBytes(release: AppRelease): Long? =
-                UpdateChecker.selectBestDesktopAsset(
-                    release,
-                    System.getProperty("os.name").orEmpty()
-                )?.sizeBytes?.takeIf { it > 0L }
-        }
+    val storagePaths = koinInject<AppStoragePaths>()
+    val appUpdater = remember(storagePaths, urlOpener) {
+        DesktopAppUpdater(storagePaths, urlOpener::open)
     }
     val folderPicker = remember {
         FolderPicker { onPicked ->
