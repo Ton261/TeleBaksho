@@ -66,6 +66,7 @@ import com.drdisagree.teledrive.presentation.components.rememberKeyboardCollecti
 import com.drdisagree.teledrive.presentation.components.rememberPointerItems
 import com.drdisagree.teledrive.presentation.components.rememberToolbarLift
 import com.drdisagree.teledrive.presentation.components.skeleton.CollectionSkeleton
+import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.preview.PreviewSequence
 import com.drdisagree.teledrive.resources.Res
@@ -94,7 +95,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpenFile: (String, PreviewSequence) -> Unit,
     onOpenFolder: (String, String?) -> Unit,
     viewModel: SearchViewModel = koinViewModel()
@@ -174,7 +175,7 @@ fun SearchScreen(
             if (!state.selectionMode) fileIdAt(index)?.let(viewModel::toggleSelection)
             viewModel.trashSelected()
         },
-        onBack = onBack,
+        onBack = { onBack?.invoke() },
         onClear = if (state.selectionMode) viewModel::clearSelection else null
     )
 
@@ -225,11 +226,13 @@ fun SearchScreen(
                             )
                         },
                         navigationIcon = {
-                            IconButton(onClick = onBack) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(Res.string.common_back)
-                                )
+                            if (onBack != null) {
+                                IconButton(onClick = onBack) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = stringResource(Res.string.common_back)
+                                    )
+                                }
                             }
                         }
                     )
@@ -307,13 +310,13 @@ fun SearchScreen(
                                 enabled = pointer,
                                 onClick = viewModel::clearSelection,
                                 onContextMenu = {},
-                                onBack = onBack
+                                onBack = { onBack?.invoke() }
                             ),
                         contentPadding = PaddingValues(
                             start = 12.dp,
                             end = 12.dp,
                             top = 12.dp,
-                            bottom = 12.dp + padding.calculateBottomPadding()
+                            bottom = 16.dp + padding.calculateBottomPadding() + LocalBottomBarInset.current
                         )
                     ) {
                         if (state.folders.isNotEmpty()) {

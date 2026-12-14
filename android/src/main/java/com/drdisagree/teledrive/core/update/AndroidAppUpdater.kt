@@ -148,7 +148,12 @@ class AndroidAppUpdater(
         }
         if (!verifyApkIdentity(finalFile)) {
             finalFile.delete()
-            error("Update verification failed: package signature mismatch")
+            val isDebugInstalled = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            if (isDebugInstalled) {
+                error("Debug build cannot install Release update directly. Uninstall the debug build once to switch to official Release (Telegram Cloud files stay safe).")
+            } else {
+                error("Update verification failed: package signature mismatch")
+            }
         }
         updatesDir.listFiles()?.forEach { sibling ->
             if (sibling != finalFile && (sibling.name.endsWith(".apk") || sibling.name.endsWith(".part"))) {

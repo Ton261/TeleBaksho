@@ -39,7 +39,7 @@ class AndroidLocalDataWiper(
 
     private companion object {
         const val TAG = "LocalDataWiper"
-        val FILES_DIRECTORIES = listOf("imports", "notes", "logs", "keys", "previews")
+        val FILES_DIRECTORIES = listOf("imports", "notes", "logs", "keys", "previews", "people", "shares", "extracted")
         val CACHE_DIRECTORIES = listOf(
             "previews",
             "thumbnails",

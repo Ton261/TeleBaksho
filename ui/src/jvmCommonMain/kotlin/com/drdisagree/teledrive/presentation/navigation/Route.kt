@@ -29,6 +29,15 @@ sealed interface Route {
     data object Music : Route
 
     @Serializable
+    data object LocalFiles : Route
+
+    @Serializable
+    data object People : Route
+
+    @Serializable
+    data object ShareLinks : Route
+
+    @Serializable
     data class Files(
         val folderId: String? = null,
         val focusFileId: String? = null

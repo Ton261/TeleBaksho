@@ -1,9 +1,12 @@
 package com.drdisagree.teledrive.core.security
 
+import com.drdisagree.teledrive.core.crypto.CredentialCipher
+import com.drdisagree.teledrive.core.crypto.EncryptedShareEngine
 import com.drdisagree.teledrive.core.crypto.KeyBackupCodec
 import com.drdisagree.teledrive.core.crypto.PassphraseKdf
 import com.drdisagree.teledrive.core.crypto.SecureFileDeleter
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
+import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.ArchiveTool
 import com.drdisagree.teledrive.core.files.FileNameUtils
 import java.util.zip.ZipEntry
@@ -150,6 +153,45 @@ class SecurityHardeningTest {
             assertTrue(count >= 1)
             assertFalse(File(dir.parentFile, "outside.txt").exists())
             assertTrue(File(outDir, "inside/ok.txt").isFile)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun encryptedShareEngineCreatesPersistsAndRevokesBundle() = runBlocking {
+        val dir = createTempDirectory("share-test").toFile()
+        try {
+            val paths = object : AppStoragePaths {
+                override val filesDir: File = File(dir, "files").apply { mkdirs() }
+                override val cacheDir: File = File(dir, "cache").apply { mkdirs() }
+                override val externalCacheDir: File? = null
+                override val externalStorageRoot: File? = null
+            }
+            val fakeCipher = object : CredentialCipher {
+                override fun encrypt(plaintext: ByteArray): ByteArray = plaintext.reversedArray()
+                override fun decrypt(ciphertext: ByteArray): ByteArray = ciphertext.reversedArray()
+            }
+            val engine = EncryptedShareEngine(paths, fakeCipher, SecureFileDeleter())
+            val source = File(dir, "secret.txt").apply { writeText("TeleBaksho Zero-Knowledge Share") }
+
+            val created = engine.createEncryptedShare(
+                sourceFile = source,
+                displayName = "secret.txt",
+                mimeType = "text/plain",
+                expiryHours = 24,
+                customPassphrase = null
+            ).getOrThrow()
+
+            val bundle = File(created.bundlePath)
+            assertTrue(created.active)
+            assertTrue(created.unlockKey.length >= 32)
+            assertTrue(bundle.isFile && bundle.readText().contains("crypto.subtle.decrypt"))
+            assertEquals(1, engine.listShares().size)
+
+            val afterRevoke = engine.revokeShare(created.id)
+            assertFalse(afterRevoke.first().active)
+            assertFalse(bundle.exists())
         } finally {
             dir.deleteRecursively()
         }

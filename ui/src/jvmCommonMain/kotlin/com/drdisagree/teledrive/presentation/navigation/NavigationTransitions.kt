@@ -100,9 +100,9 @@ object NavigationTransitions {
         val current = destination
         return when {
             current.hasRoute(Route.Home::class) ||
-                    current.hasRoute(Route.Starred::class) ||
-                    current.hasRoute(Route.Gallery::class) ||
-                    current.hasRoute(Route.Settings::class) -> true
+                    current.hasRoute(Route.LocalFiles::class) ||
+                    current.hasRoute(Route.Search::class) ||
+                    current.hasRoute(Route.Tools::class) -> true
 
             current.hasRoute(Route.Files::class) -> toRoute<Route.Files>().folderId == null
             else -> false

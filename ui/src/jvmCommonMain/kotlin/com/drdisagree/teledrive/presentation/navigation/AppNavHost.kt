@@ -22,15 +22,18 @@ import com.drdisagree.teledrive.presentation.home.HomeScreen
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
 import com.drdisagree.teledrive.presentation.navigation.NavigationTransitions.isPeerSwitch
 import com.drdisagree.teledrive.presentation.navigation.NavigationTransitions.movesForward
+import com.drdisagree.teledrive.presentation.localfiles.LocalFilesScreen
 import com.drdisagree.teledrive.presentation.music.MusicLibraryScreen
 import com.drdisagree.teledrive.presentation.note.NoteEditorScreen
 import com.drdisagree.teledrive.presentation.onboarding.OnboardingScreen
+import com.drdisagree.teledrive.presentation.people.PeopleScreen
 import com.drdisagree.teledrive.presentation.search.SearchScreen
 import com.drdisagree.teledrive.presentation.proxy.ProxyScreen
 import com.drdisagree.teledrive.presentation.settings.ExclusionsScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsSectionScreen
 import com.drdisagree.teledrive.presentation.settings.SettingsSectionType
+import com.drdisagree.teledrive.presentation.share.ShareLinksScreen
 import com.drdisagree.teledrive.presentation.tools.ToolsScreen
 import com.drdisagree.teledrive.presentation.transfers.TransfersScreen
 import com.drdisagree.teledrive.presentation.trash.TrashScreen
@@ -97,6 +100,12 @@ fun AppNavHost(
                     onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
                     onOpenTools = { navController.navigateOnce(Route.Tools) },
                     onOpenMusic = { navController.navigateOnce(Route.Music) },
+                    onOpenLocalFiles = { navController.navigateOnce(Route.LocalFiles) },
+                    onOpenGallery = { navController.navigateOnce(Route.Gallery) },
+                    onOpenStarred = { navController.navigateOnce(Route.Starred) },
+                    onOpenPeople = { navController.navigateOnce(Route.People) },
+                    onOpenShareLinks = { navController.navigateOnce(Route.ShareLinks) },
+                    onOpenSettings = { navController.navigateOnce(Route.Settings) },
                     onOpenBackupSettings = {
                         navController.navigateOnce(
                             Route.SettingsSection(SettingsSectionType.BACKUP.name)
@@ -149,16 +158,35 @@ fun AppNavHost(
             )
         }
         composable<Route.Tools> {
-            ToolsScreen(
-                onOpenFile = { id, sequence ->
-                    navController.navigateOnce(sequence.routeFor(id))
-                },
-                onOpenTrash = { navController.navigateOnce(Route.Trash) },
-                onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
-                onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
-                onOpenMusic = { navController.navigateOnce(Route.Music) },
-                onBack = { navController.popBackStackOnce() }
-            )
+            UnderBottomBar {
+                ToolsScreen(
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id))
+                    },
+                    onOpenTrash = { navController.navigateOnce(Route.Trash) },
+                    onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
+                    onOpenVault = { navController.navigateOnce(Route.PrivateVault) },
+                    onOpenMusic = { navController.navigateOnce(Route.Music) },
+                    onOpenLocalFiles = { navController.navigateOnce(Route.LocalFiles) },
+                    onOpenPeople = { navController.navigateOnce(Route.People) },
+                    onOpenShareLinks = { navController.navigateOnce(Route.ShareLinks) },
+                    onOpenSettings = { navController.navigateOnce(Route.Settings) },
+                    onBack = null
+                )
+            }
+        }
+        composable<Route.LocalFiles> {
+            UnderBottomBar {
+                LocalFilesScreen(
+                    onOpenVault = { navController.navigateOnce(Route.PrivateVault) }
+                )
+            }
+        }
+        composable<Route.People> {
+            PeopleScreen(onBack = { navController.popBackStackOnce() })
+        }
+        composable<Route.ShareLinks> {
+            ShareLinksScreen(onBack = { navController.popBackStackOnce() })
         }
         composable<Route.Music> {
             MusicLibraryScreen(
@@ -244,15 +272,17 @@ fun AppNavHost(
             TransfersScreen(onBack = { navController.popBackStackOnce() })
         }
         composable<Route.Search> {
-            SearchScreen(
-                onBack = { navController.popBackStackOnce() },
-                onOpenFile = { id, sequence ->
-                    navController.navigateOnce(sequence.routeFor(id))
-                },
-                onOpenFolder = { folderId, fileId ->
-                    navController.navigateOnce(Route.Files(folderId, fileId))
-                }
-            )
+            UnderBottomBar {
+                SearchScreen(
+                    onBack = null,
+                    onOpenFile = { id, sequence ->
+                        navController.navigateOnce(sequence.routeFor(id))
+                    },
+                    onOpenFolder = { folderId, fileId ->
+                        navController.navigateOnce(Route.Files(folderId, fileId))
+                    }
+                )
+            }
         }
         composable<Route.Collection> {
             CollectionScreen(
@@ -273,28 +303,28 @@ fun AppNavHost(
             TrashScreen(onBack = { navController.popBackStackOnce() })
         }
         composable<Route.Settings> {
-            UnderBottomBar {
-                SettingsScreen(
-                    onBack = null,
-                    onOpenSection = { section ->
-                        navController.navigateOnce(Route.SettingsSection(section.name))
-                    },
-                    onOpenChannels = { navController.navigateOnce(Route.Channels) },
-                    onOpenSignIn = { navController.navigateOnce(Route.Onboarding) },
-                    onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
-                    onOpenCollection = { type ->
-                        if (type == CollectionType.HIDDEN) {
-                            navController.navigateOnce(Route.PrivateVault)
-                        } else {
-                            navController.navigateOnce(Route.Collection(type.name))
-                        }
-                    },
-                    onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
-                    onOpenTrash = { navController.navigateOnce(Route.Trash) },
-                    onOpenTools = { navController.navigateOnce(Route.Tools) },
-                    onOpenMusic = { navController.navigateOnce(Route.Music) }
-                )
-            }
+            SettingsScreen(
+                onBack = { navController.popBackStackOnce() },
+                onOpenSection = { section ->
+                    navController.navigateOnce(Route.SettingsSection(section.name))
+                },
+                onOpenChannels = { navController.navigateOnce(Route.Channels) },
+                onOpenSignIn = { navController.navigateOnce(Route.Onboarding) },
+                onOpenTelegramChats = { navController.navigateOnce(Route.TelegramChats) },
+                onOpenCollection = { type ->
+                    if (type == CollectionType.HIDDEN) {
+                        navController.navigateOnce(Route.PrivateVault)
+                    } else {
+                        navController.navigateOnce(Route.Collection(type.name))
+                    }
+                },
+                onOpenTransfers = { navController.navigateOnce(Route.Transfers) },
+                onOpenTrash = { navController.navigateOnce(Route.Trash) },
+                onOpenTools = { navController.navigateOnce(Route.Tools) },
+                onOpenMusic = { navController.navigateOnce(Route.Music) },
+                onOpenPeople = { navController.navigateOnce(Route.People) },
+                onOpenShareLinks = { navController.navigateOnce(Route.ShareLinks) }
+            )
         }
         composable<Route.SettingsSection> { entry ->
             val route = entry.toRoute<Route.SettingsSection>()

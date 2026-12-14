@@ -250,6 +250,9 @@ object FolderColorPalette {
 /** Shared brand accents for the TeleBaksho Paper & Silver Glass interface. */
 object TeleBakshoPalette {
     val BrandBlue = Color(0xFF4B7BFF)
+    val Cobalt = Color(0xFF2563EB)
+    val Emerald = Color(0xFF10B981)
+    val JetBlack = Color(0xFF0D0E12)
     val DeepNavy = Color(0xFF0B1538)
     val HeroBlack = Color(0xFF0B0B0D)
     val HeroDarkGlass = Color(0xFF1A1F2B)

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
@@ -27,17 +28,23 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -64,6 +71,7 @@ import com.drdisagree.teledrive.presentation.theme.TeleBakshoPalette
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.collection_hidden_title
 import com.drdisagree.teledrive.resources.collection_offline_title
+import com.drdisagree.teledrive.resources.common_back
 import com.drdisagree.teledrive.resources.common_storage_channels
 import com.drdisagree.teledrive.resources.dashboard_telegram_chats_title
 import com.drdisagree.teledrive.resources.home_transfer_history
@@ -75,7 +83,9 @@ import com.drdisagree.teledrive.resources.more_settings_subtitle
 import com.drdisagree.teledrive.resources.more_silver_desc
 import com.drdisagree.teledrive.resources.music_title
 import com.drdisagree.teledrive.resources.onboarding_sign
+import com.drdisagree.teledrive.resources.people_title
 import com.drdisagree.teledrive.resources.settings
+import com.drdisagree.teledrive.resources.share_links_title
 import com.drdisagree.teledrive.resources.settings_language
 import com.drdisagree.teledrive.resources.settings_section_appearance_title
 import com.drdisagree.teledrive.resources.settings_state_connected
@@ -94,6 +104,7 @@ import com.drdisagree.teledrive.resources.vault_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: (() -> Unit)?,
@@ -106,6 +117,8 @@ fun SettingsScreen(
     onOpenTrash: () -> Unit = {},
     onOpenTools: () -> Unit = {},
     onOpenMusic: () -> Unit = {},
+    onOpenPeople: () -> Unit = {},
+    onOpenShareLinks: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -124,10 +137,32 @@ fun SettingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TeleBakshoTopBar(
-                avatarLetter = avatarLetter,
-                onAvatarClick = onOpenChannels
-            )
+            if (onBack != null) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.common_back)
+                            )
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = stringResource(Res.string.settings),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)
+                        )
+                    }
+                )
+            } else {
+                TeleBakshoTopBar(
+                    avatarLetter = avatarLetter,
+                    onAvatarClick = onOpenChannels
+                )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -381,6 +416,24 @@ fun SettingsScreen(
                         icon = Icons.Filled.MusicNote,
                         title = stringResource(Res.string.music_title),
                         onClick = onOpenMusic
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    LibraryRow(
+                        icon = Icons.Filled.Face,
+                        title = stringResource(Res.string.people_title),
+                        onClick = onOpenPeople
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                    LibraryRow(
+                        icon = Icons.Filled.Link,
+                        title = stringResource(Res.string.share_links_title),
+                        onClick = onOpenShareLinks
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 18.dp),

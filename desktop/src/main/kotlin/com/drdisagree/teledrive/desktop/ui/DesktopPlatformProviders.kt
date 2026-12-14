@@ -5,15 +5,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.drdisagree.teledrive.core.files.FileNameUtils
 import com.drdisagree.teledrive.core.update.AppRelease
 import com.drdisagree.teledrive.core.update.UpdateChecker
 import com.drdisagree.teledrive.desktop.BuildInfo
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import com.drdisagree.teledrive.desktop.files.DesktopFileRevealer
 import com.drdisagree.teledrive.desktop.files.DesktopStandardFolderPaths
 import com.drdisagree.teledrive.presentation.platform.AppUpdater
 import com.drdisagree.teledrive.presentation.platform.DeleteConsentLauncher
+import com.drdisagree.teledrive.presentation.platform.DeviceFileBrowser
 import com.drdisagree.teledrive.presentation.platform.DeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.DeviceStorageReader
 import com.drdisagree.teledrive.presentation.platform.DeviceStorageSummary
@@ -26,6 +30,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
 import com.drdisagree.teledrive.presentation.platform.LocalAppUpdater
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalDeleteConsentLauncher
+import com.drdisagree.teledrive.presentation.platform.LocalDeviceFileBrowser
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceStorageReader
 import com.drdisagree.teledrive.presentation.platform.LocalDownloadLocationConfigurable
@@ -33,9 +38,11 @@ import com.drdisagree.teledrive.presentation.platform.LocalFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalFileRevealer
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
+import com.drdisagree.teledrive.presentation.platform.LocalFsEntry
 import com.drdisagree.teledrive.presentation.platform.LocalImagePicker
 import com.drdisagree.teledrive.presentation.platform.LocalInstalledAppsReader
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.LocalPeopleFaceScanner
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
@@ -44,7 +51,9 @@ import com.drdisagree.teledrive.presentation.platform.LocalSystemScreens
 import com.drdisagree.teledrive.presentation.platform.LocalTelegramLinkOpener
 import com.drdisagree.teledrive.presentation.platform.LocalUrlOpener
 import com.drdisagree.teledrive.presentation.platform.MultiFilePicker
+import com.drdisagree.teledrive.presentation.platform.PeopleFaceScanner
 import com.drdisagree.teledrive.presentation.platform.PermissionRequester
+import com.drdisagree.teledrive.presentation.platform.PersonCluster
 import com.drdisagree.teledrive.presentation.platform.PickResult
 import com.drdisagree.teledrive.presentation.platform.PlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.StandardFolderOption
@@ -226,6 +235,71 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         }
     }
     val installedAppsReader = remember { InstalledAppsReader { emptyList() } }
+    val homeRoot = remember { System.getProperty("user.home").orEmpty() }
+    val deviceFileBrowser = remember(homeRoot) {
+        object : DeviceFileBrowser {
+            override val rootPath: String = homeRoot
+
+            override suspend fun list(dirPath: String, showHidden: Boolean): List<LocalFsEntry>? =
+                withContext(Dispatchers.IO) {
+                    val dir = File(dirPath.ifBlank { homeRoot })
+                    val children = runCatching { dir.listFiles() }.getOrNull() ?: return@withContext null
+                    children.mapNotNull { file ->
+                        if (!showHidden && file.name.startsWith(".")) return@mapNotNull null
+                        val childCount = if (file.isDirectory) {
+                            runCatching { file.list()?.size ?: 0 }.getOrDefault(0)
+                        } else 0
+                        LocalFsEntry(
+                            path = file.absolutePath,
+                            name = file.name,
+                            isDirectory = file.isDirectory,
+                            sizeBytes = if (file.isFile) file.length() else 0L,
+                            lastModifiedMs = file.lastModified(),
+                            childCount = childCount
+                        )
+                    }
+                }
+
+            override suspend fun createFolder(parentPath: String, name: String): Boolean =
+                withContext(Dispatchers.IO) {
+                    runCatching { File(parentPath, FileNameUtils.sanitize(name)).mkdir() }.getOrDefault(false)
+                }
+
+            override suspend fun rename(path: String, newName: String): Boolean =
+                withContext(Dispatchers.IO) {
+                    val src = File(path)
+                    val parent = src.parentFile ?: return@withContext false
+                    runCatching { src.renameTo(File(parent, FileNameUtils.sanitize(newName))) }.getOrDefault(false)
+                }
+
+            override suspend fun delete(paths: List<String>): Int = withContext(Dispatchers.IO) {
+                var removed = 0
+                val rootCanon = runCatching { File(homeRoot).canonicalPath }.getOrDefault(homeRoot)
+                for (p in paths) {
+                    val f = File(p)
+                    val canon = runCatching { f.canonicalPath }.getOrNull() ?: continue
+                    if (canon == rootCanon || !canon.startsWith(rootCanon + File.separator)) continue
+                    val ok = if (f.isDirectory) f.deleteRecursively() else f.delete()
+                    if (ok) removed++
+                }
+                removed
+            }
+
+            override fun openExternally(path: String, mimeType: String): Boolean = runCatching {
+                Desktop.getDesktop().open(File(path))
+                true
+            }.getOrDefault(false)
+        }
+    }
+    val peopleFaceScanner = remember {
+        object : PeopleFaceScanner {
+            override val isSupported: Boolean = false
+            override suspend fun loadSaved(): List<PersonCluster> = emptyList()
+            override suspend fun scan(onProgress: (Int, Int) -> Unit): List<PersonCluster> = emptyList()
+            override suspend fun renamePerson(clusterId: String, newName: String): List<PersonCluster> = emptyList()
+            override suspend fun clearIndex() = Unit
+        }
+    }
 
     CompositionLocalProvider(
         LocalAppIcon provides appIcon,
@@ -248,6 +322,8 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
         LocalFileRevealer provides fileRevealer,
         LocalDeviceStorageReader provides deviceStorageReader,
         LocalInstalledAppsReader provides installedAppsReader,
+        LocalDeviceFileBrowser provides deviceFileBrowser,
+        LocalPeopleFaceScanner provides peopleFaceScanner,
         LocalPlatformCapabilities provides capabilities,
         content = content
     )

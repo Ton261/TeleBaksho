@@ -15,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -403,8 +404,9 @@ private fun MainScaffold(
 }
 
 /**
- * Telefy-inspired 5-tab floating pill bottom navigation bar:
- * Home · Starred · [Center Telegram Paper-Plane = Cloud] · Photos · More
+ * Telefy-grade 5-tab floating pill bottom navigation bar:
+ * Home · Files (Device Storage) · [Center Telegram Cloud with online dot] · Search · Tools.
+ * Active tab expands smoothly into a Jet-Black capsule showing icon + label; inactive tabs stay icon-only.
  */
 @Composable
 private fun FloatingNavigationBar(
@@ -431,9 +433,9 @@ private fun FloatingNavigationBar(
         )
     }
     val navContainerColor = when (appStyle) {
-        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.96f)
-        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.97f)
-        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.97f)
+        AppStyle.SILVER_GLASS -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.97f)
+        AppStyle.PAPER -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.98f)
+        AppStyle.MATERIAL_YOU -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.98f)
     }
 
     Surface(
@@ -441,7 +443,7 @@ private fun FloatingNavigationBar(
         color = navContainerColor,
         border = navBorder,
         tonalElevation = 0.dp,
-        shadowElevation = 6.dp,
+        shadowElevation = 8.dp,
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)
@@ -457,6 +459,7 @@ private fun FloatingNavigationBar(
                 NavigationPillItem(
                     destination = destination,
                     selected = index == selectedIndex,
+                    navSurfaceColor = navContainerColor,
                     onClick = {
                         if (index != selectedIndex) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -473,15 +476,15 @@ private fun FloatingNavigationBar(
 private fun NavigationPillItem(
     destination: TopLevelDestination,
     selected: Boolean,
+    navSurfaceColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val activeBg = MaterialTheme.colorScheme.primary
-    val activeFg = MaterialTheme.colorScheme.onPrimary
+    val isLightSurface = MaterialTheme.colorScheme.background.red > 0.5f
+    val activeBg = if (isLightSurface) TeleBakshoPalette.JetBlack else Color(0xFFF4F1EA)
+    val activeFg = if (isLightSurface) Color.White else TeleBakshoPalette.JetBlack
     val inactiveFg = if (destination.isCenterAction) {
-        TeleBakshoPalette.DeepNavy.takeIf {
-            MaterialTheme.colorScheme.background.red > 0.5f
-        } ?: MaterialTheme.colorScheme.onSurface
+        if (isLightSurface) TeleBakshoPalette.JetBlack else Color.White
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -506,45 +509,113 @@ private fun NavigationPillItem(
     if (destination.isCenterAction) {
         Box(
             modifier = modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(containerColor)
-                .selectable(selected = selected, role = Role.Tab, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = destination.selectedIcon,
-                contentDescription = stringResource(destination.labelRes),
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-    } else {
-        Column(
-            modifier = modifier
-                .clip(RoundedCornerShape(24.dp))
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
                 .background(containerColor)
                 .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = if (selected) 16.dp else 13.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = destination.selectedIcon,
+                        contentDescription = stringResource(destination.labelRes),
+                        tint = contentColor,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 4.dp, y = (-3).dp)
+                            .size(9.dp)
+                            .clip(CircleShape)
+                            .background(TeleBakshoPalette.Emerald)
+                            .border(
+                                width = 1.5.dp,
+                                color = if (selected) containerColor else navSurfaceColor,
+                                shape = CircleShape
+                            )
+                    )
+                }
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = expandHorizontally(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeIn(tween(150)),
+                    exit = shrinkHorizontally(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    ) + fadeOut(tween(120))
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = stringResource(destination.labelRes),
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = contentColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(containerColor)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = if (selected) 16.dp else 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = if (selected) destination.selectedIcon else destination.icon,
-                contentDescription = null,
+                contentDescription = stringResource(destination.labelRes),
                 tint = contentColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(21.dp)
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(destination.labelRes),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                ),
-                color = contentColor,
-                maxLines = 1
-            )
+            AnimatedVisibility(
+                visible = selected,
+                enter = expandHorizontally(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeIn(tween(150)),
+                exit = shrinkHorizontally(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ) + fadeOut(tween(120))
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = stringResource(destination.labelRes),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = contentColor,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -566,9 +637,9 @@ private fun NavDestination?.belongsTo(destination: TopLevelDestination, rail: Bo
     if (this == null) return false
     if (hasRoute(destination.route::class)) return true
     return when (destination) {
-        TopLevelDestination.GALLERY -> hasRoute(Route.GalleryAlbum::class)
-        TopLevelDestination.SETTINGS -> rail && (
-                hasRoute(Route.SettingsSection::class) ||
+        TopLevelDestination.TOOLS -> rail && (
+                hasRoute(Route.Settings::class) ||
+                        hasRoute(Route.SettingsSection::class) ||
                         hasRoute(Route.Channels::class) ||
                         hasRoute(Route.Exclusions::class) ||
                         hasRoute(Route.Proxy::class)

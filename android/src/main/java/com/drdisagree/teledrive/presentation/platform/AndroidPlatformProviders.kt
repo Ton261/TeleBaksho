@@ -1,10 +1,13 @@
 package com.drdisagree.teledrive.presentation.platform
 
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Environment
 import android.os.StatFs
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -26,7 +29,9 @@ import coil3.compose.AsyncImage
 import com.drdisagree.teledrive.BuildConfig
 import com.drdisagree.teledrive.R
 import com.drdisagree.teledrive.core.files.DocumentTreePaths
+import com.drdisagree.teledrive.core.files.FileNameUtils
 import com.drdisagree.teledrive.core.files.StandardBackupFolder
+import com.drdisagree.teledrive.core.media.AndroidPeopleFaceScanner
 import com.drdisagree.teledrive.core.permissions.AppPermission
 import com.drdisagree.teledrive.core.permissions.manifestPermission
 import com.drdisagree.teledrive.core.permissions.openAllFilesAccess
@@ -297,6 +302,86 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
             }.getOrDefault(emptyList())
         }
     }
+    val deviceFileBrowser = remember(context, externalStorageRoot) {
+        object : DeviceFileBrowser {
+            override val rootPath: String = externalStorageRoot
+
+            override suspend fun list(dirPath: String, showHidden: Boolean): List<LocalFsEntry>? =
+                withContext(Dispatchers.IO) {
+                    val dir = File(dirPath.ifBlank { externalStorageRoot })
+                    val children = runCatching { dir.listFiles() }.getOrNull() ?: return@withContext null
+                    children.mapNotNull { file ->
+                        if (!showHidden && file.name.startsWith(".")) return@mapNotNull null
+                        val childCount = if (file.isDirectory) {
+                            runCatching { file.list()?.size ?: 0 }.getOrDefault(0)
+                        } else 0
+                        LocalFsEntry(
+                            path = file.absolutePath,
+                            name = file.name,
+                            isDirectory = file.isDirectory,
+                            sizeBytes = if (file.isFile) file.length() else 0L,
+                            lastModifiedMs = file.lastModified(),
+                            childCount = childCount
+                        )
+                    }
+                }
+
+            override suspend fun createFolder(parentPath: String, name: String): Boolean =
+                withContext(Dispatchers.IO) {
+                    val safe = FileNameUtils.sanitize(name)
+                    runCatching { File(parentPath, safe).mkdir() }.getOrDefault(false)
+                }
+
+            override suspend fun rename(path: String, newName: String): Boolean =
+                withContext(Dispatchers.IO) {
+                    val src = File(path)
+                    val safe = FileNameUtils.sanitize(newName)
+                    val parent = src.parentFile ?: return@withContext false
+                    runCatching { src.renameTo(File(parent, safe)) }.getOrDefault(false)
+                }
+
+            override suspend fun delete(paths: List<String>): Int = withContext(Dispatchers.IO) {
+                var removed = 0
+                val rootCanon = runCatching { File(externalStorageRoot).canonicalPath }.getOrDefault(externalStorageRoot)
+                for (path in paths) {
+                    val file = File(path)
+                    val canon = runCatching { file.canonicalPath }.getOrNull() ?: continue
+                    if (canon == rootCanon || !canon.startsWith(rootCanon + File.separator)) continue
+                    val ok = if (file.isDirectory) file.deleteRecursively() else file.delete()
+                    if (ok) removed++
+                }
+                removed
+            }
+
+            override fun openExternally(path: String, mimeType: String): Boolean = runCatching {
+                val uri = if (path.startsWith("content://")) {
+                    Uri.parse(path)
+                } else {
+                    val source = File(path)
+                    if (!source.isFile) return false
+                    val authority = "${context.packageName}.fileprovider"
+                    runCatching {
+                        FileProvider.getUriForFile(context, authority, source)
+                    }.getOrElse {
+                        val exportsDir = File(context.cacheDir, "exports").apply { mkdirs() }
+                        val staged = File(exportsDir, FileNameUtils.sanitize(source.name))
+                        source.copyTo(staged, overwrite = true)
+                        FileProvider.getUriForFile(context, authority, staged)
+                    }
+                }
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, mimeType)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+        }
+    }
+    val peopleFaceScanner = remember(context) {
+        AndroidPeopleFaceScanner(context.applicationContext)
+    }
 
     CompositionLocalProvider(
         LocalAppIcon provides appIcon,
@@ -317,7 +402,9 @@ fun ProvidePlatformActions(content: @Composable () -> Unit) {
         LocalPlatformScreens provides AndroidPlatformScreens,
         LocalPlatformCapabilities provides capabilities,
         LocalDeviceStorageReader provides deviceStorageReader,
-        LocalInstalledAppsReader provides installedAppsReader
+        LocalInstalledAppsReader provides installedAppsReader,
+        LocalDeviceFileBrowser provides deviceFileBrowser,
+        LocalPeopleFaceScanner provides peopleFaceScanner
     ) {
         content()
 

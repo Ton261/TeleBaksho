@@ -29,11 +29,15 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SwapVert
@@ -92,6 +96,7 @@ import com.drdisagree.teledrive.domain.repository.TransferRepository
 import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.presentation.components.FileThumbnail
+import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.DeviceStorageSummary
 import com.drdisagree.teledrive.presentation.platform.InstalledAppInfo
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceStorageReader
@@ -107,7 +112,13 @@ import com.drdisagree.teledrive.resources.common_back
 import com.drdisagree.teledrive.resources.common_move_trash
 import com.drdisagree.teledrive.resources.common_share
 import com.drdisagree.teledrive.resources.home_transfer_history
+import com.drdisagree.teledrive.resources.local_files_title
 import com.drdisagree.teledrive.resources.music_title
+import com.drdisagree.teledrive.resources.people_subtitle
+import com.drdisagree.teledrive.resources.people_title
+import com.drdisagree.teledrive.resources.settings
+import com.drdisagree.teledrive.resources.share_links_subtitle
+import com.drdisagree.teledrive.resources.share_links_title
 import com.drdisagree.teledrive.resources.tools_apps_backup_action
 import com.drdisagree.teledrive.resources.tools_apps_backed_up
 import com.drdisagree.teledrive.resources.tools_apps_empty
@@ -165,7 +176,11 @@ fun ToolsScreen(
     onOpenTransfers: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenMusic: () -> Unit,
-    onBack: () -> Unit
+    onOpenLocalFiles: () -> Unit = {},
+    onOpenPeople: () -> Unit = {},
+    onOpenShareLinks: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
     val fileDao = koinInject<FileDao>()
     val activeChannel = koinInject<ActiveChannel>()
@@ -256,13 +271,25 @@ fun ToolsScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = {
-                        if (subPage != ToolsSubPage.HUB) subPage = ToolsSubPage.HUB else onBack()
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(Res.string.common_back)
-                        )
+                    if (subPage != ToolsSubPage.HUB || onBack != null) {
+                        IconButton(onClick = {
+                            if (subPage != ToolsSubPage.HUB) subPage = ToolsSubPage.HUB else onBack?.invoke()
+                        }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(Res.string.common_back)
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    if (subPage == ToolsSubPage.HUB) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = stringResource(Res.string.settings)
+                            )
+                        }
                     }
                 }
             )
@@ -373,6 +400,9 @@ fun ToolsScreen(
                         }
                     },
                     onOpenInstalledApps = { subPage = ToolsSubPage.INSTALLED_APPS },
+                    onOpenLocalFiles = onOpenLocalFiles,
+                    onOpenPeople = onOpenPeople,
+                    onOpenShareLinks = onOpenShareLinks,
                     onOpenVault = onOpenVault,
                     onOpenMusic = onOpenMusic,
                     onOpenTransfers = onOpenTransfers
@@ -477,13 +507,21 @@ private fun ToolsHubBody(
     onCompressZip: () -> Unit,
     onExtractZip: () -> Unit,
     onOpenInstalledApps: () -> Unit,
+    onOpenLocalFiles: () -> Unit,
+    onOpenPeople: () -> Unit,
+    onOpenShareLinks: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenMusic: () -> Unit,
     onOpenTransfers: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(
+            start = 18.dp,
+            end = 18.dp,
+            top = 10.dp,
+            bottom = 24.dp + LocalBottomBarInset.current
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "subtitle") {
@@ -690,6 +728,27 @@ private fun ToolsHubBody(
             ToolsSectionLabel(stringResource(Res.string.tools_section_shortcuts))
             Spacer(Modifier.height(8.dp))
             ToolsCardGroup {
+                ToolsActionRow(
+                    icon = Icons.Filled.Folder,
+                    title = stringResource(Res.string.local_files_title),
+                    subtitle = "Browse, zip, vault & upload device files",
+                    onClick = onOpenLocalFiles
+                )
+                ToolsDivider()
+                ToolsActionRow(
+                    icon = Icons.Filled.Face,
+                    title = stringResource(Res.string.people_title),
+                    subtitle = stringResource(Res.string.people_subtitle),
+                    onClick = onOpenPeople
+                )
+                ToolsDivider()
+                ToolsActionRow(
+                    icon = Icons.Filled.Link,
+                    title = stringResource(Res.string.share_links_title),
+                    subtitle = stringResource(Res.string.share_links_subtitle),
+                    onClick = onOpenShareLinks
+                )
+                ToolsDivider()
                 ToolsActionRow(
                     icon = Icons.Filled.MusicNote,
                     title = stringResource(Res.string.music_title),

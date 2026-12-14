@@ -44,6 +44,6 @@ class DesktopLocalDataWiper(
     }
 
     private companion object {
-        val WIPED_DIRS = listOf("tdlib", "keys", "notes", "imports", "logs")
+        val WIPED_DIRS = listOf("tdlib", "keys", "notes", "imports", "logs", "people", "shares", "extracted")
     }
 }

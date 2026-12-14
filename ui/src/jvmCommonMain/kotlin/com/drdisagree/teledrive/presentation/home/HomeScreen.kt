@@ -8,6 +8,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -32,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
@@ -41,13 +44,18 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.AlertDialog
@@ -55,9 +63,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -199,11 +210,22 @@ import com.drdisagree.teledrive.resources.home_sync_now
 import com.drdisagree.teledrive.resources.home_transfer_history
 import com.drdisagree.teledrive.resources.home_transfer_history_subtitle
 import com.drdisagree.teledrive.resources.home_waiting_count
+import com.drdisagree.teledrive.resources.home_hero_folder
+import com.drdisagree.teledrive.resources.home_hero_sync
+import com.drdisagree.teledrive.resources.home_library_photos
+import com.drdisagree.teledrive.resources.home_library_photos_subtitle
+import com.drdisagree.teledrive.resources.home_library_starred_subtitle
+import com.drdisagree.teledrive.resources.home_library_title
 import com.drdisagree.teledrive.resources.home_on_this_device
 import com.drdisagree.teledrive.resources.home_phone_storage
 import com.drdisagree.teledrive.resources.music_subtitle
 import com.drdisagree.teledrive.resources.music_title
+import com.drdisagree.teledrive.resources.nav_starred
 import com.drdisagree.teledrive.resources.onboarding_sign_in_telegram
+import com.drdisagree.teledrive.resources.people_subtitle
+import com.drdisagree.teledrive.resources.people_title
+import com.drdisagree.teledrive.resources.share_links_subtitle
+import com.drdisagree.teledrive.resources.share_links_title
 import com.drdisagree.teledrive.resources.tools_subtitle
 import com.drdisagree.teledrive.resources.tools_title
 import com.drdisagree.teledrive.resources.trash
@@ -234,6 +256,12 @@ fun HomeScreen(
     onOpenVault: () -> Unit = { onOpenCollection(CollectionType.HIDDEN) },
     onOpenTools: () -> Unit = {},
     onOpenMusic: () -> Unit = {},
+    onOpenLocalFiles: () -> Unit = {},
+    onOpenGallery: () -> Unit = {},
+    onOpenStarred: () -> Unit = {},
+    onOpenPeople: () -> Unit = {},
+    onOpenShareLinks: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onOpenBackupSettings: () -> Unit,
     onOpenSecuritySettings: () -> Unit,
     onOpenSignIn: () -> Unit = {},
@@ -369,16 +397,8 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { BottomBarSnackbarHost(snackbarHostState) },
-        topBar = {
-            TeleBakshoTopBar(
-                avatarLetter = avatarLetter,
-                showLock = state.appLockEnabled,
-                onLockClick = viewModel::lockNow,
-                onAvatarClick = onOpenChannels
-            )
-        }
-    ) { padding ->
+        snackbarHost = { BottomBarSnackbarHost(snackbarHostState) }
+    ) { _ ->
         if (state.loading) {
             HomeSkeleton(
                 sections = sections,
@@ -386,7 +406,7 @@ fun HomeScreen(
                 contentPadding = PaddingValues(
                     start = 18.dp,
                     end = 18.dp,
-                    top = padding.calculateTopPadding() + 8.dp,
+                    top = 24.dp,
                     bottom = 24.dp + LocalBottomBarInset.current
                 )
             )
@@ -394,18 +414,20 @@ fun HomeScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding(),
             contentPadding = PaddingValues(
                 start = 18.dp,
                 end = 18.dp,
-                top = padding.calculateTopPadding() + 4.dp,
+                top = 12.dp,
                 bottom = 28.dp + LocalBottomBarInset.current
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 1. Bold Editorial Greeting + subtle live status
+            // 1. Telefy-grade Clean Single-Row Greeting Header + Profile Avatar (opens Settings)
             item(key = "greeting", contentType = "greeting") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -422,7 +444,8 @@ fun HomeScreen(
                                     text = userFirstName.orEmpty(),
                                     style = MaterialTheme.typography.displaySmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 30.sp
+                                        fontSize = 31.sp,
+                                        letterSpacing = (-0.6).sp
                                     ),
                                     color = MaterialTheme.colorScheme.onBackground,
                                     maxLines = 1,
@@ -433,39 +456,73 @@ fun HomeScreen(
                                     text = "$greeting.",
                                     style = MaterialTheme.typography.displaySmall.copy(
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 30.sp
+                                        fontSize = 31.sp,
+                                        letterSpacing = (-0.6).sp
                                     ),
                                     color = MaterialTheme.colorScheme.onBackground
                                 )
                             }
                         }
-                        val shown = status ?: lastConnectionStatus
-                        if (shown != null) {
-                            Surface(
-                                shape = RoundedCornerShape(100),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                border = BorderStroke(
-                                    0.85.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (state.appLockEnabled) {
+                                Surface(
+                                    onClick = viewModel::lockNow,
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    border = BorderStroke(
+                                        0.85.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+                                    ),
+                                    modifier = Modifier.size(40.dp)
                                 ) {
-                                    ConnectionDot(status = shown.indicator)
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = stringResource(shown.labelRes),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Lock,
+                                            contentDescription = "Lock",
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
+                            }
+
+                            // Telefy-style circular Profile Avatar with green online status dot -> Settings
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(TeleBakshoPalette.JetBlack)
+                                    .clickable(role = Role.Button, onClick = onOpenSettings),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = avatarLetter,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    color = Color.White
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .size(12.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (state.offline) Color(0xFF94A3B8) else TeleBakshoPalette.Emerald
+                                        )
+                                        .border(
+                                            2.dp,
+                                            MaterialTheme.colorScheme.background,
+                                            CircleShape
+                                        )
+                                )
                             }
                         }
                     }
-
-                    Spacer(Modifier.height(6.dp))
 
                     // 2. Full-width warm off-white Search Pill
                     Surface(
@@ -483,7 +540,7 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -512,12 +569,19 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Signature Jet-Black Hero Storage Card with Cobalt Orb
+            // 3. Signature Jet-Black Telefy Hero Storage Card with 3 Action Buttons (Upload, Folder, Sync)
             item(key = "hero-card", contentType = "hero") {
                 TeleBakshoHeroCard(
                     state = state,
+                    connectionStatus = status ?: lastConnectionStatus,
+                    syncing = scanning || state.rebuilding,
+                    onOpenDrives = onOpenChannels,
                     onUpload = onOpenFiles,
-                    onNewFolder = { showNewFolderDialog = true }
+                    onNewFolder = { showNewFolderDialog = true },
+                    onSync = {
+                        viewModel.syncNow()
+                        viewModel.scanNow()
+                    }
                 )
             }
 
@@ -626,14 +690,21 @@ fun HomeScreen(
                 }
             }
 
-            // 6. Full Telegram Chats / Groups / Channels Quick Access Card
-            item(key = "telegram-chats-card", contentType = "banner") {
-                TelegramChatsBannerCard(onClick = onOpenTelegramChats)
-            }
-
-            // 6.5 Password-Protected Private Vault Card
+            // 6. Password-Protected Private Vault Card (Telefy-style placement right under Folders)
             item(key = "private-vault-card", contentType = "banner") {
                 PrivateVaultBannerCard(onClick = onOpenVault)
+            }
+
+            // 6.5 Telefy-style Unified Library Card (Photos, Music, People, Starred, Share Links, Telegram Chats)
+            item(key = "telefy-library", contentType = "library") {
+                TelefyLibrarySection(
+                    onOpenGallery = onOpenGallery,
+                    onOpenMusic = onOpenMusic,
+                    onOpenPeople = onOpenPeople,
+                    onOpenStarred = onOpenStarred,
+                    onOpenShareLinks = onOpenShareLinks,
+                    onOpenTelegramChats = onOpenTelegramChats
+                )
             }
 
             // 7. Recent Files Strip
@@ -721,178 +792,74 @@ fun HomeScreen(
                 }
             }
 
-            // 8.5 Tools & Music Quick Cards + On This Device Phone Storage
-            item(key = "tools-music-shortcuts", contentType = "shortcuts") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+            // 8.5 On This Device Phone Storage Card (opens On-Device Local File Manager)
+            item(key = "on-this-device-card", contentType = "shortcuts") {
+                deviceStorage?.let { summary ->
+                    Column {
+                        SectionHeader(stringResource(Res.string.home_on_this_device))
+                        Spacer(Modifier.height(8.dp))
                         Surface(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLowest,
                             border = BorderStroke(
                                 0.85.dp,
                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
                             ),
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable(role = Role.Button, onClick = onOpenMusic)
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable(role = Role.Button, onClick = onOpenLocalFiles)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(TeleBakshoPalette.BrandBlue.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.MusicNote,
-                                        contentDescription = null,
-                                        tint = TeleBakshoPalette.BrandBlue,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(Res.string.music_title),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = stringResource(Res.string.music_subtitle),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                            border = BorderStroke(
-                                0.85.dp,
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(20.dp))
-                                .clickable(role = Role.Button, onClick = onOpenTools)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(TeleBakshoPalette.HeroBlack.copy(alpha = 0.1f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Build,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(Res.string.tools_title),
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = stringResource(Res.string.tools_subtitle),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    deviceStorage?.let { summary ->
-                        Column {
-                            SectionHeader(stringResource(Res.string.home_on_this_device))
-                            Spacer(Modifier.height(8.dp))
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                border = BorderStroke(
-                                    0.85.dp,
-                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(22.dp))
-                                    .clickable(role = Role.Button, onClick = onOpenTools)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Smartphone,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(Res.string.home_phone_storage),
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                                            )
-                                        }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Smartphone,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
                                         Text(
-                                            text = "${summary.usedPercent}%",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = TeleBakshoPalette.BrandBlue
+                                            text = stringResource(Res.string.home_phone_storage),
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                         )
                                     }
-                                    LinearProgressIndicator(
-                                        progress = { summary.usedFraction },
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(7.dp)
-                                            .clip(RoundedCornerShape(100))
-                                    )
                                     Text(
-                                        text = "${Formatters.bytes(summary.usedBytes)} / ${Formatters.bytes(summary.totalBytes)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "${summary.usedPercent}%",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = TeleBakshoPalette.BrandBlue
                                     )
-                                    if (summary.imageCount > 0 || summary.videoCount > 0 || summary.audioCount > 0) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            DeviceCountPill("Images", summary.imageCount, Color(0xFF16A34A))
-                                            DeviceCountPill("Videos", summary.videoCount, Color(0xFF7C3AED))
-                                            DeviceCountPill("Audio", summary.audioCount, Color(0xFFEA580C))
-                                        }
+                                }
+                                LinearProgressIndicator(
+                                    progress = { summary.usedFraction },
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(7.dp)
+                                        .clip(RoundedCornerShape(100))
+                                )
+                                Text(
+                                    text = "${Formatters.bytes(summary.usedBytes)} / ${Formatters.bytes(summary.totalBytes)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (summary.imageCount > 0 || summary.videoCount > 0 || summary.audioCount > 0) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        DeviceCountPill("Images", summary.imageCount, Color(0xFF16A34A))
+                                        DeviceCountPill("Videos", summary.videoCount, Color(0xFF7C3AED))
+                                        DeviceCountPill("Audio", summary.audioCount, Color(0xFFEA580C))
                                     }
                                 }
                             }
@@ -920,18 +887,28 @@ fun HomeScreen(
 @Composable
 private fun TeleBakshoHeroCard(
     state: HomeUiState,
+    connectionStatus: ConnectionStatus?,
+    syncing: Boolean,
+    onOpenDrives: () -> Unit,
     onUpload: () -> Unit,
-    onNewFolder: () -> Unit
+    onNewFolder: () -> Unit,
+    onSync: () -> Unit
 ) {
     val appStyle = LocalAppStyle.current
     val heroBackground = if (appStyle == AppStyle.SILVER_GLASS) {
         Brush.linearGradient(
-            listOf(Color(0xFF151C28), Color(0xFF233046))
+            listOf(Color(0xFF111622), Color(0xFF1B2436))
         )
     } else {
         Brush.linearGradient(
-            listOf(TeleBakshoPalette.HeroBlack, Color(0xFF151518))
+            listOf(TeleBakshoPalette.JetBlack, Color(0xFF16171C))
         )
+    }
+    val rawDriveName = state.activeChannel?.displayName?.trim().orEmpty()
+    val heroDriveName = if (rawDriveName.isBlank() || rawDriveName.equals("TeleDrive", ignoreCase = true)) {
+        "TeleBaksho Cloud"
+    } else {
+        rawDriveName
     }
 
     Box(
@@ -940,54 +917,93 @@ private fun TeleBakshoHeroCard(
             .clip(RoundedCornerShape(26.dp))
             .background(heroBackground)
     ) {
-        // Signature electric-cobalt orb in top-right corner with Telegram paper-plane
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 26.dp, y = (-26).dp)
-                .size(136.dp)
-                .clip(CircleShape)
-                .background(TeleBakshoPalette.BrandBlue),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Send,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier
-                    .offset(x = (-10).dp, y = 10.dp)
-                    .size(28.dp)
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(22.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = state.activeChannel?.displayName ?: "TeleBaksho",
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.72f)
-            )
+            // Top row: blue Telegram circle + Drive name (tappable to switch drives) + live status dot
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(100))
+                        .clickable(role = Role.Button, onClick = onOpenDrives)
+                        .padding(end = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(TeleBakshoPalette.Cobalt),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = heroDriveName,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White
+                    )
+                }
 
+                if (connectionStatus != null) {
+                    Surface(
+                        shape = RoundedCornerShape(100),
+                        color = Color.White.copy(alpha = 0.11f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ConnectionDot(status = connectionStatus.indicator)
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(connectionStatus.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Big count + storage pill
             Row(
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
                     text = state.totalFiles.toString(),
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 44.sp,
-                        lineHeight = 46.sp,
-                        fontWeight = FontWeight.Black
+                        fontSize = 46.sp,
+                        lineHeight = 48.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = (-1.2).sp
                     ),
                     color = Color.White
                 )
+                Text(
+                    text = "files",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.65f),
+                    modifier = Modifier.padding(bottom = 7.dp)
+                )
+                Spacer(Modifier.weight(1f))
                 Surface(
                     shape = RoundedCornerShape(100),
-                    color = Color.White.copy(alpha = 0.14f),
+                    color = Color.White.copy(alpha = 0.13f),
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
                     Text(
@@ -1004,69 +1020,234 @@ private fun TeleBakshoHeroCard(
                     Res.string.dashboard_hero_subtitle,
                     state.totalFolders
                 ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.76f)
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.68f)
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
 
+            // Telefy Cloud 1-to-1: 3 Equal Frosted Dark Square Action Tiles (Upload, Folder, Sync)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(100),
-                    color = Color(0xFFFAF8F3),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(100))
-                        .clickable(role = Role.Button, onClick = onUpload)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Upload,
-                            contentDescription = null,
-                            tint = TeleBakshoPalette.HeroBlack,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = stringResource(Res.string.common_upload),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = TeleBakshoPalette.HeroBlack
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(100),
-                    color = Color.White.copy(alpha = 0.16f),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(100))
-                        .clickable(role = Role.Button, onClick = onNewFolder)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.CreateNewFolder,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = stringResource(Res.string.files_new_folder),
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = Color.White
-                        )
-                    }
-                }
+                HeroActionTile(
+                    icon = Icons.Filled.Upload,
+                    label = stringResource(Res.string.common_upload),
+                    emphasized = true,
+                    loading = false,
+                    onClick = onUpload,
+                    modifier = Modifier.weight(1f)
+                )
+                HeroActionTile(
+                    icon = Icons.Filled.CreateNewFolder,
+                    label = stringResource(Res.string.home_hero_folder),
+                    emphasized = false,
+                    loading = false,
+                    onClick = onNewFolder,
+                    modifier = Modifier.weight(1f)
+                )
+                HeroActionTile(
+                    icon = Icons.Filled.Sync,
+                    label = stringResource(Res.string.home_hero_sync),
+                    emphasized = false,
+                    loading = syncing,
+                    onClick = onSync,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun HeroActionTile(
+    icon: ImageVector,
+    label: String,
+    emphasized: Boolean,
+    loading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (emphasized) Color(0xFFFAF8F3) else Color.White.copy(alpha = 0.12f),
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    strokeWidth = 2.dp,
+                    color = if (emphasized) TeleBakshoPalette.JetBlack else Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (emphasized) TeleBakshoPalette.JetBlack else Color.White,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (emphasized) TeleBakshoPalette.JetBlack else Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun TelefyLibrarySection(
+    onOpenGallery: () -> Unit,
+    onOpenMusic: () -> Unit,
+    onOpenPeople: () -> Unit,
+    onOpenStarred: () -> Unit,
+    onOpenShareLinks: () -> Unit,
+    onOpenTelegramChats: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader(stringResource(Res.string.home_library_title))
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(
+                0.85.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TelefyLibraryRow(
+                    icon = Icons.Filled.Photo,
+                    iconTint = Color(0xFF10B981),
+                    title = stringResource(Res.string.home_library_photos),
+                    subtitle = stringResource(Res.string.home_library_photos_subtitle),
+                    onClick = onOpenGallery
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TelefyLibraryRow(
+                    icon = Icons.Filled.MusicNote,
+                    iconTint = Color(0xFF8B5CF6),
+                    title = stringResource(Res.string.music_title),
+                    subtitle = stringResource(Res.string.music_subtitle),
+                    onClick = onOpenMusic
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TelefyLibraryRow(
+                    icon = Icons.Filled.Face,
+                    iconTint = Color(0xFFEC4899),
+                    title = stringResource(Res.string.people_title),
+                    subtitle = stringResource(Res.string.people_subtitle),
+                    onClick = onOpenPeople
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TelefyLibraryRow(
+                    icon = Icons.Filled.Star,
+                    iconTint = Color(0xFFF59E0B),
+                    title = stringResource(Res.string.nav_starred),
+                    subtitle = stringResource(Res.string.home_library_starred_subtitle),
+                    onClick = onOpenStarred
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TelefyLibraryRow(
+                    icon = Icons.Filled.Link,
+                    iconTint = TeleBakshoPalette.Cobalt,
+                    title = stringResource(Res.string.share_links_title),
+                    subtitle = stringResource(Res.string.share_links_subtitle),
+                    onClick = onOpenShareLinks
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+                TelefyLibraryRow(
+                    icon = Icons.Filled.Forum,
+                    iconTint = Color(0xFF0284C7),
+                    title = stringResource(Res.string.dashboard_telegram_chats_title),
+                    subtitle = stringResource(Res.string.dashboard_telegram_chats_subtitle),
+                    onClick = onOpenTelegramChats
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TelefyLibraryRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconTint.copy(alpha = 0.13f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
