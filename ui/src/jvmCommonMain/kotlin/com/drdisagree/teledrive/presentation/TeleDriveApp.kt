@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,15 +37,47 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.home_library_photos
+import com.drdisagree.teledrive.resources.home_library_title
+import com.drdisagree.teledrive.resources.home_transfer_history
+import com.drdisagree.teledrive.resources.music_title
+import com.drdisagree.teledrive.resources.nav_starred
+import com.drdisagree.teledrive.resources.people_title
+import com.drdisagree.teledrive.resources.settings
+import com.drdisagree.teledrive.resources.share_links_title
+import com.drdisagree.teledrive.resources.trash
+import com.drdisagree.teledrive.resources.vault_title
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -246,10 +279,32 @@ private fun MainScaffold(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
-    val containerWidthPx = LocalWindowInfo.current.containerSize.width
-    val useRail = with(LocalDensity.current) { containerWidthPx.toDp() >= 600.dp }
+    val containerWidthDp = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.width.toDp()
+    }
+    val useExpandedSidebar = containerWidthDp >= 920.dp
+    val useRail = containerWidthDp >= 600.dp
     val isTopLevel = TopLevelDestination.entries.any { destination ->
         currentDestination.belongsTo(destination, useRail)
+    }
+    val showDesktopChrome = useRail && onboardingComplete &&
+        currentDestination?.hasRoute(Route.Onboarding::class) != true &&
+        currentDestination?.hasRoute(Route.Preview::class) != true
+
+    val keyboardShortcutModifier = Modifier.onPreviewKeyEvent { event ->
+        if (event.type == KeyEventType.KeyDown && event.isCtrlPressed && onboardingComplete) {
+            when (event.key) {
+                Key.One -> { navigateTopLevel(navController, TopLevelDestination.HOME); true }
+                Key.Two -> { navigateTopLevel(navController, TopLevelDestination.LOCAL_FILES); true }
+                Key.Three -> { navigateTopLevel(navController, TopLevelDestination.CLOUD); true }
+                Key.Four, Key.K, Key.F -> { navigateTopLevel(navController, TopLevelDestination.SEARCH); true }
+                Key.Five -> { navigateTopLevel(navController, TopLevelDestination.TOOLS); true }
+                Key.Comma -> { navController.navigate(Route.Settings) { launchSingleTop = true }; true }
+                else -> false
+            }
+        } else {
+            false
+        }
     }
 
     val startDestination: Route = if (onboardingComplete) Route.Home else Route.Onboarding
@@ -301,36 +356,65 @@ private fun MainScaffold(
         onDestinationHandled()
     }
 
-    if (useRail && isTopLevel) {
+    if (showDesktopChrome) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
+                .then(keyboardShortcutModifier)
         ) {
-            NavigationRail(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.enterFromSideOnly()
-            ) {
-                TopLevelDestination.entries.forEach { destination ->
-                    val selected =
-                        currentDestination.belongsTo(destination, useRail)
+            if (useExpandedSidebar) {
+                DesktopNavigationSidebar(
+                    currentDestination = currentDestination,
+                    onNavigateTopLevel = { destination ->
+                        if (currentDestination?.hasRoute(destination.route::class) != true) {
+                            navigateTopLevel(navController, destination)
+                        }
+                    },
+                    onNavigateRoute = { route ->
+                        navController.navigate(route) { launchSingleTop = true }
+                    }
+                )
+            } else {
+                NavigationRail(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    modifier = Modifier.enterFromSideOnly()
+                ) {
+                    Spacer(Modifier.height(10.dp))
+                    TopLevelDestination.entries.forEach { destination ->
+                        val selected = currentDestination.belongsTo(destination, useRail)
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = {
+                                if (currentDestination?.hasRoute(destination.route::class) != true) {
+                                    navigateTopLevel(navController, destination)
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    if (selected) destination.selectedIcon else destination.icon,
+                                    contentDescription = stringResource(destination.labelRes)
+                                )
+                            },
+                            label = { Text(stringResource(destination.labelRes)) }
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
                     NavigationRailItem(
-                        selected = selected,
-                        onClick = {
-                            if (currentDestination?.hasRoute(destination.route::class) != true) {
-                                navigateTopLevel(navController, destination)
-                            }
-                        },
+                        selected = currentDestination?.hasRoute(Route.Settings::class) == true,
+                        onClick = { navController.navigate(Route.Settings) { launchSingleTop = true } },
                         icon = {
                             Icon(
-                                if (selected) destination.selectedIcon else destination.icon,
-                                contentDescription = stringResource(destination.labelRes)
+                                Icons.Filled.Settings,
+                                contentDescription = stringResource(Res.string.settings)
                             )
                         },
-                        label = { Text(stringResource(destination.labelRes)) }
+                        label = { Text(stringResource(Res.string.settings)) }
                     )
+                    Spacer(Modifier.height(10.dp))
                 }
             }
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
             AppNavHost(
                 navController = navController,
                 startDestination = startDestination,
@@ -345,6 +429,7 @@ private fun MainScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
+                .then(keyboardShortcutModifier)
         ) {
             CompositionLocalProvider(
                 LocalBottomBarHeight provides BottomBarHeight
@@ -443,7 +528,7 @@ private fun FloatingNavigationBar(
         color = navContainerColor,
         border = navBorder,
         tonalElevation = 0.dp,
-        shadowElevation = 8.dp,
+        shadowElevation = 2.dp,
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = BAR_MARGIN, vertical = BAR_MARGIN)
@@ -617,6 +702,194 @@ private fun NavigationPillItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DesktopNavigationSidebar(
+    currentDestination: NavDestination?,
+    onNavigateTopLevel: (TopLevelDestination) -> Unit,
+    onNavigateRoute: (Route) -> Unit
+) {
+    val isLight = MaterialTheme.colorScheme.background.red > 0.5f
+    val activeBg = if (isLight) TeleBakshoPalette.JetBlack else Color(0xFFF4F1EA)
+    val activeFg = if (isLight) Color.White else TeleBakshoPalette.JetBlack
+    val version = LocalAppVersion.current
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier
+            .width(236.dp)
+            .fillMaxHeight()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 16.dp)
+        ) {
+            // Brand header
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(TeleBakshoPalette.Cobalt),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "TeleBaksho",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "v$version · Desktop",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                TopLevelDestination.entries.forEach { destination ->
+                    val selected = currentDestination.belongsTo(destination, rail = false)
+                    SidebarNavRow(
+                        icon = if (selected) destination.selectedIcon else destination.icon,
+                        label = stringResource(destination.labelRes),
+                        selected = selected,
+                        activeBg = activeBg,
+                        activeFg = activeFg,
+                        showOnlineDot = destination.isCenterAction,
+                        onClick = { onNavigateTopLevel(destination) }
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                )
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(Res.string.home_library_title).uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+
+                val libraryItems = listOf(
+                    Triple(Icons.Filled.Photo, stringResource(Res.string.home_library_photos), Route.Gallery),
+                    Triple(Icons.Filled.MusicNote, stringResource(Res.string.music_title), Route.Music),
+                    Triple(Icons.Filled.Face, stringResource(Res.string.people_title), Route.People),
+                    Triple(Icons.Filled.Star, stringResource(Res.string.nav_starred), Route.Starred),
+                    Triple(Icons.Filled.Lock, stringResource(Res.string.vault_title), Route.PrivateVault),
+                    Triple(Icons.Filled.Link, stringResource(Res.string.share_links_title), Route.ShareLinks),
+                    Triple(Icons.Filled.SwapVert, stringResource(Res.string.home_transfer_history), Route.Transfers),
+                    Triple(Icons.Filled.Delete, stringResource(Res.string.trash), Route.Trash)
+                )
+                libraryItems.forEach { (icon, title, route) ->
+                    val selected = currentDestination?.hasRoute(route::class) == true
+                    SidebarNavRow(
+                        icon = icon,
+                        label = title,
+                        selected = selected,
+                        activeBg = activeBg,
+                        activeFg = activeFg,
+                        showOnlineDot = false,
+                        onClick = { onNavigateRoute(route) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
+            Spacer(Modifier.height(8.dp))
+            val settingsSelected = currentDestination?.hasRoute(Route.Settings::class) == true ||
+                currentDestination?.hasRoute(Route.SettingsSection::class) == true
+            SidebarNavRow(
+                icon = Icons.Filled.Settings,
+                label = stringResource(Res.string.settings),
+                selected = settingsSelected,
+                activeBg = activeBg,
+                activeFg = activeFg,
+                showOnlineDot = false,
+                onClick = { onNavigateRoute(Route.Settings) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun SidebarNavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    activeBg: Color,
+    activeFg: Color,
+    showOnlineDot: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) activeBg else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) activeFg else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp)
+            )
+            if (showOnlineDot) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-2).dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(TeleBakshoPalette.Emerald)
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = if (selected) activeFg else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
     }
 }
 

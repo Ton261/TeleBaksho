@@ -302,6 +302,7 @@ val ciBuild = providers.gradleProperty("ciBuild").isPresent
 compose.desktop {
     application {
         mainClass = "com.drdisagree.teledrive.desktop.MainKt"
+        jvmArgs("-Dskiko.vsync.enabled=true")
         providers.gradleProperty("desktopJavaHome").orNull?.let { javaHome = it }
 
         nativeDistributions {

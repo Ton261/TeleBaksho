@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.drdisagree.teledrive.core.crypto.EncryptedShareEngine
 import com.drdisagree.teledrive.core.crypto.ShareLinkRecord
 import com.drdisagree.teledrive.presentation.common.Formatters
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.platform.LocalFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.PickResult
@@ -159,6 +160,7 @@ fun ShareLinksScreen(
             )
         }
     ) { padding ->
+        ResponsiveScreenContainer(maxWidth = 900.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -297,6 +299,7 @@ fun ShareLinksScreen(
                     }
                 }
             }
+        }
         }
     }
 

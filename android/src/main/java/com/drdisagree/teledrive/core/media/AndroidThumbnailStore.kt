@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
 import android.os.Build
+import android.util.LruCache
 import android.util.Size
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
@@ -43,8 +44,12 @@ class AndroidThumbnailStore(
 ) : ThumbnailStore {
 
     private val generationSemaphore = Semaphore(3)
+    private val byteCache = object : LruCache<String, ByteArray>(16 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: ByteArray): Int = value.size.coerceAtLeast(1)
+    }
 
     override suspend fun thumbnailBytes(fileId: String): ByteArray? {
+        byteCache.get(fileId)?.let { return it }
         if (!settingsRepository.preferences.first().linkPreviews && isNote(fileId)) {
             thumbnailDao.delete(fileId)
             return null
@@ -52,17 +57,25 @@ class AndroidThumbnailStore(
         thumbnailDao.byFileId(fileId)?.let { cached ->
             val file = File(cached.path)
             if (file.exists()) {
-                thumbnailDao.touch(fileId, System.currentTimeMillis())
+                val now = System.currentTimeMillis()
+                // Avoid a SQLite write lock on every scroll frame — touch at most every 10 minutes.
+                if (now - cached.lastAccessAt > TOUCH_INTERVAL_MS) {
+                    thumbnailDao.touch(fileId, now)
+                }
                 val raw = file.readBytes()
-                return if (cached.encrypted) {
+                val decoded = if (cached.encrypted) {
                     runCatching {
                         streamCrypto.decryptBytes(thumbnailKey(), raw)
                     }.getOrNull()
                 } else raw
+                if (decoded != null) byteCache.put(fileId, decoded)
+                return decoded
             }
             thumbnailDao.delete(fileId)
         }
-        return generationSemaphore.withPermit { generate(fileId) }
+        return generationSemaphore.withPermit {
+            byteCache.get(fileId) ?: generate(fileId)?.also { byteCache.put(fileId, it) }
+        }
     }
 
     override suspend fun uploadThumbnailFile(fileId: String): File? {
@@ -301,7 +314,8 @@ class AndroidThumbnailStore(
 
     companion object {
         private const val LINK_NOTE_LIMIT = 8L * 1024
-        private const val MAX_DIMENSION = 512
-        private const val JPEG_QUALITY = 82
+        private const val MAX_DIMENSION = 384
+        private const val JPEG_QUALITY = 80
+        private const val TOUCH_INTERVAL_MS = 10L * 60 * 1000
     }
 }

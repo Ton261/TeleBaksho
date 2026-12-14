@@ -275,10 +275,11 @@ fun ProvideDesktopPlatformActions(content: @Composable () -> Unit) {
             override suspend fun delete(paths: List<String>): Int = withContext(Dispatchers.IO) {
                 var removed = 0
                 val rootCanon = runCatching { File(homeRoot).canonicalPath }.getOrDefault(homeRoot)
+                val systemRoots = File.listRoots().orEmpty().mapNotNull { runCatching { it.canonicalPath }.getOrNull() }.toSet()
                 for (p in paths) {
                     val f = File(p)
                     val canon = runCatching { f.canonicalPath }.getOrNull() ?: continue
-                    if (canon == rootCanon || !canon.startsWith(rootCanon + File.separator)) continue
+                    if (canon == rootCanon || canon in systemRoots || f.parentFile == null) continue
                     val ok = if (f.isDirectory) f.deleteRecursively() else f.delete()
                     if (ok) removed++
                 }

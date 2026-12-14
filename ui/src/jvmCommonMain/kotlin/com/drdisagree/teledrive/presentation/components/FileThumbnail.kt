@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.media.ThumbnailModel
 import com.drdisagree.teledrive.domain.model.DriveFile
@@ -48,8 +51,16 @@ fun FileThumbnail(
         contentAlignment = Alignment.Center
     ) {
         if (supportsThumbnail && (file.hasLocalCopy || file.hasRemoteCopy) && !failed) {
+            val platformContext = LocalPlatformContext.current
+            val request = remember(file.id, platformContext) {
+                ImageRequest.Builder(platformContext)
+                    .data(ThumbnailModel(file.id))
+                    .size(256, 256)
+                    .precision(Precision.INEXACT)
+                    .build()
+            }
             AsyncImage(
-                model = ThumbnailModel(file.id),
+                model = request,
                 contentDescription = contentDescription,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = contentScale,

@@ -131,7 +131,9 @@ import com.drdisagree.teledrive.presentation.components.FileThumbnail
 import com.drdisagree.teledrive.presentation.components.GroupedList
 import com.drdisagree.teledrive.presentation.components.LocalFolderColors
 import com.drdisagree.teledrive.presentation.components.PermissionWarningCard
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
+import com.drdisagree.teledrive.presentation.components.rememberWindowWidthDp
 import com.drdisagree.teledrive.presentation.components.chartColor
 import com.drdisagree.teledrive.presentation.components.contentsLabel
 import com.drdisagree.teledrive.presentation.components.keyboardCollection
@@ -399,18 +401,21 @@ fun HomeScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { BottomBarSnackbarHost(snackbarHostState) }
     ) { _ ->
+        val windowWidth = rememberWindowWidthDp()
+        val horizontalPad = if (windowWidth >= 840.dp) 28.dp else 18.dp
+        ResponsiveScreenContainer(maxWidth = 1100.dp) {
         if (state.loading) {
             HomeSkeleton(
                 sections = sections,
                 showBackupCard = capabilities.supportsAutoBackup,
                 contentPadding = PaddingValues(
-                    start = 18.dp,
-                    end = 18.dp,
+                    start = horizontalPad,
+                    end = horizontalPad,
                     top = 24.dp,
                     bottom = 24.dp + LocalBottomBarInset.current
                 )
             )
-            return@Scaffold
+            return@ResponsiveScreenContainer
         }
 
         LazyColumn(
@@ -418,8 +423,8 @@ fun HomeScreen(
                 .fillMaxSize()
                 .statusBarsPadding(),
             contentPadding = PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
+                start = horizontalPad,
+                end = horizontalPad,
                 top = 12.dp,
                 bottom = 28.dp + LocalBottomBarInset.current
             ),
@@ -881,6 +886,7 @@ fun HomeScreen(
                 )
             }
         }
+        }
     }
 }
 
@@ -895,14 +901,16 @@ private fun TeleBakshoHeroCard(
     onSync: () -> Unit
 ) {
     val appStyle = LocalAppStyle.current
-    val heroBackground = if (appStyle == AppStyle.SILVER_GLASS) {
-        Brush.linearGradient(
-            listOf(Color(0xFF111622), Color(0xFF1B2436))
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(TeleBakshoPalette.JetBlack, Color(0xFF16171C))
-        )
+    val heroBackground = remember(appStyle) {
+        if (appStyle == AppStyle.SILVER_GLASS) {
+            Brush.linearGradient(
+                listOf(Color(0xFF111622), Color(0xFF1B2436))
+            )
+        } else {
+            Brush.linearGradient(
+                listOf(TeleBakshoPalette.JetBlack, Color(0xFF16171C))
+            )
+        }
     }
     val rawDriveName = state.activeChannel?.displayName?.trim().orEmpty()
     val heroDriveName = if (rawDriveName.isBlank() || rawDriveName.equals("TeleDrive", ignoreCase = true)) {

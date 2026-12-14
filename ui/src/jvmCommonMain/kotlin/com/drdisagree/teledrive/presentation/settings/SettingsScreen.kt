@@ -64,6 +64,7 @@ import com.drdisagree.teledrive.domain.model.AppLanguage
 import com.drdisagree.teledrive.domain.model.AppStyle
 import com.drdisagree.teledrive.domain.model.AppTheme
 import com.drdisagree.teledrive.presentation.collection.CollectionType
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.components.TeleBakshoTopBar
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
@@ -165,6 +166,7 @@ fun SettingsScreen(
             }
         }
     ) { padding ->
+        ResponsiveScreenContainer(maxWidth = 920.dp) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -499,6 +501,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
     }
 }

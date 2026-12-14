@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -88,10 +89,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -268,22 +271,38 @@ fun OnboardingScreen(
                 .imePadding()
         ) {
             Spacer(Modifier.height(20.dp))
-            StepHeader(
-                step = state.step,
-                includeApiCredentials = !state.skipApiCredentials,
-                onSelectLanguage = viewModel::setLanguage,
-                modifier = Modifier.padding(horizontal = PAGE_PADDING)
-            )
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                StepHeader(
+                    step = state.step,
+                    includeApiCredentials = !state.skipApiCredentials,
+                    onSelectLanguage = viewModel::setLanguage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 640.dp)
+                        .padding(horizontal = PAGE_PADDING)
+                )
+            }
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
                 val availableHeight = maxHeight
                 Column(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .heightIn(min = availableHeight),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     AnimatedContent(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 520.dp),
                         contentAlignment = Alignment.Center,
                         targetState = state.step,
                         transitionSpec = {
@@ -340,6 +359,7 @@ fun OnboardingScreen(
                                 countries = state.countries,
                                 selectedCountry = state.selectedCountry,
                                 countryLoadState = state.countryLoadState,
+                                rateLimitSeconds = state.rateLimitSeconds,
                                 onLoadCountries = viewModel::loadCountries,
                                 onSelectCountry = viewModel::selectCountry,
                                 onUseQrCode = viewModel::startQrLogin,
@@ -356,8 +376,11 @@ fun OnboardingScreen(
                                 phoneNumber = state.codePhoneNumber,
                                 channel = state.codeChannel,
                                 codeLength = state.codeLength,
+                                resendTimeoutSeconds = state.resendTimeoutSeconds,
                                 onSubmit = viewModel::submitCode,
-                                onResend = viewModel::resendCode
+                                onResend = viewModel::resendCode,
+                                onChangeNumber = viewModel::changePhoneNumber,
+                                onUseQrCode = viewModel::switchToQrFromCode
                             )
 
                             OnboardingStep.PASSWORD -> PasswordStep(
@@ -1078,6 +1101,7 @@ private fun QrStep(
                 color = QR_SURFACE,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier
+                    .widthIn(max = 260.dp)
                     .fillMaxWidth(QR_WIDTH_FRACTION)
                     .align(Alignment.CenterHorizontally)
             ) {
@@ -1205,6 +1229,7 @@ private fun PhoneStep(
     countries: List<Country>,
     selectedCountry: Country?,
     countryLoadState: CountryLoadState,
+    rateLimitSeconds: Int,
     onLoadCountries: () -> Unit,
     onSelectCountry: (Country) -> Unit,
     onUseQrCode: () -> Unit,
@@ -1214,10 +1239,18 @@ private fun PhoneStep(
     var national by rememberSaveable { mutableStateOf("") }
     var picking by rememberSaveable { mutableStateOf(false) }
     var typedBeforeCountries by rememberSaveable { mutableStateOf(false) }
+    var remainingWait by remember(rateLimitSeconds) { mutableIntStateOf(rateLimitSeconds) }
     val manual = countryLoadState == CountryLoadState.FAILED || typedBeforeCountries
     val callingCode = if (manual) "" else selectedCountry?.callingCode.orEmpty()
 
     LaunchedEffect(Unit) { onLoadCountries() }
+    LaunchedEffect(rateLimitSeconds) {
+        remainingWait = rateLimitSeconds
+        while (remainingWait > 0) {
+            delay(1_000L)
+            remainingWait--
+        }
+    }
 
     OnboardingPage(
         icon = Icons.Filled.PhoneAndroid,
@@ -1322,13 +1355,29 @@ private fun PhoneStep(
                 }
             }
         }
+        val submitLabel = if (remainingWait > 0) {
+            "${stringResource(Res.string.onboarding_send_code)} (${remainingWait}s)"
+        } else {
+            stringResource(Res.string.onboarding_send_code)
+        }
         ErrorAndAction(
             working = working,
             error = error,
-            actionLabel = stringResource(Res.string.onboarding_send_code),
-            enabled = national.isNotBlank() && !registrationRequired,
-            onAction = { onSubmit("+$callingCode$national") }
+            actionLabel = submitLabel,
+            enabled = national.isNotBlank() && !registrationRequired && remainingWait <= 0,
+            onAction = {
+                val normalized = OnboardingViewModel.normalizePhoneNumber(callingCode, national)
+                onSubmit(normalized)
+            }
         )
+        if (remainingWait > 0) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Tip: Sign in instantly with QR code below — no SMS wait needed.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
             onClick = onUseQrCode,
@@ -1683,16 +1732,44 @@ private fun CodeStep(
     phoneNumber: String,
     channel: CodeDeliveryChannel,
     codeLength: Int?,
+    resendTimeoutSeconds: Int,
     onSubmit: (String) -> Unit,
-    onResend: () -> Unit
+    onResend: () -> Unit,
+    onChangeNumber: () -> Unit,
+    onUseQrCode: () -> Unit
 ) {
     var code by rememberSaveable { mutableStateOf("") }
+    var resendRemaining by remember(resendTimeoutSeconds, phoneNumber) {
+        mutableIntStateOf(resendTimeoutSeconds.coerceAtLeast(0))
+    }
+    LaunchedEffect(resendTimeoutSeconds, phoneNumber) {
+        resendRemaining = resendTimeoutSeconds.coerceAtLeast(0)
+        while (resendRemaining > 0) {
+            delay(1_000L)
+            resendRemaining--
+        }
+    }
     val boxCount = (codeLength ?: 5).coerceIn(4, 6)
     OnboardingPage(
         icon = Icons.Filled.Sms,
         title = stringResource(Res.string.onboarding_enter_code),
         description = codeDeliveryText(channel, phoneNumber)
     ) {
+        if (channel == CodeDeliveryChannel.TELEGRAM_APP) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Open your Telegram app on your phone and check the official \"Telegram\" chat for the login code (it is usually sent inside Telegram, not SMS).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+        }
         OtpPinInput(
             code = code,
             length = boxCount,
@@ -1707,11 +1784,47 @@ private fun CodeStep(
             enabled = code.isNotBlank(),
             onAction = { onSubmit(code) }
         )
-        TextButton(
-            onClick = onResend,
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = onResend,
+                enabled = !working && resendRemaining <= 0
+            ) {
+                Text(
+                    if (resendRemaining > 0) {
+                        "${stringResource(Res.string.onboarding_resend_code)} (${resendRemaining}s)"
+                    } else {
+                        stringResource(Res.string.onboarding_resend_code)
+                    }
+                )
+            }
+            TextButton(
+                onClick = onChangeNumber,
+                enabled = !working
+            ) {
+                Text("Change number")
+            }
+        }
+        OutlinedButton(
+            onClick = onUseQrCode,
             enabled = !working,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        ) { Text(stringResource(Res.string.onboarding_resend_code)) }
+            shape = RoundedCornerShape(100),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.QrCode2,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.onboarding_qr_sign_in))
+        }
     }
 }
 

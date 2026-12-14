@@ -144,12 +144,36 @@ class MainActivity : FragmentActivity() {
         ?.takeIf { it.action == AppNotifications.ACTION_OPEN_DESTINATION }
         ?.getStringExtra(AppNotifications.EXTRA_DESTINATION)
 
+    private fun requestHighestRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val bestMode = activeDisplay.supportedModes
+                .filter {
+                    it.physicalWidth == activeDisplay.mode.physicalWidth &&
+                        it.physicalHeight == activeDisplay.mode.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+                ?: return
+            if (bestMode.modeId != activeDisplay.mode.modeId) {
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = bestMode.modeId
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
         )
+        requestHighestRefreshRate()
         applyWindowBackground()
         observeScreenshotProtection()
         handleIntent(intent)

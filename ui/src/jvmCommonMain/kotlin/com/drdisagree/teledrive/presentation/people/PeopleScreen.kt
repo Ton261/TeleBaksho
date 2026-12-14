@@ -69,10 +69,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.files.FileNameUtils
 import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.domain.repository.TransferRepository
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceFileBrowser
 import com.drdisagree.teledrive.presentation.platform.LocalPeopleFaceScanner
 import com.drdisagree.teledrive.presentation.platform.PersonCluster
@@ -245,6 +249,7 @@ fun PeopleScreen(
             )
         }
     ) { padding ->
+        ResponsiveScreenContainer(maxWidth = 1080.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -426,7 +431,7 @@ fun PeopleScreen(
 
                     else -> {
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
+                            columns = GridCells.Adaptive(minSize = 152.dp),
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.spacedBy(18.dp),
@@ -443,6 +448,7 @@ fun PeopleScreen(
                     }
                 }
             }
+        }
         }
     }
 
@@ -503,8 +509,16 @@ private fun PersonAvatarTile(
                 .border(2.dp, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
             contentAlignment = Alignment.Center
         ) {
+            val platformContext = LocalPlatformContext.current
+            val avatarRequest = remember(cluster.coverFacePath, platformContext) {
+                ImageRequest.Builder(platformContext)
+                    .data(File(cluster.coverFacePath))
+                    .size(224, 224)
+                    .precision(Precision.INEXACT)
+                    .build()
+            }
             AsyncImage(
-                model = File(cluster.coverFacePath),
+                model = avatarRequest,
                 contentDescription = cluster.name.ifBlank { unnamedLabel },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -608,7 +622,15 @@ private fun PersonDetailBody(
         }
 
         items(cluster.photoPaths, key = { it }) { photoPath ->
-            val model: Any = if (photoPath.startsWith("content://")) photoPath else File(photoPath)
+            val platformContext = LocalPlatformContext.current
+            val photoRequest = remember(photoPath, platformContext) {
+                val data: Any = if (photoPath.startsWith("content://")) photoPath else File(photoPath)
+                ImageRequest.Builder(platformContext)
+                    .data(data)
+                    .size(256, 256)
+                    .precision(Precision.INEXACT)
+                    .build()
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -618,7 +640,7 @@ private fun PersonDetailBody(
                     .clickable { onOpenPhoto(photoPath) }
             ) {
                 AsyncImage(
-                    model = model,
+                    model = photoRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

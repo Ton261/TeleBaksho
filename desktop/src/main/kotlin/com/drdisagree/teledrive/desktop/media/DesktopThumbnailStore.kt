@@ -16,7 +16,7 @@ import com.drdisagree.teledrive.data.local.entity.FileEntity
 import com.drdisagree.teledrive.data.local.entity.ThumbnailEntity
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import java.awt.Color
-import java.awt.Image
+import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -41,9 +41,26 @@ class DesktopThumbnailStore(
     private val settingsRepository: SettingsRepository
 ) : ThumbnailStore {
 
-    private val generationSemaphore = Semaphore(3)
+    private val generationSemaphore = Semaphore(4)
+    private val cacheLock = Any()
+    private val byteCache = object : LinkedHashMap<String, ByteArray>(128, 0.75f, true) {
+        private var totalBytes = 0L
+        override fun put(key: String, value: ByteArray): ByteArray? {
+            val prev = super.put(key, value)
+            if (prev != null) totalBytes -= prev.size
+            totalBytes += value.size
+            val iter = entries.iterator()
+            while (totalBytes > MEMORY_CACHE_BYTES && iter.hasNext()) {
+                val eldest = iter.next()
+                totalBytes -= eldest.value.size
+                iter.remove()
+            }
+            return prev
+        }
+    }
 
     override suspend fun thumbnailBytes(fileId: String): ByteArray? {
+        synchronized(cacheLock) { byteCache[fileId] }?.let { return it }
         if (!settingsRepository.preferences.first().linkPreviews && isNote(fileId)) {
             thumbnailDao.delete(fileId)
             return null
@@ -51,17 +68,30 @@ class DesktopThumbnailStore(
         thumbnailDao.byFileId(fileId)?.let { cached ->
             val file = File(cached.path)
             if (file.exists()) {
-                thumbnailDao.touch(fileId, System.currentTimeMillis())
+                val now = System.currentTimeMillis()
+                // Throttle SQLite write-locks during fast Desktop scrolling
+                if (now - cached.lastAccessAt > TOUCH_INTERVAL_MS) {
+                    thumbnailDao.touch(fileId, now)
+                }
                 val raw = file.readBytes()
-                return if (cached.encrypted) {
+                val decoded = if (cached.encrypted) {
                     runCatching {
                         streamCrypto.decryptBytes(thumbnailKey(), raw)
                     }.getOrNull()
                 } else raw
+                if (decoded != null) {
+                    synchronized(cacheLock) { byteCache[fileId] = decoded }
+                }
+                return decoded
             }
             thumbnailDao.delete(fileId)
         }
-        return generationSemaphore.withPermit { generate(fileId) }
+        return generationSemaphore.withPermit {
+            synchronized(cacheLock) { byteCache[fileId] }
+                ?: generate(fileId)?.also { bytes ->
+                    synchronized(cacheLock) { byteCache[fileId] = bytes }
+                }
+        }
     }
 
     override suspend fun uploadThumbnailFile(fileId: String): File? {
@@ -174,10 +204,19 @@ class DesktopThumbnailStore(
         )
         val targetW = (original.width * scale).toInt().coerceAtLeast(1)
         val targetH = (original.height * scale).toInt().coerceAtLeast(1)
-        val scaled = original.getScaledInstance(targetW, targetH, IMAGE_SCALE_MODE)
         BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB).also { copy ->
             val graphics = copy.createGraphics()
-            graphics.drawImage(scaled, 0, 0, Color.WHITE, null)
+            graphics.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_BILINEAR
+            )
+            graphics.setRenderingHint(
+                RenderingHints.KEY_RENDERING,
+                RenderingHints.VALUE_RENDER_SPEED
+            )
+            graphics.color = Color.WHITE
+            graphics.fillRect(0, 0, targetW, targetH)
+            graphics.drawImage(original, 0, 0, targetW, targetH, null)
             graphics.dispose()
         }
     }.getOrNull()
@@ -232,7 +271,8 @@ class DesktopThumbnailStore(
 
     private companion object {
         const val LINK_NOTE_LIMIT = 8L * 1024
-        const val MAX_DIMENSION = 512
-        const val IMAGE_SCALE_MODE = Image.SCALE_SMOOTH
+        const val MAX_DIMENSION = 384
+        const val MEMORY_CACHE_BYTES = 24L * 1024 * 1024
+        const val TOUCH_INTERVAL_MS = 10L * 60 * 1000
     }
 }

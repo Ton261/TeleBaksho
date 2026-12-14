@@ -65,6 +65,15 @@ class OnboardingViewModelTest {
         assertEquals(0, channels.createCalls)
     }
 
+    @Test
+    fun `phone number normalization strips trunk zero and duplicate calling code`() {
+        assertEquals("+8801947295944", OnboardingViewModel.normalizePhoneNumber("880", "01947295944"))
+        assertEquals("+8801947295944", OnboardingViewModel.normalizePhoneNumber("880", "1947295944"))
+        assertEquals("+8801947295944", OnboardingViewModel.normalizePhoneNumber("880", "8801947295944"))
+        assertEquals("+8801947295944", OnboardingViewModel.normalizePhoneNumber("880", "+880 01947-295944"))
+        assertEquals("+8801947295944", OnboardingViewModel.normalizePhoneNumber("", "+8801947295944"))
+    }
+
     private class FakeAuth : TelegramAuthRepository by unused() {
         val state = MutableStateFlow<TelegramAuthState>(TelegramAuthState.Initializing)
         override val authState: StateFlow<TelegramAuthState> = state

@@ -19,6 +19,7 @@ import androidx.compose.ui.window.rememberWindowState
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import coil3.key.Keyer
+import coil3.memory.MemoryCache
 import coil3.request.Options
 import coil3.request.crossfade
 import com.drdisagree.teledrive.core.common.SafeLog
@@ -200,13 +201,18 @@ fun main(args: Array<String>) {
             }
             setSingletonImageLoaderFactory { context ->
                 ImageLoader.Builder(context)
+                    .memoryCache {
+                        MemoryCache.Builder()
+                            .maxSizePercent(context, 0.25)
+                            .build()
+                    }
                     .components {
                         add(ThumbnailFetcherFactory(getKoin().get<ThumbnailStore>()))
                         add(Keyer<ThumbnailModel> { data, _: Options ->
                             thumbnailCacheKey(data.fileId)
                         })
                     }
-                    .crossfade(true)
+                    .crossfade(false)
                     .build()
             }
             val theme by remember {

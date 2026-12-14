@@ -249,6 +249,12 @@ class TdLibTelegramClient(
                 }
             } else {
                 parametersReady = true
+                // Avoid broken dual-stack IPv6 routes that stall OTP/auth until timeout.
+                runCatching {
+                    activeClient.send(
+                        TdApi.SetOption("prefer_ipv6", TdApi.OptionValueBoolean(false))
+                    ) { }
+                }
                 networkWatcher.start()
             }
         }
@@ -305,12 +311,13 @@ class TdLibTelegramClient(
         send(TdApi.GetCountryCode()).text.takeIf { it.isNotBlank() }
 
     override suspend fun submitPhoneNumber(phoneNumber: String) {
-        send(
-            TdApi.SetAuthenticationPhoneNumber(
-                phoneNumber,
-                TdApi.PhoneNumberAuthenticationSettings()
-            )
-        )
+        val settings = TdApi.PhoneNumberAuthenticationSettings().apply {
+            allowFlashCall = false
+            allowMissedCall = false
+            isCurrentPhoneNumber = false
+            allowSmsRetrieverApi = false
+        }
+        send(TdApi.SetAuthenticationPhoneNumber(phoneNumber, settings))
     }
 
     override suspend fun requestQrCodeAuthentication() {

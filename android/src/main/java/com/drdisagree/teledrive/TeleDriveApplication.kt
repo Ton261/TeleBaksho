@@ -59,7 +59,7 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        SafeLog.verbose = BuildConfig.DEBUG
+        SafeLog.verbose = false
         startKoin {
             androidContext(this@TeleDriveApplication)
             workManagerFactory()
@@ -68,7 +68,7 @@ class TeleDriveApplication : Application(), SingletonImageLoader.Factory {
         appNotifications.createChannels()
         mediaStoreWatcher.start()
         proxyFailover.start(applicationScope)
-        debugLogController.start(applicationScope, alwaysVerbose = BuildConfig.DEBUG)
+        debugLogController.start(applicationScope, alwaysVerbose = false)
         applicationScope.launch {
             transferRepository.recoverOrphanedTransfers()
             fileRepository.sweepImportOrphans()

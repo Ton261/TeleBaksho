@@ -76,7 +76,9 @@ class OnboardingViewModel(
                     error = null,
                     codePhoneNumber = state.phoneNumber,
                     codeChannel = state.channel,
-                    codeLength = state.codeLength
+                    codeLength = state.codeLength,
+                    resendTimeoutSeconds = state.resendTimeoutSeconds.coerceAtLeast(0),
+                    rateLimitSeconds = 0
                 )
                 is TelegramAuthState.WaitingForQrScan -> current.copy(
                     working = false,
@@ -233,12 +235,16 @@ class OnboardingViewModel(
     }
 
     fun submitPhone(phone: String) {
-        if (phone.isBlank()) {
+        val normalized = normalizePhoneNumber(
+            callingCode = _uiState.value.selectedCountry?.callingCode.orEmpty(),
+            rawInput = phone
+        )
+        if (normalized.length < 6) {
             _uiState.update { it.copy(error = UiText.Resource(Res.string.onboarding_enter_phone)) }
             return
         }
-        _uiState.update { it.copy(qrLink = null, qrMode = false) }
-        runAction { telegramAuthRepository.submitPhoneNumber(phone.trim()) }
+        _uiState.update { it.copy(qrLink = null, qrMode = false, rateLimitSeconds = 0) }
+        runAction { telegramAuthRepository.submitPhoneNumber(normalized) }
     }
 
     /**
@@ -246,7 +252,7 @@ class OnboardingViewModel(
      * just reopens the page.
      */
     fun startQrLogin() {
-        _uiState.update { it.copy(qrMode = true, error = null) }
+        _uiState.update { it.copy(step = OnboardingStep.PHONE, qrMode = true, error = null, rateLimitSeconds = 0) }
         if (_uiState.value.qrLink != null) return
         runAction { telegramAuthRepository.requestQrCodeAuthentication() }
     }
@@ -256,8 +262,47 @@ class OnboardingViewModel(
      * reach the phone step.
      */
     fun cancelQrLogin() {
-        _uiState.update { it.copy(qrMode = false, qrLink = null, error = null) }
+        _uiState.update { it.copy(qrMode = false, qrLink = null, error = null, rateLimitSeconds = 0) }
         viewModelScope.launch { telegramAuthRepository.restartAuthentication() }
+    }
+
+    fun changePhoneNumber() {
+        _uiState.update {
+            it.copy(
+                step = OnboardingStep.PHONE,
+                qrMode = false,
+                qrLink = null,
+                working = false,
+                error = null,
+                resendTimeoutSeconds = 0
+            )
+        }
+        viewModelScope.launch { telegramAuthRepository.restartAuthentication() }
+    }
+
+    fun switchToQrFromCode() {
+        _uiState.update {
+            it.copy(
+                step = OnboardingStep.PHONE,
+                qrMode = true,
+                qrLink = null,
+                working = true,
+                error = null,
+                resendTimeoutSeconds = 0
+            )
+        }
+        viewModelScope.launch {
+            telegramAuthRepository.restartAuthentication()
+            withTimeoutOrNull(8_000L.milliseconds) {
+                telegramAuthRepository.authState.first { it is TelegramAuthState.WaitingForPhoneNumber }
+            }
+            when (val result = telegramAuthRepository.requestQrCodeAuthentication()) {
+                is AppResult.Success -> Unit
+                is AppResult.Failure -> _uiState.update {
+                    it.copy(working = false, error = result.error.toUiText())
+                }
+            }
+        }
     }
 
     fun submitEmailAddress(email: String) {
@@ -281,7 +326,19 @@ class OnboardingViewModel(
     }
 
     fun resendCode() {
-        runAction { telegramAuthRepository.resendCode() }
+        _uiState.update { it.copy(working = true, error = null) }
+        viewModelScope.launch {
+            when (val result = telegramAuthRepository.resendCode()) {
+                is AppResult.Success -> _uiState.update { it.copy(working = false) }
+                is AppResult.Failure -> _uiState.update {
+                    it.copy(
+                        working = false,
+                        error = result.error.toUiText(),
+                        rateLimitSeconds = (result.error as? AppError.RateLimited)?.retryAfterSeconds ?: 0
+                    )
+                }
+            }
+        }
     }
 
     /**
@@ -459,14 +516,38 @@ class OnboardingViewModel(
             when (val result = block()) {
                 is AppResult.Success -> Unit
                 is AppResult.Failure -> _uiState.update {
-                    it.copy(working = false, error = result.error.toUiText())
+                    it.copy(
+                        working = false,
+                        error = result.error.toUiText(),
+                        rateLimitSeconds = (result.error as? AppError.RateLimited)?.retryAfterSeconds ?: 0
+                    )
                 }
             }
         }
     }
 
-    private companion object {
-        const val COUNTRY_LOAD_TIMEOUT_MS = 8_000L
-        const val DEFAULT_DRIVE_LABEL = ""
+    companion object {
+        private const val COUNTRY_LOAD_TIMEOUT_MS = 8_000L
+        private const val DEFAULT_DRIVE_LABEL = ""
+
+        /**
+         * Produces clean E.164 phone numbers regardless of whether the user typed a leading trunk
+         * zero (e.g., `BD +880` + `01947295944` -> `+8801947295944`) or pasted the full calling code.
+         */
+        fun normalizePhoneNumber(callingCode: String, rawInput: String): String {
+            val cleanCode = callingCode.filter(Char::isDigit)
+            val trimmed = rawInput.trim()
+            if (cleanCode.isEmpty()) {
+                val digits = trimmed.filter(Char::isDigit)
+                return if (digits.isEmpty()) "" else "+$digits"
+            }
+            var digits = trimmed.filter(Char::isDigit)
+            if (digits.startsWith(cleanCode) && digits.length > cleanCode.length + 5) {
+                digits = digits.removePrefix(cleanCode)
+            }
+            digits = digits.trimStart('0')
+            if (digits.isEmpty()) return ""
+            return "+$cleanCode$digits"
+        }
     }
 }

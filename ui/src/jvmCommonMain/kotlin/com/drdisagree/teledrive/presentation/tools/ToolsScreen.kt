@@ -96,6 +96,7 @@ import com.drdisagree.teledrive.domain.repository.TransferRepository
 import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.presentation.components.FileThumbnail
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.DeviceStorageSummary
 import com.drdisagree.teledrive.presentation.platform.InstalledAppInfo
@@ -295,6 +296,7 @@ fun ToolsScreen(
             )
         }
     ) { padding ->
+        ResponsiveScreenContainer(maxWidth = 960.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -488,6 +490,7 @@ fun ToolsScreen(
                     }
                 )
             }
+        }
         }
     }
 }

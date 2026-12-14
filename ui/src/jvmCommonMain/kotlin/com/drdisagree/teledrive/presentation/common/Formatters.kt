@@ -9,12 +9,66 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
+/**
+ * Scroll-safe formatters using thread-local cached DateFormat instances so list/grid rows never
+ * allocate SimpleDateFormat / Calendar objects on every frame.
+ */
 object Formatters {
+
+    private val mediumDateFormatter = object : ThreadLocal<Pair<Locale, DateFormat>>() {
+        override fun initialValue(): Pair<Locale, DateFormat> {
+            val locale = Locale.getDefault()
+            return locale to DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
+        }
+    }
+
+    private val shortDateFormatter = object : ThreadLocal<Pair<Locale, SimpleDateFormat>>() {
+        override fun initialValue(): Pair<Locale, SimpleDateFormat> {
+            val locale = Locale.getDefault()
+            return locale to SimpleDateFormat("MMM d, yyyy", locale)
+        }
+    }
+
+    private val dateTimeFormatter = object : ThreadLocal<Pair<Locale, DateFormat>>() {
+        override fun initialValue(): Pair<Locale, DateFormat> {
+            val locale = Locale.getDefault()
+            return locale to DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, locale)
+        }
+    }
+
+    private val threadCalendar = ThreadLocal.withInitial { Calendar.getInstance() }
+
+    private fun mediumDateFormat(): DateFormat {
+        val currentLocale = Locale.getDefault()
+        val cached = mediumDateFormatter.get()
+        if (cached != null && cached.first == currentLocale) return cached.second
+        val fresh = DateFormat.getDateInstance(DateFormat.MEDIUM, currentLocale)
+        mediumDateFormatter.set(currentLocale to fresh)
+        return fresh
+    }
+
+    private fun shortDateFormat(): SimpleDateFormat {
+        val currentLocale = Locale.getDefault()
+        val cached = shortDateFormatter.get()
+        if (cached != null && cached.first == currentLocale) return cached.second
+        val fresh = SimpleDateFormat("MMM d, yyyy", currentLocale)
+        shortDateFormatter.set(currentLocale to fresh)
+        return fresh
+    }
+
+    private fun dateTimeFormat(): DateFormat {
+        val currentLocale = Locale.getDefault()
+        val cached = dateTimeFormatter.get()
+        if (cached != null && cached.first == currentLocale) return cached.second
+        val fresh = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, currentLocale)
+        dateTimeFormatter.set(currentLocale to fresh)
+        return fresh
+    }
 
     fun bytes(value: Long): String {
         if (value <= 0) return "0 B"
-        val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        val exponent = (ln(value.toDouble()) / ln(1024.0)).toInt().coerceIn(0, units.size - 1)
+        val units = UNITS
+        val exponent = (ln(value.toDouble()) / LN_1024).toInt().coerceIn(0, units.size - 1)
         val scaled = value / 1024.0.pow(exponent)
         return if (exponent == 0) {
             "$value B"
@@ -31,10 +85,12 @@ object Formatters {
     fun percent(fraction: Float): String =
         "${(fraction.coerceIn(0f, 1f) * 100).roundToInt()}%"
 
-    fun date(epochMillis: Long): String =
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(epochMillis))
+    fun date(epochMillis: Long): String = mediumDateFormat().format(Date(epochMillis))
 
-    fun dayStart(epochMillis: Long): Long = Calendar.getInstance().apply {
+    fun shortDate(epochMillis: Long): String =
+        if (epochMillis <= 0L) "" else shortDateFormat().format(Date(epochMillis))
+
+    fun dayStart(epochMillis: Long): Long = threadCalendar.get().apply {
         timeInMillis = epochMillis
         set(Calendar.HOUR_OF_DAY, 0)
         set(Calendar.MINUTE, 0)
@@ -48,15 +104,11 @@ object Formatters {
             days <= 0 -> DayBucket.Today
             days == 1 -> DayBucket.Yesterday
             days <= 7 -> DayBucket.DaysAgo(days)
-            else -> DayBucket.Absolute(
-                SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(dayStartMillis))
-            )
+            else -> DayBucket.Absolute(shortDateFormat().format(Date(dayStartMillis)))
         }
     }
 
-    fun dateTime(epochMillis: Long): String =
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-            .format(Date(epochMillis))
+    fun dateTime(epochMillis: Long): String = dateTimeFormat().format(Date(epochMillis))
 
     fun duration(durationMs: Long): String {
         val totalSeconds = durationMs / 1000
@@ -64,9 +116,9 @@ object Formatters {
         val minutes = (totalSeconds % 3600) / 60
         val seconds = totalSeconds % 60
         return if (hours > 0) {
-            String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, seconds)
+            String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
         } else {
-            String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
+            String.format(Locale.US, "%d:%02d", minutes, seconds)
         }
     }
 
@@ -76,6 +128,8 @@ object Formatters {
         else -> "${seconds / 3600}h ${(seconds % 3600) / 60}m"
     }
 
+    private val UNITS = arrayOf("B", "KB", "MB", "GB", "TB")
+    private val LN_1024 = ln(1024.0)
     private const val MAX_BADGE_COUNT = 99
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 

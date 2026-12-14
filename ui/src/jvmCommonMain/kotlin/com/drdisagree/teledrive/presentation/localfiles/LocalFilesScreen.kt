@@ -94,6 +94,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.ArchiveTool
@@ -102,6 +105,7 @@ import com.drdisagree.teledrive.domain.repository.FileRepository
 import com.drdisagree.teledrive.domain.repository.TransferRepository
 import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.presentation.components.BottomBarSnackbarHost
+import com.drdisagree.teledrive.presentation.components.ResponsiveScreenContainer
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarInset
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceFileBrowser
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
@@ -133,9 +137,6 @@ import com.drdisagree.teledrive.resources.local_files_upload_cloud
 import com.drdisagree.teledrive.resources.local_files_uploaded
 import com.drdisagree.teledrive.resources.tools_compress_done
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -226,14 +227,14 @@ fun LocalFilesScreen(
     }
 
     val isAtRoot = remember(currentPath, rootPath) {
-        currentPath.trimEnd('/', '\\') == rootPath || currentPath.isBlank()
+        val trimmed = currentPath.trimEnd('/', '\\')
+        trimmed == rootPath || trimmed.isBlank() || File(currentPath).parentFile == null
     }
 
     val breadcrumbs = remember(currentPath, rootPath) {
-        if (rootPath.isBlank() || currentPath.trimEnd('/', '\\') == rootPath) {
-            listOf(rootPath to "")
-        } else {
-            val relative = currentPath.removePrefix(rootPath).trimStart('/', '\\')
+        val normalized = currentPath.trimEnd('/', '\\')
+        if (rootPath.isNotBlank() && (normalized == rootPath || normalized.startsWith("$rootPath${File.separator}"))) {
+            val relative = normalized.removePrefix(rootPath).trimStart('/', '\\')
             val segments = relative.split('/', '\\').filter { it.isNotBlank() }
             buildList {
                 add(rootPath to "")
@@ -243,6 +244,16 @@ fun LocalFilesScreen(
                     add(acc to seg)
                 }
             }
+        } else {
+            val file = File(currentPath)
+            val chain = mutableListOf<Pair<String, String>>()
+            var cursor: File? = file
+            while (cursor != null) {
+                val label = cursor.name.ifBlank { cursor.path.trimEnd('\\', '/') }
+                chain.add(0, cursor.absolutePath to label)
+                cursor = cursor.parentFile
+            }
+            chain.ifEmpty { listOf(rootPath to "") }
         }
     }
 
@@ -336,10 +347,32 @@ fun LocalFilesScreen(
     val rootLabel = stringResource(Res.string.local_files_title)
     val currentTitle = if (isAtRoot) rootLabel else File(currentPath).name.ifBlank { rootLabel }
 
+    val quickPlaces = remember(rootPath) {
+        val osName = System.getProperty("os.name").orEmpty().lowercase()
+        val isDesktop = osName.contains("win") || osName.contains("mac") || osName.contains("nux")
+        if (!isDesktop) {
+            emptyList()
+        } else {
+            val userHome = File(System.getProperty("user.home").orEmpty())
+            val standard = listOf(
+                "Home" to userHome,
+                "Desktop" to File(userHome, "Desktop"),
+                "Downloads" to File(userHome, "Downloads"),
+                "Documents" to File(userHome, "Documents"),
+                "Pictures" to File(userHome, "Pictures")
+            ).filter { it.second.isDirectory }.map { it.first to it.second.absolutePath }
+            val drives = File.listRoots().orEmpty()
+                .filter { it.exists() && it.canRead() }
+                .map { it.path.trimEnd('\\') to it.absolutePath }
+            (standard + drives).distinctBy { it.second }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { BottomBarSnackbarHost(snackbarHostState) }
     ) { _ ->
+        ResponsiveScreenContainer(maxWidth = 1120.dp) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -394,7 +427,11 @@ fun LocalFilesScreen(
                         IconButton(
                             onClick = {
                                 val parent = File(currentPath).parentFile?.absolutePath
-                                currentPath = if (parent != null && parent.length >= rootPath.length) parent else rootPath
+                                currentPath = when {
+                                    parent == null -> rootPath
+                                    currentPath.startsWith(rootPath) && parent.length < rootPath.length -> rootPath
+                                    else -> parent
+                                }
                             }
                         ) {
                             Icon(
@@ -459,6 +496,38 @@ fun LocalFilesScreen(
                             showCreateFolderDialog = true
                         }
                     )
+                }
+            }
+
+            // Desktop Quick Places & Drives bar (Home, Downloads, Documents, C:, D:, E:, ...)
+            if (quickPlaces.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    quickPlaces.forEach { (label, targetPath) ->
+                        val active = currentPath.equals(targetPath, ignoreCase = true)
+                        Surface(
+                            onClick = { currentPath = targetPath },
+                            shape = RoundedCornerShape(100),
+                            color = if (active) TeleBakshoPalette.JetBlack else MaterialTheme.colorScheme.surfaceContainerLowest,
+                            border = BorderStroke(
+                                0.85.dp,
+                                if (active) TeleBakshoPalette.JetBlack else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = if (active) Color.White else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -681,6 +750,7 @@ fun LocalFilesScreen(
                 }
             }
         }
+        }
     }
 
     if (showCreateFolderDialog) {
@@ -869,8 +939,11 @@ private fun LocalEntryListRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
+                val subtitle = remember(entry.isDirectory, entry.childCount, entry.sizeBytes, entry.lastModifiedMs) {
+                    entrySubtitle(entry)
+                }
                 Text(
-                    text = entrySubtitle(entry),
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -997,8 +1070,16 @@ private fun LocalEntryGridCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (!entry.isDirectory && isImageFile(entry.name)) {
+                    val platformContext = LocalPlatformContext.current
+                    val thumbRequest = remember(entry.path, platformContext) {
+                        ImageRequest.Builder(platformContext)
+                            .data(File(entry.path))
+                            .size(224, 224)
+                            .precision(Precision.INEXACT)
+                            .build()
+                    }
                     AsyncImage(
-                        model = File(entry.path),
+                        model = thumbRequest,
                         contentDescription = entry.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -1056,8 +1137,16 @@ private fun LocalEntryBadge(
         contentAlignment = Alignment.Center
     ) {
         if (!entry.isDirectory && isImageFile(entry.name)) {
+            val platformContext = LocalPlatformContext.current
+            val thumbRequest = remember(entry.path, platformContext) {
+                ImageRequest.Builder(platformContext)
+                    .data(File(entry.path))
+                    .size(144, 144)
+                    .precision(Precision.INEXACT)
+                    .build()
+            }
             AsyncImage(
-                model = File(entry.path),
+                model = thumbRequest,
                 contentDescription = entry.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -1089,19 +1178,12 @@ private fun LocalEntryBadge(
 }
 
 private fun entrySubtitle(entry: LocalFsEntry): String {
-    val date = formatShortDate(entry.lastModifiedMs)
+    val date = Formatters.shortDate(entry.lastModifiedMs)
     return if (entry.isDirectory) {
         "${entry.childCount} items · $date"
     } else {
         "${Formatters.bytes(entry.sizeBytes)} · $date"
     }
-}
-
-private fun formatShortDate(epochMs: Long): String {
-    if (epochMs <= 0L) return ""
-    return runCatching {
-        SimpleDateFormat("MMM d, yyyy", Locale.getDefault()).format(Date(epochMs))
-    }.getOrDefault("")
 }
 
 private fun isImageFile(name: String): Boolean {
